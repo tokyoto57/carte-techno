@@ -29,6 +29,7 @@ export async function telecharge(url, { type = 'json', pause = 1000, essais = 3,
       await dors(3000 * n);
       continue;
     }
+    if (rep.headers.get('x-vercel-mitigated') || rep.headers.get('cf-mitigated')) throw new Refus(`${hote} demande une vérification anti-robot`);
     if ([401, 403, 451].includes(rep.status)) throw new Refus(`${hote} refuse le robot (code ${rep.status})`);
     if (rep.status === 429 || rep.status >= 500) {
       if (n >= essais) throw new Error(`${hote} est saturé ou en panne (code ${rep.status})`);
@@ -95,6 +96,10 @@ export const propre = s => {
     .normalize('NFKC').replace(/\s+/g, ' ').trim();
   return t || null;
 };
+
+// « AIX-EN-PROVENCE » → « Aix-en-Provence »
+const PETITS = new Set('sur sous en de du des la le les lès et aux d l près'.split(' '));
+export const capitales = s => s && s === s.toUpperCase() ? s.toLowerCase().replace(/\p{L}+/gu, (m, i) => i && PETITS.has(m) ? m : m[0].toUpperCase() + m.slice(1)) : s;
 
 export function jsonLd(html) {
   const blocs = [];

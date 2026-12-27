@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent (la billetterie d'abord pour l'heure et le prix).
 const PRIORITE = {
-  heure: ['manuel', 'openagenda', 'ticketmaster', 'harderstylemap', 'goabase', 'raveparty', 'instagram'],
-  nom: ['manuel', 'harderstylemap', 'raveparty', 'goabase', 'openagenda', 'ticketmaster', 'instagram'],
-  lien: ['manuel', 'openagenda', 'ticketmaster', 'raveparty', 'goabase', 'harderstylemap', 'instagram'],
+  heure: ['manuel', 'openagenda', 'billetteries', 'ticketmaster', 'harderstylemap', 'goabase', 'raveparty', 'instagram'],
+  nom: ['manuel', 'harderstylemap', 'raveparty', 'goabase', 'openagenda', 'billetteries', 'ticketmaster', 'instagram'],
+  lien: ['manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'harderstylemap', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -56,16 +56,23 @@ const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && ` ${cle(a.nom)
 export function fusionne(fiches) {
   const groupes = [];
   for (const f of [...fiches].sort((a, b) => instant(a.debut) - instant(b.debut))) {
-    const g = groupes.find(g => g.every(x => x.src !== f.src || jumelle(x, f)) && g.some(x => memeSoiree(x, f)));
+    const g = groupes.find(g => g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)) && g.some(x => memeSoiree(x, f)));
     if (g) g.push(f); else groupes.push([f]);
   }
   return groupes.map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
+const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
+const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
+
 function assemble(g) {
-  const trie = quoi => [...g].sort((a, b) => PRIORITE[quoi].indexOf(a.src) - PRIORITE[quoi].indexOf(b.src));
+  const trie = (quoi, dernier) => [...g].sort((a, b) => PRIORITE[quoi].indexOf(a.src) - PRIORITE[quoi].indexOf(b.src) || dernier(a) - dernier(b));
   const premier = (liste, champ) => liste.map(f => f[champ]).find(v => v != null && v !== '') ?? null;
-  const heure = trie('heure'), nom = trie('nom'), lien = trie('lien');
+  const heure = trie('heure', f => crie(f.lieu)), nom = trie('nom', f => crie(f.nom)), lien = trie('lien', f => !f.prix);
+  // Complet chez un vendeur mais pas chez l'autre : pas « complet », et le lien part vers celui qui a encore des places.
+  const vendeurs = lien.filter(f => VENDEURS.has(f.src)), vides = vendeurs.filter(f => f.statut === 'complet');
+  const vente = vides.length < vendeurs.length ? [...lien.filter(f => !vides.includes(f)), ...vides] : lien;
+  const statut = premier(lien.filter(f => f.statut !== 'complet'), 'statut') || (vides.length && vides.length === vendeurs.length ? 'complet' : null);
   const horaire = heure.find(f => f.debut.length > 10) || heure[0];
   const fin = horaire.fin || heure.map(f => f.fin).find(x => x && x.length > 10 && instant(x) > instant(horaire.debut) && instant(x) - instant(horaire.debut) < 5 * 864e5) || null;
   const placees = [...heure].filter(f => f.lat != null).sort((a, b) => (b.precision === 'exact') - (a.precision === 'exact') || !!b.adresse - !!a.adresse);
@@ -82,7 +89,7 @@ function assemble(g) {
     lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'),
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres,
-    lineup, orga, prix: premier(lien, 'prix'), billetterie: premier(lien, 'billetterie'), insta: premier(lien, 'insta'), statut: premier(lien, 'statut'), sources,
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), insta: premier(lien, 'insta'), statut, sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;

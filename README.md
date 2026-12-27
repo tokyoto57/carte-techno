@@ -11,8 +11,9 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 | Source | Accès | Clé |
 |---|---|---|
 | OpenAgenda, dont l'agenda officiel de Shotgun | API ouverte, Licence Ouverte | non |
+| Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes électro connus, liste `robot/artistes.json`) | non |
 | HarderstyleMap | API publique | non |
-| RaveParty.fr | JSON-LD des pages publiques, robots.txt contrôlé à chaque passage | non |
+| RaveParty.fr | JSON-LD des pages publiques, robots.txt contrôlé à chaque passage. **Bloque les serveurs de GitHub** (vérification anti-robot) : ses soirées relevées le 27/12/2026 restent affichées avec cette date, le robot retente à chaque passage | non |
 | Goabase | API officielle | non |
 | Ticketmaster | API officielle | `TICKETMASTER_KEY` (option) |
 | Instagram | API officielle Meta, voir [INSTAGRAM.md](INSTAGRAM.md) | `IG_TOKEN` et `IG_USER_ID` (option) |

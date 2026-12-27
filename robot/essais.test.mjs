@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
-import { lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul } from './outils.mjs';
+import { lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales } from './outils.mjs';
 import { traduis as raveparty } from './sources/raveparty.mjs';
 import { traduis as openagenda } from './sources/openagenda.mjs';
+import { traduis as billetteries } from './sources/billetteries.mjs';
 import { traduis as harderstylemap } from './sources/harderstylemap.mjs';
 import { traduis as instagram, datesDans } from './sources/instagram.mjs';
 import { fusionne } from './fusion.mjs';
@@ -61,6 +62,33 @@ test('OpenAgenda : concerts de metal et ateliers laissés de côté', () => {
   assert.equal(openagenda(oa(['Craft industries'])), null);
   const f = openagenda(oa(['hardcore', 'tribe']));
   assert.deepEqual([f.styles, f.prix, f.dep], [['tribe', 'hardcore'], 'De 16,95 € à 22,61 €', '54']);
+});
+
+test('Fnac et See Tickets : seulement les vrais concerts électro', () => {
+  const r = (title_fr, longdescription_fr, plus = {}) => ({ title_fr, longdescription_fr, firstdate_begin: '2030-01-30T19:00:00Z', location_name: 'La Laiterie', location_address: '17 rue du Hohwald 67000 Strasbourg', location_city: 'STRASBOURG', location_postalcode: '67000', location_coordinates: { lat: 48.576, lon: 7.73 }, registration: '[]', conditions_fr: 'Tarif : 31,00 €', status: '{"id": 5}', originagenda_uid: '9364747', canonicalurl: 'https://openagenda.com/x', ...plus });
+  const f = billetteries(r('NTO', '<p>Techno mélodique &amp; planante</p>'));
+  assert.deepEqual([f.styles, f.ville, f.prix, f.statut, f.fin], [['melodic'], 'Strasbourg', '31 €', 'complet', null]);
+  assert.equal(billetteries(r('Antonin Ecce', 'Antonin aime les soirées techno')), null);
+  assert.equal(billetteries(r('Rave Lucid - CIE Mazelfreten', 'danse électro et techno')), null);
+});
+
+test('Shotgun : une soirée techno sans étiquette de style est retrouvée, le reste non', () => {
+  const r = (title_fr, keywords_fr, longdescription_fr = '') => openagenda({ title_fr, keywords_fr, longdescription_fr, firstdate_begin: '2030-01-30T19:00:00Z', lastdate_end: '2030-01-30T23:00:00Z', location_name: 'La Cigale', location_city: 'Paris', originagenda_title: 'Shotgun' });
+  assert.deepEqual([r('THYLACINE / Le mem.', ['electro']).styles, r('THYLACINE / Le mem.', ['electro']).autres], [['autre'], ['electro']]);
+  assert.deepEqual(r('PACT', ['electro'], 'Trois acteurs majeurs de la techno mélodique').styles, ['melodic', 'autre']);
+  assert.deepEqual(r('PULSE 100% LIVE #3', null, 'Une nuit techno').styles, ['techno']);
+  assert.equal(r('GENERATION 90 vs 2000', ['pop', 'house', 'hip hop'], 'house et techno'), null);
+  assert.equal(r('COMEBACK KID', ['punk', 'metal'], 'énergie hardcore'), null);
+  assert.equal(r('MIKA', null, 'pop électro'), null);
+});
+
+test('deux vendeurs pour un même concert : complet seulement si les deux le sont', () => {
+  const f = (sous, plus) => ({ src: 'billetteries', sous, vu: '2029-12-01T00:00:00Z', nom: 'French 79', debut: '2030-03-27T20:00', fin: null, lieu: 'Zénith de Paris', ville: 'Paris', lat: 48.894, lon: 2.393, precision: 'exact', styles: ['techno'], autres: [], prix: null, statut: null, billetterie: `https://${sous}.fr/1`, source: { nom: sous, url: `https://openagenda.com/${sous}` }, ...plus });
+  const [un, ...reste] = fusionne([f('fnac', {}), f('see', { nom: 'FRENCH 79', prix: '46 €', statut: 'complet' })]);
+  assert.equal(reste.length, 0);
+  assert.deepEqual([un.nom, un.statut, un.billetterie, un.sources.length], ['French 79', undefined, 'https://fnac.fr/1', 2]);
+  assert.equal(fusionne([f('fnac', { statut: 'complet' }), f('see', { statut: 'complet' })])[0].statut, 'complet');
+  assert.deepEqual(['AIX-EN-PROVENCE', 'LA ROCHELLE', "L'ISLE-D'ABEAU", 'Metz'].map(capitales), ['Aix-en-Provence', 'La Rochelle', "L'Isle-d'Abeau", 'Metz']);
 });
 
 test('HarderstyleMap : position par défaut à Paris ignorée', () => {

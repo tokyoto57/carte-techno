@@ -131,7 +131,8 @@ function videListe() {
 }
 
 // ---------- Le flyer ----------
-const domaine = u => new URL(u).host.replace(/^www\./, '');
+const VENDEURS = [[/harderstylemap/, 'via HarderstyleMap'], [/awin1\.com/, 'Fnac Spectacles'], [/seetickets/, 'See Tickets']];
+const domaine = u => { const h = new URL(u).host.replace(/^www\./, ''); return VENDEURS.find(([r]) => r.test(h))?.[1] || h; };
 function ouvreFlyer(s) {
   const d = debutDe(s), f = s.fin && moment(s.fin), plusieurs = f && f - d > 30 * 36e5;
   const horaires = sansHeure(s.debut) ? 'Heure non précisée' : `${heure(s.debut)}${s.fin && !sansHeure(s.fin) && !plusieurs ? ` à ${heure(s.fin)}` : ', fin non précisée'}`;
@@ -159,7 +160,7 @@ function ouvreFlyer(s) {
       el('div', {}, el('dt', {}, 'Entrée'), el('dd', {}, s.prix || 'non précisé')),
       s.orga && el('div', {}, el('dt', {}, 'Orga'), el('dd', {}, s.orga.join(', ')))),
     s.billetterie
-      ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, /harderstylemap/.test(s.billetterie) ? 'via HarderstyleMap' : domaine(s.billetterie)))
+      ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
       : insta
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
         : el('p', { class: 'billet sans' }, 'Billetterie', el('small', {}, 'non précisé')),
@@ -170,7 +171,7 @@ function ouvreFlyer(s) {
         try { if (navigator.share) await navigator.share({ title: s.nom, text: texte, url: partage }); else { await navigator.clipboard.writeText(`${texte} ${partage}`); b.textContent = 'Copié'; } } catch { /* partage annulé */ }
       } }, 'Partager')),
     el('p', { class: 'origine' }, s.sources.length > 1 ? 'Pages d’origine : ' : 'Page d’origine : ',
-      s.sources.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), `Vérifié le ${dateHeure(verif)}`));
+      s.sources.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), Date.now() - verif > 7 * JOUR ? el('b', {}, `Pas revérifiée depuis le ${dateHeure(verif)}. Contrôle avant de prendre la route.`) : `Vérifié le ${dateHeure(verif)}`));
   ouvre('flyer');
   if (carte && large.matches && s.lat != null) carte.easeTo({ center: [s.lon, s.lat], zoom: Math.max(carte.getZoom(), 9), offset: [250, 0] });   // le flyer couvre la gauche de la carte
 }

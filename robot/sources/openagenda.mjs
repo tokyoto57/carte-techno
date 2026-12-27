@@ -1,12 +1,14 @@
 // OpenAgenda, jeu de données ouvert (Licence Ouverte), API officielle sans clé.
 // Shotgun y publie lui-même une partie de ses soirées, avec les styles et le lien de billetterie.
+// L'agenda officiel de Shotgun est lu en entier : certaines soirées techno n'y ont pas d'étiquette de style.
 // Doc : https://help.opendatasoft.com/apis/ods-explore-v2/
-import { telecharge, propre, billetterie, heureParis, enFrance, instant } from '../outils.mjs';
+import { telecharge, propre, billetterie, heureParis, enFrance } from '../outils.mjs';
 import { classe, cle } from '../../lib/styles.js';
+import { electro } from '../filtre.mjs';
 
-const API = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records';
-const CHAMPS = ['uid', 'title_fr', 'canonicalurl', 'conditions_fr', 'keywords_fr', 'firstdate_begin', 'lastdate_end', 'timings', 'status',
-  'location_name', 'location_address', 'location_city', 'location_department', 'location_postalcode', 'location_coordinates', 'registration', 'originagenda_title'];
+export const API = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records';
+const SHOTGUN = '9969608';
+const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,keywords_fr,firstdate_begin,lastdate_end,timings,status,location_name,location_address,location_city,location_department,location_postalcode,location_coordinates,registration,originagenda_title';
 const MOTS = ['techno', 'tekno', 'hardtek', 'tribe', 'acidcore', 'mentalcore', 'hardcore', 'gabber', 'frenchcore', 'uptempo', 'hardstyle',
   'rawstyle', 'raw', 'industrial', 'schranz', 'hard bounce', 'hard groove', 'neorave', 'trance', 'psytrance', 'minimal'];
 // « hardcore » ou « industrial » à côté de ces mots = concert de metal ou de punk, pas une soirée techno
@@ -14,30 +16,34 @@ const METAL = /\b(metal|punk|metalcore|deathcore|hard rock|rock|post punk|emo|sc
 
 const GENRES = /\b(house|electro|edm|drum bass|dnb|jungle|dubstep|bass|breakbeat|disco|dub|ebm|ambient|garage|electronica|wave|hard dance)\b/;
 
+// Toutes les pages d'une recherche, événements à venir seulement.
+export async function interroge(where, champs) {
+  const tout = [];
+  for (let offset = 0, total = 1; offset < total && offset < 9900; offset += 100) {
+    const r = await telecharge(`${API}?${new URLSearchParams({ select: champs, where: `lastdate_end>=now() and ${where}`, order_by: 'uid', limit: '100', offset: String(offset) })}`);
+    total = r.total_count;
+    tout.push(...r.results);
+  }
+  return tout;
+}
+
 export default {
   id: 'openagenda', nom: 'OpenAgenda (dont Shotgun)', site: 'https://openagenda.com', acces: 'API ouverte, Licence Ouverte',
-  async lis() {
-    const where = `lastdate_end>=now() and location_countrycode="FR" and (${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`;
-    const tout = [];
-    for (let offset = 0, total = 1; offset < total && offset < 9900; offset += 100) {
-      const q = new URLSearchParams({ select: CHAMPS.join(','), where, order_by: 'firstdate_begin', limit: '100', offset: String(offset) });
-      const r = await telecharge(`${API}?${q}`);
-      total = r.total_count;
-      tout.push(...r.results);
-    }
-    return tout;
-  },
+  lis: () => interroge(`location_countrycode="FR" and (originagenda_uid="${SHOTGUN}" or ${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`, CHAMPS),
   traduis: lignes => lignes.map(traduis).filter(Boolean),
 };
 
 export function traduis(r) {
   // Hors Shotgun, les mots-clés mélangent styles, villes et noms de salle : on ne garde que ce qui est de la musique.
-  const mc = (r.keywords_fr || []).filter(k => r.originagenda_title === 'Shotgun' || !classe([k]).autres.length || GENRES.test(cle(k)));
-  const { styles, autres } = classe(mc);
-  const connus = styles.filter(s => s !== 'autre');
-  if (!connus.length) return null;                                   // « Craft industries », etc. : pas de la musique
-  const mots = (r.keywords_fr || []).map(cle).join(' | ');
-  if (METAL.test(mots) && connus.every(s => ['hardcore', 'industrial', 'minimal'].includes(s))) return null;
+  const shotgun = r.originagenda_title === 'Shotgun';
+  const mc = (r.keywords_fr || []).filter(k => shotgun || !classe([k]).autres.length || GENRES.test(cle(k)));
+  let { styles, autres } = classe(mc);
+  const connus = styles.filter(s => s !== 'autre'), mots = (r.keywords_fr || []).map(cle).join(' | ');
+  if (!connus.length) {                                              // « Craft industries », etc. : pas de la musique
+    const genre = shotgun && electro(r.title_fr || '', r.longdescription_fr, r.keywords_fr || []);
+    if (!genre) return null;
+    ({ styles, autres } = genre);
+  } else if (METAL.test(mots) && connus.every(s => ['hardcore', 'industrial', 'minimal'].includes(s))) return null;
   const etat = typeof r.status === 'string' && r.status.startsWith('{') ? JSON.parse(r.status).id : r.status;
   if (etat === 3) return null;                                       // passé en ligne
   const seance = prochaineSeance(r);
@@ -53,7 +59,7 @@ export function traduis(r) {
     precision: precise || !vague ? 'exact' : 'ville',
     styles, autres, prix: propre(r.conditions_fr)?.replace(/(\d+)(?:[.,](\d{1,2}))? ?€/g, (_, e, c) => `${e}${c ? ',' + c.padEnd(2, '0') : ''} €`) || null, billetterie: liens.map(billetterie).find(Boolean) || null,
     statut: { 2: 'reporte', 4: 'reporte', 5: 'complet', 6: 'annule' }[etat] || null,
-    source: { nom: r.originagenda_title === 'Shotgun' ? 'OpenAgenda (Shotgun)' : 'OpenAgenda', url: r.canonicalurl },
+    source: { nom: shotgun ? 'OpenAgenda (Shotgun)' : 'OpenAgenda', url: r.canonicalurl },
   };
 }
 
