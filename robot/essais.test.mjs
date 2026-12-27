@@ -122,4 +122,11 @@ test('doublons réunis, deux salles le même soir séparées', () => {
   const fury = r.find(x => /Fury/.test(x.nom));
   assert.deepEqual([fury.sources.length, fury.prix, 'billetterie' in fury], [2, 'À partir de 20 €', false]);
   assert.ok(finCalcul(fury) > instant(fury.debut));
+  // salle de banlieue d'un côté, « Paris » sans adresse de l'autre
+  const nye = [f('raveparty', 'Illusion NYE XXL Rave', { lieu: 'Grand Dôme', ville: 'Villebon-sur-Yvette', lat: 48.69, lon: 2.24, lineup: ['Rooler', 'Santos', 'Aza'] }),
+    f('openagenda', 'Illusion NYE XXL Rave : Rooler Santos', { lieu: null, ville: 'Paris', lat: 48.86, lon: 2.35, precision: 'ville' })];
+  assert.equal(fusionne(nye).length, 1);
+  assert.equal(fusionne([nye[0], { ...nye[1], nom: 'After Illusion Rave' }]).length, 2);
+  // la même source l'a saisie deux fois sous deux noms, avec les mêmes artistes
+  assert.equal(fusionne([f('harderstylemap', 'The Duel', { lineup: ['Sickmode', 'T78', 'Marnik'] }), f('harderstylemap', 'Kodz present Sickmode, T78, Marnik', { source: { nom: 'x', url: 'https://x/2' } })]).length, 1);
 });

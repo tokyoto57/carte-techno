@@ -35,7 +35,7 @@ export function memeSoiree(a, b) {
   const placees = a.lat != null && b.lat != null, km = placees ? distanceKm(a, b) : Infinity;
   const memeVille = !!a.ville && cle(a.ville) === cle(b.ville);
   const r = ressemblance(a, b);
-  const artistes = communsLineup(a, b);
+  const artistes = artistesCommuns(a, b);
   if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
     // Deux billetteries différentes pour le même lieu et le même soir : peut-être deux salles, on exige un nom proche.
     return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
@@ -43,15 +43,29 @@ export function memeSoiree(a, b) {
   // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
   if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(instant(a.debut) - instant(b.debut)) <= 36e5;
   const proches = memeVille || (placees && km < 12);
-  return proches && (r >= 0.6 || artistes >= 2);
+  if (proches && (r >= 0.6 || artistes >= 2)) return true;
+  // « Paris » sans adresse pour une salle de banlieue : même heure, même nom et au moins deux artistes en commun.
+  return km < 40 && (a.precision !== 'exact' || b.precision !== 'exact') && a.debut === b.debut && r >= 0.6 && artistes >= 2;
 }
 
-// Une même source peut avoir saisi deux fois la même soirée : même lieu, même heure, et le line-up ou le nom concorde.
-const jumelle = (a, b) => !!a.lieu && cle(a.lieu) === cle(b.lieu) && a.debut === b.debut && (communsLineup(a, b) >= 2 || ressemblance(a, b) >= 0.6);
+// Une même source peut avoir saisi deux fois la même soirée : même heure, même salle, et les artistes ou le nom concordent.
+const jumelle = (a, b) => {
+  if (a.debut !== b.debut) return false;
+  const r = ressemblance(a, b);
+  if (a.lieu && cle(a.lieu) === cle(b.lieu)) return artistesCommuns(a, b) >= 2 || r >= 0.6;
+  return r === 1 && a.precision === 'exact' && b.precision === 'exact' && a.lat != null && b.lat != null && distanceKm(a, b) < 0.4;
+};
 
 const noms = e => (e.lineup || []).map(cle).filter(n => n.length > 2);
-const communsLineup = (a, b) => { const B = new Set(noms(b)); return noms(a).filter(n => B.has(n)).length; };
-const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && ` ${cle(a.nom)} `.includes(` ${n} `));
+const dansNom = (n, e) => n.length > 2 && ` ${cle(e.nom)} `.includes(` ${n} `);
+// Artistes présents des deux côtés, dans le line-up ou dans le nom de la soirée.
+function artistesCommuns(a, b) {
+  const A = noms(a), B = noms(b), communs = new Set();
+  for (const n of A) if (B.includes(n) || dansNom(n, b)) communs.add(n);
+  for (const n of B) if (dansNom(n, a)) communs.add(n);
+  return communs.size;
+}
+const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && dansNom(n, a));
 
 export function fusionne(fiches) {
   const groupes = [];
