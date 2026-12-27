@@ -51,6 +51,9 @@ main{flex:1;min-height:0;position:relative}
 
 /* Sur la carte */
 .compteur{position:absolute;left:12px;bottom:12px;background:var(--noir);padding:7px 12px;font-weight:600;font-size:16px;max-width:calc(100% - 70px)}
+.sans-carte #carte{display:grid;place-content:center;padding:24px;text-align:center}
+.sans-carte #carte p{max-width:32ch;margin:0}
+.sans-carte .legende{display:none}
 .legende{position:absolute;left:12px;top:8px}
 .legende button{display:block;padding:3px 0;font-size:15px;font-weight:600;color:var(--noir)}
 .legende span{display:block;padding:4px 10px;background:var(--papier)}

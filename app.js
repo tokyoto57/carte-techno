@@ -351,7 +351,8 @@ function creeCarte() {
   carte.on('mouseleave', 'points', () => { carte.getCanvas().style.cursor = ''; });
 }
 function panneCarte() {
-  $('#carte').replaceChildren(el('p', { class: 'vide' }, 'La carte ne se charge pas sur cet appareil. La liste marche quand même.'));
+  document.body.classList.add('sans-carte');
+  $('#carte').replaceChildren(el('p', {}, 'La carte ne se charge pas sur cet appareil. La liste marche quand même.'));
 }
 
 function poseCarte(recadre) {
