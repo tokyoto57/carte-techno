@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-27T23:46:49.857Z",
+ "genere": "2026-12-27T23:49:20.602Z",
  "total": 601,
  "sources": [
   {
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T23:46:49.857Z",
+   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T23:46:49.857Z",
+   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 99
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-27T23:46:49.857Z",
+   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 146
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-27T23:46:49.857Z",
+   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 2
   },
   {
@@ -72,7 +72,7 @@
    "site": null,
    "acces": "fichier data/manuel.json",
    "etat": "ok",
-   "ok": "2026-12-27T23:46:49.857Z",
+   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 0
   }
  ]
