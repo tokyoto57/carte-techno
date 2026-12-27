@@ -1,0 +1,15 @@
+name: Diagnostic
+on:
+  push:
+    branches: [diagnostic]
+permissions: {}
+jobs:
+  voir:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://www.raveparty.fr/robots.txt https://www.raveparty.fr/pays/france; do
+            echo "== $u"
+            curl -s -o corps.txt -D - -A 'carte-techno/1.0 (+https://github.com/tokyoto57/carte-techno; appli perso non commerciale)' "$u" | grep -iE '^HTTP|x-vercel-mitigated|x-vercel-challenge|retry-after|^server|content-type'
+            grep -oiE '<title>[^<]*' corps.txt | head -2; head -c 200 corps.txt; echo; sleep 3
+          done
