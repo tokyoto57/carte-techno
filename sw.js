@@ -23,6 +23,9 @@ async function tuile(req) {
   }
   return rep;
 }
+// PokéLoupe partage la même adresse github.io et vide les caches des autres à chaque mise à jour : on remet le nôtre si besoin.
+const repare = () => caches.has(VERSION).then(ok => ok || caches.open(VERSION).then(c => c.addAll(COQUE))).catch(() => {});
+
 async function reseauDabord(req) {
   const c = await caches.open(VERSION);
   try {
@@ -37,5 +40,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (u.hostname === 'tiles.openfreemap.org') return e.respondWith(tuile(e.request));
+  if (e.request.mode === 'navigate') e.waitUntil(repare());
   if (u.origin === location.origin) e.respondWith(reseauDabord(e.request));
 });
