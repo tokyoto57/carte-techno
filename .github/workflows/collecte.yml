@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html app.js style.css sw.js manifest.webmanifest data lib icons _site/
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -59,4 +59,4 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
