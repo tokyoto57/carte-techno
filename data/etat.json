@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-27T22:30:00.000Z",
- "total": 586,
+ "genere": "2026-12-27T23:29:24.270Z",
+ "total": 587,
  "sources": [
   {
    "id": "openagenda",
@@ -8,8 +8,8 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T22:30:00.000Z",
-   "nb": 124
+   "ok": "2026-12-27T23:29:24.270Z",
+   "nb": 125
   },
   {
    "id": "harderstylemap",
@@ -17,7 +17,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-27T22:30:00.000Z",
+   "ok": "2026-12-27T23:29:24.270Z",
    "nb": 146
   },
   {
@@ -25,8 +25,9 @@
    "nom": "RaveParty.fr",
    "site": "https://www.raveparty.fr",
    "acces": "JSON-LD des pages publiques",
-   "etat": "ok",
+   "etat": "panne",
    "ok": "2026-12-27T22:30:00.000Z",
+   "message": "www.raveparty.fr est saturé ou en panne (code 429)",
    "nb": 418
   },
   {
@@ -35,7 +36,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-27T22:30:00.000Z",
+   "ok": "2026-12-27T23:29:24.270Z",
    "nb": 2
   },
   {
@@ -54,6 +55,15 @@
    "acces": "API officielle Meta",
    "etat": "eteinte",
    "message": "Il manque IG_TOKEN et IG_USER_ID dans les secrets GitHub",
+   "nb": 0
+  },
+  {
+   "id": "manuel",
+   "nom": "Ajouts à la main",
+   "site": null,
+   "acces": "fichier data/manuel.json",
+   "etat": "ok",
+   "ok": "2026-12-27T23:29:24.270Z",
    "nb": 0
   }
  ]
