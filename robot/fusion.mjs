@@ -1,0 +1,89 @@
+// Réunit les fiches d'une même soirée venues de plusieurs sources, sans perdre un seul lien.
+import { createHash } from 'node:crypto';
+import { cle, STYLES } from '../lib/styles.js';
+import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
+
+// Qui croire en premier quand deux sources diffèrent (la billetterie d'abord pour l'heure et le prix).
+const PRIORITE = {
+  heure: ['manuel', 'openagenda', 'ticketmaster', 'harderstylemap', 'goabase', 'raveparty', 'instagram'],
+  nom: ['manuel', 'harderstylemap', 'raveparty', 'goabase', 'openagenda', 'ticketmaster', 'instagram'],
+  lien: ['manuel', 'openagenda', 'ticketmaster', 'raveparty', 'goabase', 'harderstylemap', 'instagram'],
+};
+const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
+  + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
+  + 'nye new year nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
+
+function mots(e) {
+  const hors = new Set([...cle(e.lieu).split(' '), ...cle(e.ville).split(' ')]);
+  const tous = cle(e.nom).split(' ').filter(m => m && !VIDES.has(m));
+  const utiles = tous.filter(m => !hors.has(m));
+  return new Set(utiles.length ? utiles : tous);
+}
+
+export function ressemblance(a, b) {
+  const A = mots(a), B = mots(b), communs = [...A].filter(m => B.has(m));
+  if (!communs.length) return 0;
+  return communs.join('').length < 3 ? 0 : communs.length / Math.min(A.size, B.size);
+}
+
+export function memeSoiree(a, b) {
+  const billetA = cleBillet(a.billetterie) || cleBillet(a.siteWeb), billetB = cleBillet(b.billetterie) || cleBillet(b.siteWeb);
+  if (billetA && billetA === billetB) return true;
+  const long = e => finCalcul(e) - instant(e.debut) > 40 * 36e5;
+  const chevauche = instant(a.debut) < finCalcul(b) && instant(b.debut) < finCalcul(a);
+  if (nuit(a) !== nuit(b) && !(chevauche && (long(a) || long(b)))) return false;
+  const placees = a.lat != null && b.lat != null, km = placees ? distanceKm(a, b) : Infinity;
+  const memeVille = !!a.ville && cle(a.ville) === cle(b.ville);
+  const r = ressemblance(a, b);
+  const artistes = communsLineup(a, b);
+  if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
+    // Deux billetteries différentes pour le même lieu et le même soir : peut-être deux salles, on exige un nom proche.
+    return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
+  }
+  // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
+  if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(instant(a.debut) - instant(b.debut)) <= 36e5;
+  const proches = memeVille || (placees && km < 12);
+  return proches && (r >= 0.6 || artistes >= 2);
+}
+
+// Une même source peut avoir saisi deux fois la même soirée : même lieu, même heure, et le line-up ou le nom concorde.
+const jumelle = (a, b) => !!a.lieu && cle(a.lieu) === cle(b.lieu) && a.debut === b.debut && (communsLineup(a, b) >= 2 || ressemblance(a, b) >= 0.6);
+
+const noms = e => (e.lineup || []).map(cle).filter(n => n.length > 2);
+const communsLineup = (a, b) => { const B = new Set(noms(b)); return noms(a).filter(n => B.has(n)).length; };
+const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && ` ${cle(a.nom)} `.includes(` ${n} `));
+
+export function fusionne(fiches) {
+  const groupes = [];
+  for (const f of [...fiches].sort((a, b) => instant(a.debut) - instant(b.debut))) {
+    const g = groupes.find(g => g.every(x => x.src !== f.src || jumelle(x, f)) && g.some(x => memeSoiree(x, f)));
+    if (g) g.push(f); else groupes.push([f]);
+  }
+  return groupes.map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
+}
+
+function assemble(g) {
+  const trie = quoi => [...g].sort((a, b) => PRIORITE[quoi].indexOf(a.src) - PRIORITE[quoi].indexOf(b.src));
+  const premier = (liste, champ) => liste.map(f => f[champ]).find(v => v != null && v !== '') ?? null;
+  const heure = trie('heure'), nom = trie('nom'), lien = trie('lien');
+  const horaire = heure.find(f => f.debut.length > 10) || heure[0];
+  const fin = horaire.fin || heure.map(f => f.fin).find(x => x && x.length > 10 && instant(x) > instant(horaire.debut) && instant(x) - instant(horaire.debut) < 5 * 864e5) || null;
+  const placees = [...heure].filter(f => f.lat != null).sort((a, b) => (b.precision === 'exact') - (a.precision === 'exact') || !!b.adresse - !!a.adresse);
+  const lieu = placees[0] || heure[0];
+  const ids = new Set(g.flatMap(f => f.styles)), connus = STYLES.map(s => s[0]).filter(s => ids.has(s));
+  const vus = new Set(), uniques = l => l.filter(x => x && !vus.has(cle(x)) && vus.add(cle(x)));
+  const autres = uniques(g.flatMap(f => f.autres || []));
+  vus.clear(); const lineup = uniques(nom.flatMap(f => f.lineup || []));
+  vus.clear(); const orga = uniques(nom.flatMap(f => f.orga || []));
+  const sources = lien.map(f => ({ nom: f.source.nom, url: f.source.url, vu: f.vu }));
+  const e = {
+    id: createHash('sha1').update(sources.map(s => s.url).sort()[0]).digest('hex').slice(0, 10),
+    nom: premier(nom, 'nom'), debut: horaire.debut, fin,
+    lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'),
+    lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
+    styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres,
+    lineup, orga, prix: premier(lien, 'prix'), billetterie: premier(lien, 'billetterie'), insta: premier(lien, 'insta'), statut: premier(lien, 'statut'), sources,
+  };
+  for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
+  return e;
+}

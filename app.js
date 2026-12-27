@@ -1,0 +1,433 @@
+import { STYLES, FAMILLES, INFOS, cle, familleDe } from './lib/styles.js';
+
+const $ = s => document.querySelector(s);
+const large = matchMedia('(min-width:900px)');
+
+// Petit constructeur d'éléments : les textes venus des sources restent du texte, jamais du HTML.
+function el(balise, attrs = {}, ...enfants) {
+  const n = document.createElement(balise);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'papier') n.style.setProperty('--papier', v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...enfants.flat().filter(x => x != null && x !== false));
+  return n;
+}
+const remplis = (n, ...enfants) => n.replaceChildren(...enfants.flat().filter(x => x != null && x !== false));
+const lien = (texte, href, attrs = {}) => el('a', { href, target: '_blank', rel: 'noopener', ...attrs }, texte);
+
+// ---------- Réglages gardés sur l'appareil ----------
+const DEFAUT = { centre: null, rayon: 100, periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
+const etat = { ...DEFAUT, ...(() => { try { return JSON.parse(localStorage.getItem('carte-techno')) || {}; } catch { return {}; } })() };
+const garde = () => { try { localStorage.setItem('carte-techno', JSON.stringify(etat)); } catch { /* navigation privée */ } };
+
+let soirees = [], suivi = null, comptes = [], villes = [], affichees = [];
+
+// ---------- Dates ----------
+const JOUR = 864e5;
+const sansHeure = s => s.length === 10;
+const moment = s => new Date(sansHeure(s) ? s + 'T00:00' : s);
+const debutDe = s => moment(s.debut);
+// Fin inconnue : on considère la soirée passée 10 h après le début. Sert au tri, jamais affiché.
+const finDe = s => s.fin ? new Date(+moment(s.fin) + (sansHeure(s.fin) ? JOUR + 6 * 36e5 : 0)) : new Date(+debutDe(s) + (sansHeure(s.debut) ? JOUR + 8 * 36e5 : 10 * 36e5));
+const fmt = o => new Intl.DateTimeFormat('fr-FR', o).format.bind(new Intl.DateTimeFormat('fr-FR', o));
+const jourCourt = fmt({ weekday: 'short' }), moisCourt = fmt({ month: 'short' }), dateHeure = fmt({ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const jourMois = fmt({ day: 'numeric', month: 'short' }), dateLongue = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const heure = s => s.slice(11).replace(':', ' h ').replace(' h 00', ' h').replace(/^0(\d)/, '$1');
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function weekend() {
+  const v = new Date(), j = v.getDay();
+  const ecart = j === 0 ? (v.getHours() >= 20 ? 5 : -2) : j === 6 ? -1 : 5 - j;   // dimanche soir : on passe au suivant
+  v.setDate(v.getDate() + ecart); v.setHours(17, 0, 0, 0);
+  const l = new Date(v); l.setDate(l.getDate() + 3); l.setHours(5);
+  return [v, l];
+}
+function bornes() {
+  const n = new Date();
+  if (etat.periode === 'weekend') return weekend();
+  if (etat.periode === '7' || etat.periode === '30') return [n, new Date(+n + etat.periode * JOUR)];
+  if (etat.periode === 'dates') return [etat.du ? moment(etat.du) : n, etat.au ? new Date(+moment(etat.au) + JOUR + 6 * 36e5) : new Date(+n + 4000 * JOUR)];
+  return [n, new Date(+n + 4000 * JOUR)];
+}
+
+// ---------- Distances ----------
+function km(a, b) {
+  const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+const distance = s => etat.centre && s.lat != null ? km(etat.centre, s) : null;
+
+// ---------- Filtres ----------
+const passe = {
+  temps: (s, [d, f]) => finDe(s) > d && debutDe(s) < f && finDe(s) > new Date(),
+  lieu: s => !etat.centre || !etat.rayon || (s.lat != null && distance(s) <= etat.rayon),
+  style: s => !etat.styles.length || s.styles.some(x => etat.styles.includes(x)),
+};
+function filtre() {
+  const b = bornes();
+  const l = soirees.filter(s => passe.temps(s, b) && passe.lieu(s) && passe.style(s));
+  if (etat.tri === 'distance' && etat.centre) l.sort((a, b) => (distance(a) ?? 1e9) - (distance(b) ?? 1e9) || debutDe(a) - debutDe(b));
+  return l;
+}
+
+// ---------- Morceaux d'affichage ----------
+const couleur = s => FAMILLES[familleDe(s.styles)].couleur;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const nomsStyles = s => s.styles.filter(x => x !== 'autre').sort((a, b) => (INFOS[b].famille === familleDe(s.styles)) - (INFOS[a].famille === familleDe(s.styles))).map(x => INFOS[x].nom).concat(s.autres?.length ? s.autres : s.styles.length === 1 && s.styles[0] === 'autre' ? ['Style non précisé'] : []);
+const endroit = s => [s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].filter(Boolean).join(', ') || 'Lieu non précisé';
+const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
+const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };
+
+function ticket(s) {
+  const d = debutDe(s);
+  return el('span', { class: 'ticket', papier: couleur(s) }, jourCourt(d), el('b', {}, String(d.getDate())), moisCourt(d));
+}
+function ligne(s) {
+  const styles = nomsStyles(s), an = debutDe(s).getFullYear();
+  return el('li', {}, el('button', { class: `soiree${s.statut === 'annule' ? ' annule' : ''}`, onclick: () => ouvreFlyer(s) },
+    ticket(s),
+    el('span', {},
+      el('h3', {}, s.nom),
+      el('p', {}, [endroit(s), loin(s), debutDe(s) - new Date() > 300 * JOUR ? String(an) : null].filter(Boolean).join(' – ')),
+      el('p', { class: 'quoi' }, [STATUTS[s.statut], styles.slice(0, 3).join(', ') + (styles.length > 3 ? ` +${styles.length - 3}` : '')].filter(Boolean).join(' – ')))));
+}
+
+// ---------- Rendu principal ----------
+function maj({ recadre = false } = {}) {
+  garde();
+  affichees = filtre();
+  const c = etat.centre, zone = c && etat.rayon ? `à moins de ${etat.rayon} km` : 'en France';
+  $('#ouTexte').textContent = c ? (etat.rayon ? `${c.nom}, ${etat.rayon} km autour` : `Toute la France, depuis ${c.nom}`) : 'Toute la France';
+  for (const b of document.querySelectorAll('[data-periode]')) b.setAttribute('aria-pressed', b.dataset.periode === etat.periode);
+  const [v, l] = weekend(), dim = new Date(+l - JOUR);
+  $('#puceWeekend').textContent = `Week-end ${v.getMonth() === dim.getMonth() ? v.getDate() : jourMois(v)}–${jourMois(dim)}`;
+  $('#puceDates').textContent = etat.periode === 'dates' ? [etat.du && `du ${jourMois(moment(etat.du))}`, etat.au && `au ${jourMois(moment(etat.au))}`].filter(Boolean).join(' ') || 'Choisir les dates' : 'Choisir les dates';
+  const n = etat.styles.length;
+  $('#ouvreStyles').textContent = !n ? 'Tous les styles' : n === 1 ? INFOS[etat.styles[0]].nom : `${n} styles`;
+  $('#ouvreStyles').setAttribute('aria-pressed', !!n);
+
+  const texte = affichees.length ? `${pluriel(affichees.length, 'soirée')} ${zone}` : `Rien ${zone}`;
+  $('#titre').textContent = texte;
+  $('#compteur').textContent = texte;
+  $('#tri').hidden = !c;
+  $('#tri').textContent = etat.tri === 'distance' ? 'Trier par date' : 'Trier par distance';
+  $('#soirees').replaceChildren(...affichees.length ? affichees.map(ligne) : [videListe()]);
+  $('#vueListe').scrollTop = 0;
+  rendInsta(); rendLegende();
+  poseCarte(recadre);
+}
+
+// Rien dans la zone : on montre la plus proche plutôt qu'un écran vide.
+function videListe() {
+  const b = bornes();
+  const candidates = soirees.filter(s => passe.temps(s, b) && passe.style(s) && s.lat != null);
+  const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0];
+  return el('li', { class: 'vide' },
+    el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${endroit(proche)}.` : 'Élargis les dates ou les styles.'),
+    proche && el('button', { class: 'plein', onclick: () => { etat.rayon = [50, 100, 200, 0].find(r => !r || r >= distance(proche)); maj({ recadre: true }); } }, 'Élargir la zone'));
+}
+
+// ---------- Le flyer ----------
+const domaine = u => new URL(u).host.replace(/^www\./, '');
+function ouvreFlyer(s) {
+  const d = debutDe(s), f = s.fin && moment(s.fin), plusieurs = f && f - d > 30 * 36e5;
+  const horaires = sansHeure(s.debut) ? 'Heure non précisée' : `${heure(s.debut)}${s.fin && !sansHeure(s.fin) && !plusieurs ? ` à ${heure(s.fin)}` : ', fin non précisée'}`;
+  const adresse = s.adresse || [s.lieu, s.ville].filter(Boolean).join(', ');
+  const trajet = s.lat != null && (s.precision === 'exact' || s.ville) ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.adresse || (s.precision === 'exact' ? `${s.lat},${s.lon}` : s.ville))}` : null;
+  const insta = s.insta || s.sources.find(x => /instagram\.com/.test(x.url))?.url;
+  const verif = s.sources.map(x => +new Date(x.vu)).sort().at(-1);
+  const texte = `${s.nom}, ${dateLongue(d)} ${d.getFullYear()}, ${endroit(s)}`;
+  const partage = s.billetterie || s.sources[0].url;
+
+  $('#flyer').style.setProperty('--papier', couleur(s));
+  remplis($('#flyer'),
+    el('button', { class: 'fermer', 'aria-label': 'Fermer' }, '×'),
+    el('p', { class: 'jour' }, el('small', {}, plusieurs ? `du ${dateLongue(d)} au ${dateLongue(f)} ${f.getFullYear()}` : `${dateLongue(d)} ${d.getFullYear()}`),
+      plusieurs ? `${d.getDate()}${d.getMonth() !== f.getMonth() ? ' ' + moisCourt(d).replace('.', '') : ''}–${f.getDate()} ${moisCourt(f).replace('.', '')}` : `${d.getDate()} ${moisCourt(d).replace('.', '')}`),
+    el('p', { class: 'heures' }, plusieurs && !sansHeure(s.debut) ? `Ouverture ${heure(s.debut)}` : horaires),
+    s.statut && el('p', { class: 'statut' }, STATUTS[s.statut]),
+    el('h2', { id: 'flyerNom' }, s.nom),
+    el('p', { class: 'endroit' }, endroit(s), s.dep && s.ville ? ` (${s.dep})` : ''),
+    s.adresse && el('p', {}, s.adresse),
+    etat.centre && loin(s) && el('p', {}, `${loin(s)}${loin(s) === 'à côté' ? '' : etat.centre.moi ? ' de toi' : ` de ${etat.centre.nom}`}${s.precision === 'ville' ? ', position approximative' : ''}`),
+    el('dl', {},
+      el('div', {}, el('dt', {}, 'Styles'), el('dd', {}, nomsStyles(s).join(', '))),
+      el('div', {}, el('dt', {}, 'Line-up'), el('dd', {}, s.lineup?.join(', ') || 'non précisé')),
+      el('div', {}, el('dt', {}, 'Entrée'), el('dd', {}, s.prix || 'non précisé')),
+      s.orga && el('div', {}, el('dt', {}, 'Orga'), el('dd', {}, s.orga.join(', ')))),
+    s.billetterie
+      ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, /harderstylemap/.test(s.billetterie) ? 'via HarderstyleMap' : domaine(s.billetterie)))
+      : insta
+        ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
+        : el('p', { class: 'billet sans' }, 'Billetterie', el('small', {}, 'non précisé')),
+    el('div', { class: 'actions' },
+      trajet ? lien('Itinéraire', trajet) : el('span', {}, 'Lieu à venir'),
+      el('button', { onclick: async e => {
+        const b = e.currentTarget;
+        try { if (navigator.share) await navigator.share({ title: s.nom, text: texte, url: partage }); else { await navigator.clipboard.writeText(`${texte} ${partage}`); b.textContent = 'Copié'; } } catch { /* partage annulé */ }
+      } }, 'Partager')),
+    el('p', { class: 'origine' }, s.sources.length > 1 ? 'Pages d’origine : ' : 'Page d’origine : ',
+      s.sources.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), `Vérifié le ${dateHeure(verif)}`));
+  ouvre('flyer');
+  if (carte && large.matches && s.lat != null) carte.easeTo({ center: [s.lon, s.lat], zoom: Math.max(carte.getZoom(), 9), offset: [250, 0] });   // le flyer couvre la gauche de la carte
+}
+
+// ---------- Fenêtres (le bouton retour du téléphone les ferme) ----------
+function ouvre(id) {
+  const d = $('#' + id);
+  if (d.open) return;
+  d.showModal(); d.scrollTop = 0;
+  history.pushState({ fenetre: id }, '');
+}
+const ferme = () => { if (document.querySelector('dialog[open]')) history.back(); };
+addEventListener('popstate', e => {
+  const reste = e.state?.fenetre;
+  for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) if (d.id !== reste || d.id === 'flyer' && !reste) d.close();
+});
+for (const d of document.querySelectorAll('dialog')) {
+  d.addEventListener('cancel', e => { e.preventDefault(); ferme(); });
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.fermer')) ferme(); });
+}
+
+// ---------- Où ----------
+const RAYONS = [[25, '25 km'], [50, '50 km'], [100, '100 km'], [200, '200 km'], [0, 'Toute la France']];
+function rendRayons() {
+  $('#rayons').replaceChildren(...RAYONS.map(([v, t]) => el('button', { 'aria-pressed': String(etat.rayon === v), onclick: () => { etat.rayon = v; rendRayons(); maj({ recadre: true }); } }, t)));
+}
+function choisitCentre(c) {
+  etat.centre = c;
+  rendRayons(); maj({ recadre: true });
+}
+function localise(silencieux) {
+  const rate = m => { if (!silencieux) { $('#ouErreur').textContent = m; $('#ouErreur').hidden = false; } };
+  if (!navigator.geolocation) return rate('Cet appareil ne donne pas sa position. Tape une ville.');
+  $('#ouErreur').hidden = true;
+  if (!silencieux) $('#maPosition').textContent = 'Recherche de ta position…';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
+    let nom = 'Ma position';
+    try { nom = (await (await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom`)).json())[0]?.nom || nom; } catch { /* hors ligne */ }
+    $('#maPosition').textContent = 'Autour de moi';
+    choisitCentre({ nom, lat, lon, moi: true });
+    if ($('#ou').open) ferme();
+  }, e => {
+    $('#maPosition').textContent = 'Autour de moi';
+    rate(e.code === 1 ? 'La position est bloquée pour cette appli. Autorise-la dans les réglages du navigateur, ou tape une ville.' : 'Position introuvable. Tape une ville.');
+  }, { timeout: 12000, maximumAge: 6e5 });
+}
+let demande = 0;
+async function chercheVille() {
+  const q = cle($('#ville').value).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte'), n = ++demande;
+  if (q.length < 2) return $('#villes').replaceChildren();
+  const montre = l => $('#villes').replaceChildren(...l.map(v => el('li', {}, el('button', { onclick: () => { choisitCentre({ nom: v.nom, lat: v.lat, lon: v.lon }); $('#ville').value = ''; $('#villes').replaceChildren(); ferme(); } }, v.nom, el('span', {}, v.dep)))));
+  const locales = villes.filter(v => v.cle.startsWith(q)).slice(0, 6);
+  montre(locales);
+  if (locales.length >= 6) return;
+  try {   // petites communes : API officielle, gratuite et sans clé
+    const r = await (await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&fields=nom,centre,codeDepartement&boost=population&limit=6`)).json();
+    const deja = new Set(locales.map(v => v.cle + v.dep));
+    if (n === demande) montre([...locales, ...r.map(c => ({ nom: c.nom, dep: c.codeDepartement, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], cle: cle(c.nom) })).filter(v => !deja.has(v.cle + v.dep))].slice(0, 6));
+  } catch { /* hors ligne : les villes embarquées suffisent */ }
+}
+
+// ---------- Styles ----------
+function rendStyles() {
+  const b = bornes(), base = soirees.filter(s => passe.temps(s, b) && passe.lieu(s));
+  const nb = Object.fromEntries(STYLES.map(([id]) => [id, base.filter(s => s.styles.includes(id)).length]));
+  $('#stylesListe').replaceChildren(...Object.entries(FAMILLES).map(([f, { nom, couleur }]) => {
+    const ids = STYLES.filter(s => s[2] === f).map(s => s[0]), tous = ids.every(i => etat.styles.includes(i));
+    const bascule = (liste, mettre) => { etat.styles = STYLES.map(s => s[0]).filter(i => liste.includes(i) ? mettre : etat.styles.includes(i)); rendStyles(); maj(); };
+    return el('section', { papier: couleur },
+      el('h3', {}, el('span', {}, nom), ids.length > 1 && el('button', { onclick: () => bascule(ids, !tous) }, tous ? 'Tout enlever' : 'Tout prendre')),
+      el('div', { class: 'choix' }, ids.map(i => el('button', { 'aria-pressed': String(etat.styles.includes(i)), onclick: () => bascule([i], !etat.styles.includes(i)) }, i === 'autre' ? 'Autre ou inconnu' : INFOS[i].nom, el('small', {}, String(nb[i]))))));
+  }));
+  $('#okStyles').textContent = `Voir ${pluriel(base.filter(passe.style).length, 'soirée')}`;
+}
+
+// ---------- Insta ----------
+function rendInsta() {
+  const src = suivi?.sources.find(s => s.id === 'instagram');
+  const annonces = soirees.filter(s => finDe(s) > new Date() && s.sources.some(x => /^Instagram/.test(x.nom)) && !s.billetterie);
+  $('#instaEtat').replaceChildren(...!src || src.etat === 'eteinte'
+    ? ['La lecture automatique est éteinte : il manque le jeton Meta. ', lien('Comment l’allumer', 'https://github.com/tokyoto57/carte-techno/blob/main/INSTAGRAM.md')]
+    : src.etat === 'ok' ? [annonces.length ? 'Pas encore de billetterie, vues sur les comptes d’orgas. À confirmer sur le post.' : 'Aucune annonce sans billetterie en ce moment.'] : [`Lecture en panne : ${src.message}`]);
+  $('#annonces').replaceChildren(...annonces.map(ligne));
+  const c = etat.centre, tries = [...comptes].map(x => ({ ...x, d: c && x.lat != null ? km(c, x) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9) || a.nom.localeCompare(b.nom));
+  $('#comptes').replaceChildren(...tries.map(x => el('li', {}, lien([el('b', {}, x.nom), el('span', {}, [x.quoi, x.ville, x.d != null && `${Math.round(x.d)} km`].filter(Boolean).join(' – ')), el('i', {}, 'Ouvrir')], `https://www.instagram.com/${x.compte}/`))));
+}
+
+// ---------- Sources ----------
+const ECARTEES = [
+  ['Resident Advisor', 'Ses conditions (art. 4.4 f) interdisent tout robot, même perso.', 'Ses liens arrivent quand même par RaveParty.'],
+  ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda.'],
+  ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
+  ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
+];
+function rendSources() {
+  const etats = { ok: s => `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
+    refus: s => `Bloquée : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}`, panne: s => `En panne : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}` };
+  $('#sourcesListe').replaceChildren(
+    el('ul', {}, (suivi?.sources || []).filter(s => s.id !== 'manuel' || s.nb).map(s => el('li', {}, s.site ? lien(el('b', {}, s.nom), s.site) : el('b', {}, s.nom), ` (${s.acces})`, el('p', {}, etats[s.etat](s))))),
+    el('h3', {}, 'Pas utilisées'),
+    el('ul', {}, ECARTEES.map(([n, p, a]) => el('li', {}, el('b', {}, n), el('p', {}, `${p} ${a}`)))),
+    el('p', {}, 'Une info absente est marquée « non précisé ». Les prix estimés par un site ne sont pas repris. Vérifie toujours sur la billetterie avant de prendre la route.'));
+}
+
+// ---------- Carte ----------
+let carte = null, carteOk = false, dernierPiquet = [];
+const OFM = 'https://tiles.openfreemap.org';
+const FOND = {
+  version: 8, glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`,
+  sources: {
+    ofm: { type: 'vector', url: `${OFM}/planet` },
+    dep: { type: 'geojson', data: 'lib/departements.json', attribution: 'Départements IGN' },
+    zone: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    soirees: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+  },
+  layers: [
+    { id: 'fond', type: 'background', paint: { 'background-color': '#2d2f32' } },
+    { id: 'france', type: 'fill', source: 'dep', paint: { 'fill-color': '#3f4246' } },
+    { id: 'bois', type: 'fill', source: 'ofm', 'source-layer': 'landcover', minzoom: 8, filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#373b3b', 'fill-opacity': .7 } },
+    { id: 'eau', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#1f2124' } },
+    { id: 'rivieres', type: 'line', source: 'ofm', 'source-layer': 'waterway', minzoom: 8, paint: { 'line-color': '#1f2124', 'line-width': 1.2 } },
+    { id: 'bati', type: 'fill', source: 'ofm', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': '#4b4f54' } },
+    { id: 'rues', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 11, filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary']]], paint: { 'line-color': '#5a5e64', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, .4, 16, 5] } },
+    { id: 'routes', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 7, filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'trunk']]], paint: { 'line-color': '#666b71', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 16, 8] } },
+    { id: 'autoroutes', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 5, filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-color': '#7c8188', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .5, 10, 2, 16, 10] } },
+    { id: 'departements', type: 'line', source: 'dep', paint: { 'line-color': '#2d2f32', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .7, 10, 2] } },
+    { id: 'frontieres', type: 'line', source: 'ofm', 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': '#8a8f96', 'line-width': 1.2 } },
+    { id: 'zone', type: 'line', source: 'zone', paint: { 'line-color': '#ffffff', 'line-width': 1.5, 'line-dasharray': [3, 3], 'line-opacity': .7 } },
+    { id: 'noms-rues', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 14, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': '#c3c6ca', 'text-halo-color': '#2d2f32', 'text-halo-width': 1.2 } },
+    { id: 'villages', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 10, filter: ['in', ['get', 'class'], ['literal', ['village', 'suburb']]], layout: { 'text-field': ['coalesce', ['get', 'name:fr'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5 }, paint: { 'text-color': '#b4b8bd', 'text-halo-color': '#2d2f32', 'text-halo-width': 1.4 } },
+    { id: 'villes', type: 'symbol', source: 'ofm', 'source-layer': 'place', filter: ['any', ['==', ['get', 'class'], 'city'], ['all', ['==', ['get', 'class'], 'town'], ['>=', ['zoom'], 8]]], layout: { 'text-field': ['coalesce', ['get', 'name:fr'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 12, 10, 16], 'symbol-sort-key': ['coalesce', ['get', 'rank'], 20] }, paint: { 'text-color': '#ffffff', 'text-halo-color': '#2d2f32', 'text-halo-width': 1.6 } },
+    { id: 'points', type: 'circle', source: 'soirees', layout: { 'circle-sort-key': ['get', 'n'] }, paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['+', 4, ['min', 4, ['*', .5, ['-', ['get', 'n'], 1]]]], 8, ['+', 8, ['min', 6, ['-', ['get', 'n'], 1]]], 13, ['+', 12, ['min', 6, ['-', ['get', 'n'], 1]]]],
+      'circle-color': ['case', ['get', 'flou'], '#000000', ['get', 'c']],
+      'circle-stroke-color': ['case', ['get', 'flou'], ['get', 'c'], '#000000'],
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, 1.2, 8, ['case', ['get', 'flou'], 3, 2]] } },
+    { id: 'nombres', type: 'symbol', source: 'soirees', minzoom: 7, filter: ['>', ['get', 'n'], 1], layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['case', ['get', 'flou'], '#ffffff', '#000000'] } },
+    { id: 'centre', type: 'circle', source: 'zone', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 3.5, 'circle-color': '#000', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } },
+  ],
+};
+
+function cercle({ lat, lon }, r) {
+  const p = [];
+  for (let i = 0; i <= 72; i++) {
+    const a = i * Math.PI / 36, d = r / 6371, y = lat * Math.PI / 180;
+    const y2 = Math.asin(Math.sin(y) * Math.cos(d) + Math.cos(y) * Math.sin(d) * Math.cos(a));
+    p.push([lon + Math.atan2(Math.sin(a) * Math.sin(d) * Math.cos(y), Math.cos(d) - Math.sin(y) * Math.sin(y2)) * 180 / Math.PI, y2 * 180 / Math.PI]);
+  }
+  return p;
+}
+const boite = pts => pts.reduce(([a, b], [x, y]) => [[Math.min(a[0], x), Math.min(a[1], y)], [Math.max(b[0], x), Math.max(b[1], y)]], [[180, 90], [-180, -90]]);
+const FRANCE = [[-5.2, 41.3], [9.6, 51.1]];
+
+function creeCarte() {
+  if (typeof maplibregl === 'undefined') return panneCarte();
+  try {
+    carte = new maplibregl.Map({ container: 'carte', style: FOND, bounds: FRANCE, fitBoundsOptions: { padding: 12 }, minZoom: 3.5, maxZoom: 17, dragRotate: false, pitchWithRotate: false, attributionControl: false });
+  } catch { return panneCarte(); }   // appareil sans WebGL
+  carte.touchZoomRotate.disableRotation();
+  carte.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  carte.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+  carte.on('load', () => { carteOk = true; poseCarte(true); $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
+  carte.on('click', e => {
+    const p = e.point, m = 12;
+    const vus = [...new Set(carte.queryRenderedFeatures([[p.x - m, p.y - m], [p.x + m, p.y + m]], { layers: ['points'] }).flatMap(f => f.properties.ids.split(',')))];
+    const l = vus.map(id => soirees.find(s => s.id === id)).filter(Boolean).sort((a, b) => debutDe(a) - debutDe(b));
+    if (!l.length) return;
+    if (l.length === 1) return ouvreFlyer(l[0]);
+    if (l.length > 20 && carte.getZoom() < 9) return carte.easeTo({ center: e.lngLat, zoom: carte.getZoom() + 2.5 });
+    const lieux = [...new Set(l.map(endroit))];
+    $('#pileTitre').textContent = lieux.length === 1 ? lieux[0] : `${l.length} soirées ici`;
+    $('#pileListe').replaceChildren(...l.map(ligne));
+    ouvre('pile');
+  });
+  carte.on('mousemove', 'points', () => { carte.getCanvas().style.cursor = 'pointer'; });
+  carte.on('mouseleave', 'points', () => { carte.getCanvas().style.cursor = ''; });
+}
+function panneCarte() {
+  $('#carte').replaceChildren(el('p', { class: 'vide' }, 'La carte ne se charge pas sur cet appareil. La liste marche quand même.'));
+}
+
+function poseCarte(recadre) {
+  if (!carteOk) return;
+  const lieux = new Map();
+  for (const s of affichees) if (s.lat != null) {
+    const k = `${s.lat.toFixed(3)},${s.lon.toFixed(3)}`;
+    lieux.set(k, [...(lieux.get(k) || []), s]);
+  }
+  carte.getSource('soirees').setData({ type: 'FeatureCollection', features: [...lieux.values()].map(l => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [l[0].lon, l[0].lat] },
+    properties: { ids: l.map(s => s.id).join(','), n: l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville') } })) });
+  const c = etat.centre, zone = c && etat.rayon ? cercle(c, etat.rayon) : null;
+  carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
+  if (recadre) carte.fitBounds(zone ? boite(zone) : FRANCE, { padding: { top: 26, bottom: 48, left: 16, right: 16 }, duration: 600 });
+}
+
+// ---------- Navigation ----------
+function vue(v) {
+  etat.vue = v; garde();
+  document.body.dataset.vue = v;
+  const active = large.matches && v === 'carte' ? 'liste' : v;
+  for (const b of document.querySelectorAll('[data-vers]')) b.toggleAttribute('aria-current', false), b.dataset.vers === active && b.setAttribute('aria-current', 'page');
+  carte?.resize();
+}
+large.addEventListener('change', () => vue(etat.vue));
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.vers) vue(b.dataset.vers);
+  else if (b.dataset.periode === 'dates') { $('#du').min = $('#au').min = iso(new Date()); $('#du').value = etat.du; $('#au').value = etat.au; ouvre('dates'); }
+  else if (b.dataset.periode) { etat.periode = b.dataset.periode; maj(); }
+});
+$('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendRayons(); ouvre('ou'); };
+$('#maPosition').onclick = () => localise(false);
+$('#ville').oninput = chercheVille;
+$('#ville').onkeydown = e => { if (e.key === 'Enter') $('#villes button')?.click(); };
+$('#okDates').onclick = () => {
+  let [du, au] = [$('#du').value, $('#au').value];
+  if (du && au && au < du) [du, au] = [au, du];
+  Object.assign(etat, { du, au, periode: du || au ? 'dates' : 'tout' });
+  maj(); ferme();
+};
+$('#ouvreStyles').onclick = () => { rendStyles(); ouvre('styles'); };
+$('#stylesTous').onclick = () => { etat.styles = []; rendStyles(); maj(); };
+$('#okStyles').onclick = ferme;
+$('#ouvreSources').onclick = () => { rendSources(); ouvre('sources'); };
+$('#tri').onclick = () => { etat.tri = etat.tri === 'distance' ? 'date' : 'distance'; maj(); };
+function rendLegende() {
+  $('#legende').replaceChildren(...Object.entries(FAMILLES).map(([f, { nom, couleur }]) => {
+    const ids = STYLES.filter(s => s[2] === f).map(s => s[0]), actif = ids.some(i => etat.styles.includes(i));
+    return el('li', {}, el('button', { papier: couleur, 'aria-pressed': String(actif), class: etat.styles.length && !actif ? 'eteint' : null, onclick: () => {
+      etat.styles = STYLES.map(s => s[0]).filter(i => ids.includes(i) ? !actif : etat.styles.includes(i)); maj();
+    } }, el('span', {}, nom)));
+  }));
+}
+
+// ---------- Démarrage ----------
+const lis = async (f, defaut) => { try { const r = await fetch(f, { cache: 'no-cache' }); return r.ok ? await r.json() : defaut; } catch { return defaut; } };
+async function charge() {
+  const [s, e, c, v] = await Promise.all([lis('data/soirees.json'), lis('data/etat.json'), lis('data/comptes-insta.json', []), lis('data/villes.json', [])]);
+  suivi = e; comptes = c;
+  villes = v.map(([nom, dep, lat, lon]) => ({ nom, dep, lat, lon, cle: cle(nom) }));
+  soirees = s?.soirees || [];
+  if (!soirees.length) {
+    $('#titre').textContent = $('#compteur').textContent = s ? 'Première collecte en cours' : 'Pas de connexion';
+    $('#soirees').replaceChildren(el('li', { class: 'vide' }, el('p', {}, s ? 'Le robot passe sur les sources. Rouvre l’appli dans quelques minutes.' : 'Rouvre l’appli une fois connecté : elle marchera ensuite hors ligne.')));
+    return;
+  }
+  $('#fraicheur').textContent = `Dernier passage du robot : ${dateHeure(new Date(s.genere))}.`;
+  maj({ recadre: true });
+}
+vue(etat.vue);
+creeCarte();
+await charge();
+if (!etat.centre || etat.centre.moi) localise(true);
+// L'appli reste souvent ouverte en fond : on recharge les données au retour si elles ont plus d'une heure.
+let charge0 = Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - charge0 > 36e5) { charge0 = Date.now(); charge(); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

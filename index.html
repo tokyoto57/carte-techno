@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carte techno</title>
+<meta name="description" content="Les soirées techno, tekno, hard et trance en France, autour de toi ou d'une ville.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carte techno">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" href="lib/polices/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-vue="carte">
+
+<header class="barre">
+  <button class="ou" id="ouvreOu" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
+    <span id="ouTexte">Toute la France</span>
+  </button>
+  <div class="filtres" role="group" aria-label="Filtres">
+    <button data-periode="tout">Toutes les dates</button>
+    <button data-periode="weekend" id="puceWeekend">Ce week-end</button>
+    <button data-periode="7">7 jours</button>
+    <button data-periode="30">30 jours</button>
+    <button data-periode="dates" id="puceDates">Choisir les dates</button>
+    <button id="ouvreStyles" class="styles" aria-haspopup="dialog">Tous les styles</button>
+  </div>
+</header>
+
+<main>
+  <section class="liste" id="vueListe" aria-label="Liste des soirées">
+    <div class="entete">
+      <h1 id="titre">Chargement…</h1>
+      <button id="tri">Trier par distance</button>
+    </div>
+    <ol id="soirees"></ol>
+    <footer>
+      <p id="fraicheur"></p>
+      <button id="ouvreSources">Sources et vérifications</button>
+    </footer>
+  </section>
+
+  <section class="insta" id="vueInsta" aria-label="Comptes Instagram">
+    <h1>Annoncé sur Insta</h1>
+    <p id="instaEtat"></p>
+    <ol id="annonces"></ol>
+    <h2>Les comptes à suivre</h2>
+    <ul id="comptes"></ul>
+  </section>
+
+  <section class="carte" aria-label="Carte des soirées">
+    <div id="carte"></div>
+    <p class="compteur" id="compteur" role="status"></p>
+    <ul class="legende" id="legende" aria-label="Filtrer par famille de style"></ul>
+  </section>
+</main>
+
+<nav class="onglets" aria-label="Navigation">
+  <button data-vers="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7zM9 4v13M15 7v13"/></svg>Carte</button>
+  <button data-vers="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9"/></svg>Liste</button>
+  <button data-vers="insta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3l8 4V5L7 9zM18.500 9.500a4 4 0 0 1 0 5"/></svg>Insta</button>
+</nav>
+
+<dialog id="flyer" class="flyer" aria-labelledby="flyerNom"></dialog>
+
+<dialog id="ou" class="panneau" aria-labelledby="ouTitre">
+  <div class="haut"><h2 id="ouTitre">Autour d'où ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <button class="plein" id="maPosition">Autour de moi</button>
+  <p id="ouErreur" class="erreur" role="alert" hidden></p>
+  <label for="ville">Ou une ville</label>
+  <input id="ville" type="search" autocomplete="off" placeholder="Metz, Nancy, Lyon…" enterkeyhint="search">
+  <ul id="villes" class="villes"></ul>
+  <fieldset><legend>Jusqu'à quelle distance ?</legend><div class="choix" id="rayons"></div></fieldset>
+</dialog>
+
+<dialog id="dates" class="panneau" aria-labelledby="datesTitre">
+  <div class="haut"><h2 id="datesTitre">Entre quelles dates ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="deux"><label>Du<input type="date" id="du"></label><label>Au<input type="date" id="au"></label></div>
+  <button class="plein" id="okDates">Voir les soirées</button>
+</dialog>
+
+<dialog id="styles" class="panneau" aria-labelledby="stylesTitre">
+  <div class="haut"><h2 id="stylesTitre">Quels styles ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div id="stylesListe"></div>
+  <div class="bas"><button id="stylesTous">Tout remettre</button><button class="plein" id="okStyles">Voir</button></div>
+</dialog>
+
+<dialog id="pile" class="panneau" aria-labelledby="pileTitre">
+  <div class="haut"><h2 id="pileTitre"></h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <ol id="pileListe"></ol>
+</dialog>
+
+<dialog id="sources" class="panneau" aria-labelledby="sourcesTitre">
+  <div class="haut"><h2 id="sourcesTitre">D'où viennent les soirées</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div id="sourcesListe"></div>
+</dialog>
+
+<script src="lib/maplibre-gl.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

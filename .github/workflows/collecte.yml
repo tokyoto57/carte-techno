@@ -1,0 +1,62 @@
+name: Collecte et mise en ligne
+
+on:
+  schedule:
+    - cron: '17 5 * * *'    # vers 6h20 (heure de Paris en hiver)
+    - cron: '17 15 * * *'   # vers 16h20, avant la soirée
+  workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: carte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Vérifier les règles
+        run: npm test
+      - name: Passer sur les sources
+        run: node robot/collecte.mjs
+        continue-on-error: true   # en cas de pépin, le site garde les données d'avant
+        env:                      # clés rangées dans Settings > Secrets, jamais dans le code
+          TICKETMASTER_KEY: ${{ secrets.TICKETMASTER_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      - name: Enregistrer
+        run: |
+          git config user.name "robot-carte-techno"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data robot/cache
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Soirées du $(TZ=Europe/Paris date '+%d/%m à %Hh%M')"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+      - name: Préparer le site
+        run: |
+          mkdir _site
+          cp -r index.html app.js style.css sw.js manifest.webmanifest data lib icons _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  enligne:
+    needs: collecte
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

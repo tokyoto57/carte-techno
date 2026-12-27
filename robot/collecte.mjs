@@ -1,0 +1,55 @@
+// Le robot : interroge chaque source, réunit les doublons, écrit data/soirees.json et data/etat.json.
+// Une source en panne ne casse rien : ses dernières soirées connues restent, avec leur ancienne date de vérification.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { centreVille, finCalcul, instant, Refus } from './outils.mjs';
+import { fusionne } from './fusion.mjs';
+import openagenda from './sources/openagenda.mjs';
+import harderstylemap from './sources/harderstylemap.mjs';
+import raveparty from './sources/raveparty.mjs';
+import goabase from './sources/goabase.mjs';
+import ticketmaster from './sources/ticketmaster.mjs';
+import instagram from './sources/instagram.mjs';
+import manuel from './sources/manuel.mjs';
+
+const SOURCES = [openagenda, harderstylemap, raveparty, goabase, ticketmaster, instagram, manuel];
+const ici = p => new URL(p, import.meta.url);
+const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
+// Une entrée par ligne : l'historique GitHub reste lisible.
+const lignes = l => '[\n' + l.map(x => JSON.stringify(x)).join(',\n') + '\n]';
+const maintenant = new Date().toISOString();
+
+async function passe(src) {
+  const memoire = lis(`cache/${src.id}.json`, { ok: null, fiches: [] });
+  const etat = { id: src.id, nom: src.nom, site: src.site, acces: src.acces };
+  const manque = (src.cles || []).filter(c => !process.env[c]);
+  if (manque.length) return { etat: { ...etat, etat: 'eteinte', message: `Il manque ${manque.join(' et ')} dans les secrets GitHub` }, fiches: [] };
+  try {
+    const brut = await src.lis(lis(`cache/${src.id}-pages.json`, {}));
+    const fiches = (await src.traduis(brut)).filter(f => f.nom && f.debut).map(f => ({ ...f, src: src.id, vu: f.vu || maintenant }));
+    const avenir = memoire.fiches.filter(f => finCalcul(f) > Date.now()).length;
+    if (!src.videOk && (!fiches.length && avenir || fiches.length < avenir / 4)) throw new Error(`réponse suspecte : ${fiches.length} soirées au lieu d'environ ${avenir}`);
+    for (const f of fiches) if (f.lat == null && f.ville) {
+      const v = await centreVille(f.ville, f.dep);
+      if (v) Object.assign(f, { lat: v.lat, lon: v.lon, precision: 'ville' });
+    }
+    mkdirSync(ici('cache'), { recursive: true });
+    writeFileSync(ici(`cache/${src.id}.json`), `{"ok":"${maintenant}","fiches":${lignes(fiches)}}\n`);
+    if (src.id === 'raveparty') writeFileSync(ici('cache/raveparty-pages.json'), '{\n' + Object.entries(brut).map(([u, p]) => `${JSON.stringify(u)}:${JSON.stringify(p)}`).join(',\n') + '\n}\n');
+    return { etat: { ...etat, etat: 'ok', ok: maintenant }, fiches };
+  } catch (e) {
+    console.error(`✗ ${src.nom} : ${e.message}`);
+    return { etat: { ...etat, etat: e instanceof Refus ? 'refus' : 'panne', ok: memoire.ok, message: e.message }, fiches: memoire.fiches };
+  }
+}
+
+const passages = await Promise.all(SOURCES.map(passe));
+const fiches = passages.flatMap(p => p.fiches).filter(f => finCalcul(f) > Date.now() && instant(f.debut) < Date.now() + 3 * 365 * 864e5);
+const soirees = fusionne(fiches);
+for (const p of passages) {
+  p.etat.nb = fiches.filter(f => f.src === p.etat.id).length;
+  console.log(`${p.etat.etat === 'ok' ? '✓' : '·'} ${p.etat.nom} : ${p.etat.nb} soirées${p.etat.message ? ` (${p.etat.message})` : ''}`);
+}
+if (!soirees.length) { console.error('Aucune soirée : on garde le fichier précédent.'); process.exit(1); }
+writeFileSync(ici('../data/soirees.json'), `{"genere":"${maintenant}","soirees":${lignes(soirees)}}\n`);
+writeFileSync(ici('../data/etat.json'), JSON.stringify({ genere: maintenant, total: soirees.length, sources: passages.map(p => p.etat) }, null, 1) + '\n');
+console.log(`→ ${soirees.length} soirées après fusion de ${fiches.length} fiches.`);

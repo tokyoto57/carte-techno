@@ -1,0 +1,60 @@
+{
+ "genere": "2026-12-27T22:30:00.000Z",
+ "total": 586,
+ "sources": [
+  {
+   "id": "openagenda",
+   "nom": "OpenAgenda (dont Shotgun)",
+   "site": "https://openagenda.com",
+   "acces": "API ouverte, Licence Ouverte",
+   "etat": "ok",
+   "ok": "2026-12-27T22:30:00.000Z",
+   "nb": 124
+  },
+  {
+   "id": "harderstylemap",
+   "nom": "HarderstyleMap",
+   "site": "https://harderstylemap.com",
+   "acces": "API publique",
+   "etat": "ok",
+   "ok": "2026-12-27T22:30:00.000Z",
+   "nb": 146
+  },
+  {
+   "id": "raveparty",
+   "nom": "RaveParty.fr",
+   "site": "https://www.raveparty.fr",
+   "acces": "JSON-LD des pages publiques",
+   "etat": "ok",
+   "ok": "2026-12-27T22:30:00.000Z",
+   "nb": 418
+  },
+  {
+   "id": "goabase",
+   "nom": "Goabase",
+   "site": "https://www.goabase.net",
+   "acces": "API officielle",
+   "etat": "ok",
+   "ok": "2026-12-27T22:30:00.000Z",
+   "nb": 2
+  },
+  {
+   "id": "ticketmaster",
+   "nom": "Ticketmaster",
+   "site": "https://www.ticketmaster.fr",
+   "acces": "API officielle",
+   "etat": "eteinte",
+   "message": "Il manque TICKETMASTER_KEY dans les secrets GitHub",
+   "nb": 0
+  },
+  {
+   "id": "instagram",
+   "nom": "Instagram (comptes d’orgas)",
+   "site": "https://www.instagram.com",
+   "acces": "API officielle Meta",
+   "etat": "eteinte",
+   "message": "Il manque IG_TOKEN et IG_USER_ID dans les secrets GitHub",
+   "nb": 0
+  }
+ ]
+}
