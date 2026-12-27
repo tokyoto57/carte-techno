@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-27T23:29:24.270Z",
- "total": 587,
+ "genere": "2026-12-27T23:39:21.870Z",
+ "total": 636,
  "sources": [
   {
    "id": "openagenda",
@@ -8,8 +8,17 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T23:29:24.270Z",
-   "nb": 125
+   "ok": "2026-12-27T23:39:21.870Z",
+   "nb": 161
+  },
+  {
+   "id": "billetteries",
+   "nom": "Fnac Spectacles et See Tickets",
+   "site": "https://openagenda.com",
+   "acces": "API ouverte, Licence Ouverte",
+   "etat": "ok",
+   "ok": "2026-12-27T23:39:21.870Z",
+   "nb": 181
   },
   {
    "id": "harderstylemap",
@@ -17,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-27T23:29:24.270Z",
+   "ok": "2026-12-27T23:39:21.870Z",
    "nb": 146
   },
   {
@@ -25,9 +34,9 @@
    "nom": "RaveParty.fr",
    "site": "https://www.raveparty.fr",
    "acces": "JSON-LD des pages publiques",
-   "etat": "panne",
+   "etat": "refus",
    "ok": "2026-12-27T22:30:00.000Z",
-   "message": "www.raveparty.fr est saturé ou en panne (code 429)",
+   "message": "www.raveparty.fr demande une vérification anti-robot",
    "nb": 418
   },
   {
@@ -36,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-27T23:29:24.270Z",
+   "ok": "2026-12-27T23:39:21.870Z",
    "nb": 2
   },
   {
@@ -63,7 +72,7 @@
    "site": null,
    "acces": "fichier data/manuel.json",
    "etat": "ok",
-   "ok": "2026-12-27T23:29:24.270Z",
+   "ok": "2026-12-27T23:39:21.870Z",
    "nb": 0
   }
  ]
