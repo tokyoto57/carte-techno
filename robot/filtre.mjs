@@ -5,8 +5,10 @@ import { propre } from './outils.mjs';
 import { cle, classe, stylesDansTexte } from '../lib/styles.js';
 
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(new URL(p, import.meta.url))); } catch { return defaut; } };
-// Noms relevés dans les line-ups techno : la liste de départ, plus ce que HarderstyleMap annonce aujourd'hui.
-const ARTISTES = new Set([...lis('artistes.json', []), ...lis('cache/harderstylemap.json', { fiches: [] }).fiches.flatMap(f => f.lineup || [])].map(cle).filter(n => n.length > 2));
+const noms = l => new Set(l.map(cle).filter(n => n.length > 2));
+// Artistes relevés dans les line-ups : ceux qui jouent surtout en soirée techno, tekno, hard ou trance, et les autres (house, EDM…).
+const liste = lis('artistes.json', { techno: [], electro: [] });
+const TECHNO = noms([...liste.techno, ...lis('cache/harderstylemap.json', { fiches: [] }).fiches.flatMap(f => f.lineup || [])]), ELECTRO = noms(liste.electro);
 const PARLE = /\b(techno|tekno|psytrance|trance|rave|electro|electronique|electronica|house|edm|drum bass)\b/;
 const AILLEURS = /\b(pop|rap|rock|metal|punk|metalcore|hip hop|reggae|folk|chanson|jazz|r b|soul|funk|shatta|classical|afro|variete)\b/;
 
@@ -17,8 +19,8 @@ export function electro(titre, description, etiquettes) {
   const texte = propre(String(description || '').replace(/<[^>]+>/g, ' ')) || '', tout = cle(`${titre} ${texte}`);
   const tags = (etiquettes || []).map(cle), ailleurs = tags.some(t => AILLEURS.test(t));
   const styles = stylesDansTexte(`${titre} ${texte}`);
-  // Un nom très court (Mika, Vald, Kim…) ne suffit pas : il faut aussi un style dans le texte.
-  const artiste = morceaux(titre).some(m => ARTISTES.has(m) && (m.length > 5 || styles.length));
+  // Un artiste plutôt house, ou un nom très court (Mika, Vald, Kim…), ne suffit pas : il faut aussi un style dans le texte.
+  const artiste = morceaux(titre).some(m => (TECHNO.has(m) && (m.length > 5 || styles.length)) || (ELECTRO.has(m) && styles.length));
   const garde = /\btechno\b/.test(cle(titre))
     || (artiste && (PARLE.test(tout) || tags.some(t => PARLE.test(t))) && (!ailleurs || styles.length))
     || (etiquettes && !ailleurs && (styles.length || /\belectroni(que|c)\b/.test(cle(titre))));

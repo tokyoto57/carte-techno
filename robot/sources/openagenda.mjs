@@ -64,7 +64,7 @@ export function traduis(r) {
 }
 
 // OpenAgenda découpe les longues soirées en tranches : on recolle celles qui se suivent (moins de 20 h d'écart).
-function prochaineSeance(r) {
+export function prochaineSeance(r) {
   const t = JSON.parse(r.timings || '[]').map(x => [Date.parse(x.begin), Date.parse(x.end)]).sort((a, b) => a[0] - b[0]);
   if (!t.length) return { debut: heureParis(r.firstdate_begin), fin: heureParis(r.lastdate_end) };
   const blocs = [];

@@ -65,10 +65,12 @@ test('OpenAgenda : concerts de metal et ateliers laissés de côté', () => {
 });
 
 test('Fnac et See Tickets : seulement les vrais concerts électro', () => {
-  const r = (title_fr, longdescription_fr, plus = {}) => ({ title_fr, longdescription_fr, firstdate_begin: '2030-01-30T19:00:00Z', location_name: 'La Laiterie', location_address: '17 rue du Hohwald 67000 Strasbourg', location_city: 'STRASBOURG', location_postalcode: '67000', location_coordinates: { lat: 48.576, lon: 7.73 }, registration: '[]', conditions_fr: 'Tarif : 31,00 €', status: '{"id": 5}', originagenda_uid: '9364747', canonicalurl: 'https://openagenda.com/x', ...plus });
+  const r = (title_fr, longdescription_fr, plus = {}) => ({ title_fr, longdescription_fr, firstdate_begin: '2030-01-30T19:00:00Z', lastdate_end: '2030-01-30T21:00:00Z', location_name: 'La Laiterie', location_address: '17 rue du Hohwald 67000 Strasbourg', location_city: 'STRASBOURG', location_postalcode: '67000', location_coordinates: { lat: 48.576, lon: 7.73 }, registration: '[]', conditions_fr: 'Tarif : 31,00 €', status: '{"id": 5}', originagenda_uid: '9364747', canonicalurl: 'https://openagenda.com/x', ...plus });
   const f = billetteries(r('NTO', '<p>Techno mélodique &amp; planante</p>'));
   assert.deepEqual([f.styles, f.ville, f.prix, f.statut, f.fin], [['melodic'], 'Strasbourg', '31 €', 'complet', null]);
   assert.equal(billetteries(r('Antonin Ecce', 'Antonin aime les soirées techno')), null);
+  assert.equal(billetteries(r('Mosimann - Dream Tour', 'un show électro')), null);
+  assert.equal(billetteries(r('THYLACINE', 'musique électronique', { timings: JSON.stringify(Array(9).fill({ begin: '2030-01-30T19:00:00Z', end: '2030-01-30T21:00:00Z' })) })), null);
   assert.equal(billetteries(r('Rave Lucid - CIE Mazelfreten', 'danse électro et techno')), null);
 });
 

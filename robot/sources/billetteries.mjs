@@ -1,13 +1,13 @@
 // Fnac Spectacles et See Tickets publient tout leur catalogue sur OpenAgenda : mêmes données ouvertes, même API sans clé.
 // Pas d'étiquette de style dedans : robot/filtre.mjs décide si le concert est électro.
-import { propre, billetterie, heureParis, enFrance, capitales } from '../outils.mjs';
+import { propre, billetterie, enFrance, capitales } from '../outils.mjs';
 import { cle } from '../../lib/styles.js';
 import { electro } from '../filtre.mjs';
-import { interroge } from './openagenda.mjs';
+import { interroge, prochaineSeance } from './openagenda.mjs';
 
 const AGENDAS = { 1681273: ['fnac', 'Fnac Spectacles'], 9364747: ['see', 'See Tickets'] };
 const MOTS = ['techno', 'tekno', 'trance', 'electronique', 'dj set', 'hard dance'];
-const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,firstdate_begin,lastdate_end,status,location_name,location_address,location_city,location_postalcode,location_coordinates,registration,originagenda_uid';
+const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,firstdate_begin,lastdate_end,timings,status,location_name,location_address,location_city,location_postalcode,location_coordinates,registration,originagenda_uid';
 
 export default {
   id: 'billetteries', nom: 'Fnac Spectacles et See Tickets', site: 'https://openagenda.com', acces: 'API ouverte, Licence Ouverte',
@@ -19,12 +19,13 @@ export function traduis(r) {
   const titre = propre(r.title_fr), genre = electro(titre, r.longdescription_fr);
   if (!genre) return null;
   if (/theatre|opera|cinema|comedie|scene nationale/.test(cle(r.location_name)) && !/\btechno\b/i.test(titre)) return null;
+  if (JSON.parse(r.timings || '[]').length > 6) return null;         // expo ou spectacle à l'affiche des semaines, pas une soirée
   const [sous, vendeur] = AGENDAS[r.originagenda_uid], c = r.location_coordinates || {}, place = enFrance(c.lat, c.lon);
   const etat = typeof r.status === 'string' && r.status.startsWith('{') ? JSON.parse(r.status).id : r.status;
   const prix = [...String(r.conditions_fr || '').matchAll(/(\d+(?:[.,]\d+)?) ?€/g)].map(m => m[1].replace('.', ',').replace(/,00$/, ''));
   return {
     sous, nom: titre.replace(/\s[-–]\s(tourn[ée]e|european tour.*|arena tour)$/i, ''),
-    debut: heureParis(r.firstdate_begin), fin: null,                 // la fin affichée par ces sites est une durée standard, pas l'horaire réel
+    debut: prochaineSeance(r).debut, fin: null,                 // la fin affichée par ces sites est une durée standard, pas l'horaire réel
     lieu: propre(r.location_name), adresse: propre(r.location_address), ville: capitales(propre(r.location_city)), dep: (r.location_postalcode || '').slice(0, 2) || null,
     lat: place ? c.lat : null, lon: place ? c.lon : null, precision: place ? 'exact' : 'ville',
     ...genre,
