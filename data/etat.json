@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-28T09:03:21.230Z",
- "total": 1072,
+ "genere": "2026-12-28T09:28:38.676Z",
+ "total": 1085,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 229
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 72
   },
   {
@@ -54,8 +54,8 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
-   "nb": 179
+   "ok": "2026-12-28T09:28:38.676Z",
+   "nb": 192
   },
   {
    "id": "guddewellen",
@@ -63,7 +63,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 3
   },
   {
@@ -72,7 +72,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 2
   },
   {
@@ -81,7 +81,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 2
   },
   {
@@ -89,8 +89,9 @@
    "nom": "wou.lu (Luxembourg et Grande Région)",
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
-   "etat": "ok",
+   "etat": "panne",
    "ok": "2026-12-28T09:03:21.230Z",
+   "message": "la liste de wou.lu a changé de format",
    "nb": 6
   },
   {
@@ -99,7 +100,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 5
   },
   {
@@ -108,7 +109,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 13
   },
   {
@@ -117,7 +118,7 @@
    "site": "https://www.toxicfamily.de/events/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 119
   },
   {
@@ -126,7 +127,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-28T09:03:21.230Z",
+   "ok": "2026-12-28T09:28:38.676Z",
    "nb": 50
   },
   {
