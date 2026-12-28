@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-28T01:15:51.259Z",
+ "genere": "2026-12-28T01:20:22.261Z",
  "total": 865,
  "sources": [
   {
@@ -8,8 +8,8 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
-   "nb": 146
+   "ok": "2026-12-28T01:20:22.261Z",
+   "nb": 147
   },
   {
    "id": "billetteries",
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 230
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 72
   },
   {
@@ -54,7 +54,7 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 97
   },
   {
@@ -63,7 +63,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 3
   },
   {
@@ -72,7 +72,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 2
   },
   {
@@ -81,7 +81,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 6
   },
   {
@@ -90,7 +90,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 5
   },
   {
@@ -99,7 +99,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-28T01:15:51.259Z",
+   "ok": "2026-12-28T01:20:22.261Z",
    "nb": 50
   },
   {
