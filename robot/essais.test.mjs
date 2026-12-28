@@ -18,6 +18,7 @@ import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { controle } from './controle.mjs';
+import { traduis as toxic } from './sources/toxicfamily.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
 import { indexe, cherche, dates } from '../lib/recherche.js';
 
@@ -290,4 +291,17 @@ test('recherche : artiste (même en b2b, en live ou dans le titre), salle, ville
   assert.deepEqual(dates(cherche(I, 'lola').artistes[0]).map(x => x.nom), ['Lola Cerise à la Laiterie', 'Hard']);
   assert.equal(cherche(I, 'saglio').salles.length, 2); assert.equal(cherche(I, 'strasbourg').salles.length, 2);
   assert.deepEqual(noms('distrikt', 'soirees'), ['Raw']); assert.equal(cherche(I, 'x'), null);
+});
+
+test('Toxic Family (Francfort) : line-up, prix, style écrit ou déduit', () => {
+  const e = (plus = {}) => toxic({ title: 'Friday Frequencies &#8211; Special', start_date: '2030-01-08 23:00:00', end_date: '2030-01-08 23:00:00', all_day: false, url: 'https://www.toxicfamily.de/event/x/', categories: [{ name: 'Clubdate' }], organizer: [],
+    description: '<p>Genre: Techno House<br />Eintritt: 12 Euro</p><p><strong>Line-up:</strong></p>\n<ul>\n<li>Daniele Casa</li>\n<li>JOE JAM (iFeelRecords)</li>\n</ul><a href="https://toxicfamily.ticket.io/abc/">Tickets</a>',
+    venue: { venue: 'Tanzhaus West (Frankfurt)', address: 'Gutleutstra&#223;e 294', zip: '60327', city: 'Frankfurt am Main' }, ...plus });
+  const f = e();
+  assert.deepEqual([f.nom, f.debut, f.fin, f.lieu, f.adresse, f.prix, f.lineup, f.billetterie], ['Friday Frequencies – Special', '2030-01-08T23:00', null, 'Tanzhaus West', 'Gutleutstraße 294, 60327 Frankfurt am Main', '12 €', ['Daniele Casa', 'JOE JAM'], 'https://toxicfamily.ticket.io/abc/']);
+  assert.ok(f.styles.includes('techno')); assert.equal(f.deduit, undefined);
+  assert.deepEqual([e({ description: '<p>Line Up:</p>' }).styles, e({ description: '' }).deduit], [['techno'], 'le club']);
+  const bar = e({ description: '<p>Line Up:</p>', venue: { venue: 'Tanzbar', city: 'Frankfurt am Main' }, categories: [{ name: 'Eintritt frei' }] });
+  assert.deepEqual([bar.styles, bar.autres, bar.deduit, bar.prix, bar.adresse], [['autre'], ['Électronique'], 'l’agenda', 'Gratuit', null]);
+  assert.equal(e({ title: 'Bustour zur Timewarp' }), null);
 });
