@@ -5,8 +5,8 @@ import { telecharge, verifieRobots, propre, texteHtml, jsonLd, billetterie, heur
 import { cle, classe, stylesDansTexte } from '../../lib/styles.js';
 import { sortieElectro, genresDansTexte } from '../filtre.mjs';
 
-const V = 2;   // à augmenter quand la lecture des fiches change : tout est relu
-const SITE = 'https://www.coze.fr', RECENT = 270 * 864e5, BUDGET = 5 * 6e4, MAX = 170;
+const V = 3;   // à augmenter quand la lecture des fiches change : tout est relu
+const SITE = 'https://www.coze.fr', RECENT = 150 * 864e5, BUDGET = 6 * 6e4, MAX = 300;
 // Les fiches qui ont une chance d'être de l'électro passent en premier, le reste suit au fil des passages.
 const PISTE = /techno|tekno|hard|trance|rave|electro|house|club|klub|kalt|saglio|camina|karmen|vault|kulture|dj|bounce|bass|acid|nye|nuit|night|soiree|party|dance|core|warehouse|laiterie|grillen|noumatrouff/;
 
@@ -71,7 +71,8 @@ export function lisFiche(html) {
 const ELECTRO = /^(techno|hard techno|tekno|electro|electronique|musiques? electroniques?|house|trance|psytrance|hardcore|hardstyle|drum (?:and |n )?bass|dj|dj set|clubbing|rave|minimale?|acid)$/;
 export function traduis(f, url) {
   const texte = f.lignes.join(' '), etiq = f.etiquettes.filter(t => ELECTRO.test(cle(t))), nuit = /soiree/.test(cle(f.type)) || f.etiquettes.some(t => /nocturne|clubbing/.test(cle(t)));
-  const duTitre = stylesDansTexte(f.nom), genres = genresDansTexte(f.nom), sur = duTitre.some(s => !['hardcore', 'trance'].includes(s));
+  // « Hardgroove / Hard techno / Indus » : chaque morceau du titre est une étiquette à part entière.
+  const bouts = f.nom.split(/\s+[/—–]\s+|\s*,\s*/), duTitre = [...new Set(bouts.flatMap(b => { const c = classe([b]); return c.autres.length ? stylesDansTexte(b) : c.styles; }))], genres = genresDansTexte(f.nom), sur = duTitre.some(s => !['hardcore', 'trance'].includes(s));
   if (!etiq.length && !sur && !nuit) return null;
   if (/\b(jeune public|enfants?|atelier|conference|exposition)\b/.test(cle(`${f.type} ${f.nom}`))) return null;
   // Le titre d'abord (« House / Tech house » reste de la house, même étiqueté techno), puis le texte, puis les étiquettes du magazine.

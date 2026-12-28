@@ -330,6 +330,7 @@ test('Coze (Alsace) : fiche lue, soirée électro gardée, concert de rock ou at
   const f = coze(page(), 'https://www.coze.fr/agenda/x/');
   assert.deepEqual([f.debut, f.fin, f.lieu, f.adresse, f.ville, f.dep, f.prix, f.lineup, f.billetterie], ['2030-01-09T23:00', '2030-01-10T06:30', 'VAULT', '74 Rue du Sauvage, 68100 Mulhouse', 'Mulhouse', '68', 'À partir de 10 €', ['Luz', 'VS', 'Plaizyr', 'Kicks', 'Da Punkt'], 'https://fr.ra.co/events/2609103']);
   assert.deepEqual(f.styles.filter(s => ['hard-groove', 'hard-techno', 'hardcore'].includes(s)).length, 3);
+  assert.deepEqual(coze(page({ nom: 'VAULT-Club — Hardgroove / Hard techno / Indus' }), 'x').styles.sort(), ['hard-groove', 'hard-techno', 'industrial']);
   const maison = coze(page({ nom: 'VAULT-Club — House / Tech house', prix: '<p>Prix : 10€</p>' }), 'x');
   assert.deepEqual([maison.styles, maison.prix], [['autre'], '10 €']);
   assert.deepEqual(coze(page({ nom: 'Klub Camina : Curses', prix: '<p>10 à 15 euros</p>', quand: 'Le 20 février 2030<br>À 23h' }), 'x').styles, ['techno']);
