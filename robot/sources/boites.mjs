@@ -12,7 +12,7 @@ import { argent } from './raveparty.mjs';
 import { ficheEcrite, nettoieNoms } from '../date-ecrite.mjs';
 
 const lis = p => { try { return JSON.parse(readFileSync(new URL(p, import.meta.url))); } catch { return []; } };
-const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 4;   // V : à changer quand la lecture change, tout est alors relu
+const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 5;   // V : à changer quand la lecture change, tout est alors relu
 const page = b => b.programme || b.site;
 
 export default {
@@ -123,7 +123,7 @@ export function evenement(x, url) {
   return {
     nom, debut, fin: fin && instant(fin) > instant(debut) ? fin : null, ...(brut[0] ? { brut } : {}),
     lieu: propre(typeof lieu === 'string' ? lieu : lieu.name), adresse: typeof a === 'string' ? propre(a) : a.streetAddress ? propre(`${a.streetAddress}${a.postalCode || a.addressLocality ? ', ' : ''}${[a.postalCode, a.addressLocality].filter(Boolean).join(' ')}`) : null,
-    ville: propre(typeof a === 'object' ? a.addressLocality : null),
+    ville: propre(typeof a === 'object' ? a.addressLocality : null), pays: propre(typeof a === 'object' ? typeof a.addressCountry === 'object' ? a.addressCountry?.name : a.addressCountry : null),
     lineup: [x.performer, x.performers].flat().filter(Boolean).flatMap(p => (propre(typeof p === 'string' ? p : p.name) || '').split(/\s*[|•·]\s*/)).filter(n => n && n.length < 60),
     texte: propre([x.genre, x.keywords, texteHtml(x.description)].flat().filter(Boolean).join(' '))?.slice(0, 500) || '',
     prix: cout, billetterie: vente && u && vente.split(/[?#]/)[0].replace(/\/$/, '') === u.replace(/\/$/, '') ? null : vente,
@@ -148,17 +148,18 @@ export function sansAttractions(l) {
 const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
 // « 31/12 | NEW YEARS EVE — Club Vaag » : la date et le nom de la boîte sont déjà écrits ailleurs.
 const titre = (n, b) => {
-  const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(/^\d{1,2}[./]\d{1,2}[./](?:20)?\d\d\s+/, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();
+  const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(/^\d{1,2}[./]\d{1,2}[./](?:20)?\d\d\s+/, '').replace(/\s+(?:\d{1,2}[./]\d{1,2}[./]|\d{1,2}\.? \p{L}{3,9} )(?:20)?2\d$/u, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();
   return t.length > 2 ? t : n;
 };
-const nomme = (e, b) => !!e.lieu && [b.nom, ...(b.alias || [])].some(n => contient(e.lieu, n));   // la page de la soirée nomme-t-elle cette salle ?
+export const nomme = (e, b) => !!e.lieu && [b.nom, ...(b.alias || [])].some(n => contient(e.lieu, n));   // la page de la soirée nomme-t-elle cette salle ?
 const contient = (a, b) => ` ${cle(a)} `.includes(` ${cle(b)} `) || ` ${cle(b)} `.includes(` ${cle(a)} `);
 const AILLEURS = /\b(rock|metal|punk|hip hop|rap|reggae|dancehall|r b|rnb|salsa|bachata|latin|reggaeton|afrobeats?|schlager|disco fox|80er|90er|2000er|80s|90s|annees 80|annees 90|karneval|fasching|fastnacht|weiberfastnacht|ballermann|mallorca|apres ski|comedy|concert|drum bass|drum and bass|dnb|jazz|folk|indie|pop|ska|soul|funk|variete|chanson)\b/;
-export function traduis(e, b, place) {
+// Est-ce une soirée pour nous, et de quel style ? b : la boîte ou l'orga (genre, styles, « sauf » : noms à écarter, « seulement » : ce que la page doit dire).
+export function trie(e, b, maisonDit = 'le club') {
   const t = cle(`${e.nom} ${e.texte}`), maison = classe(b.styles), club = b.genre === 'club';
-  if (PAS_UNE_SOIREE.test(cle(e.nom))) return null;
+  if (PAS_UNE_SOIREE.test(cle(e.nom)) || b.sauf && new RegExp(b.sauf).test(cle(e.nom)) || b.seulement && !new RegExp(b.seulement).test(t)) return null;
   let style = sortieElectro(`${e.nom} ${(e.lineup || []).join(' + ')}`, e.texte, { club });
-  if (!style && club && !AILLEURS.test(t)) style = { styles: maison.styles, autres: maison.autres, deduit: 'le club' };
+  if (!style && club && !AILLEURS.test(t)) style = { styles: maison.styles, autres: maison.autres, deduit: maisonDit };
   // Salle généraliste : il faut un style de la liste écrit noir sur blanc, « électronique » ne suffit pas.
   if (!style || !club && style.styles.every(s => s === 'autre')) return null;
   // Salle généraliste dont on ne lit que le texte : un concert de 20 h « aux accents trance » n'est pas une soirée. Il faut le style dans le nom, ou une nuit.
@@ -166,6 +167,11 @@ export function traduis(e, b, place) {
   // « 80er / 90er Party » dont un étage passe de la trance, ou une ouverture à 10 h du matin sans rien de techno dans le nom : non.
   const annonce = stylesDansTexte(e.nom).length || /\b(rave|techno|after|afterhour|open air|festival|dayrave|day)\b/.test(cle(e.nom));
   if (!annonce && (!club && AILLEURS.test(cle(e.nom)) || /T(0[89]|1[01]):/.test(e.debut))) return null;
+  return style;
+}
+export function traduis(e, b, place) {
+  const style = trie(e, b);
+  if (!style) return null;
   // Un orga ou une billetterie annonce aussi ailleurs : si la page donne une autre adresse que la boîte, c'est elle qui compte.
   const pays = codePays(b.pays) || 'FR', memeNom = nomme(e, b);
   const rue = a => cle(a).split(' ').slice(0, 2).join(' '), horsLesMurs = e.lieu && !memeNom && (e.ville && cle(e.ville) !== cle(b.ville) && cle(e.ville) !== cle(place?.ville) || e.adresse && b.adresse && rue(e.adresse) !== rue(b.adresse));

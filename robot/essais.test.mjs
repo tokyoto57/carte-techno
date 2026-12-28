@@ -433,3 +433,34 @@ test('programmes des boîtes : titres propres, faux « Z », expositions et sall
   assert.equal(programme(e('31/12 | NEW YEARS EVE — Nachtwerk'), club).nom, 'NEW YEARS EVE');
   const deux = programme(e('09.01.27 AFTER O’CLOCK : EG'), club); assert.equal(deux.nom, 'AFTER O’CLOCK : EG');
 });
+
+test('Programmes en texte : heure étiquetée loin de la date, plage avant la date, nom caché derrière une date', async () => {
+  const { ficheEcrite, heuresNommees, nettoieNoms } = await import('./date-ecrite.mjs'), { texteHtml } = await import('./outils.mjs'), ref = new Date('2026-12-28T12:00Z');
+  assert.deepEqual(heuresNommees('Einlass: 21:00 Uhr Beginn: 22:00 Uhr Ende: 03:00 Uhr'), { debut: '22:00', fin: '03:00' });
+  assert.deepEqual(heuresNommees('Doors: 23:00h, am 13.03. geht es weiter'), { debut: '23:00', fin: null });
+  assert.deepEqual(heuresNommees('Start 13.03.2027'), { debut: null, fin: null });
+  const loin = ficheEcrite(`<h1>Electrolegacy</h1><p>Sa 09.01.2027</p><p>${'Die Rave-Community feiert ein Comeback. '.repeat(6)}</p><p>Beginn: 22:00 Uhr</p>`, texteHtml, ref);
+  assert.equal(loin.debut, '2027-01-09T22:00');
+  const avant = ficheEcrite('<h1>club</h1><p>23:00 — 05:00 13 / 17 € réserver samedi 9 janvier Cinthie</p>', texteHtml, ref);
+  assert.equal(avant.debut, '2027-01-09T23:00'); assert.equal(avant.fin, '2027-01-10T05:00');
+  assert.deepEqual(nettoieNoms([{ nom: 'Sa 09/01', titre: 'Tanzhaus West', texte: 'Sa 09/01 RAWK tba. Ab 23 Uhr 09/01 Sa RAWK tba.' }, { nom: 'Sa 20/02', titre: 'Tanzhaus West', texte: 'Sa 20/02 COLOURS mit Mark Dekoda Ab 22 Uhr' }, { nom: 'Fr 29/01', titre: 'Tanzhaus West', texte: 'Fr 29/01 APEX tba. Ab 23 Uhr' }]).map(f => f.nom), ['RAWK', 'COLOURS mit Mark Dekoda', 'APEX']);
+});
+
+test('Boutiques des orgas : ticket.io et stagedates, seulement les soirées techno des pays de la carte', async () => {
+  const { ficheStagedates, parleTechno, traduis } = await import('./sources/boutiques.mjs'), { evenement } = await import('./sources/boites.mjs');
+  assert.deepEqual(ficheStagedates('https://stagedates.com/events/strezzkidz-pres-new-year-rave-sky-club-leipzig-20270109-uyqDt'), { mots: 'strezzkidz pres new year rave sky club leipzig', jour: '2027-01-09', code: 'uyqDt' });
+  assert.equal(ficheStagedates('https://stagedates.com/about'), null);
+  assert.ok(parleTechno('strezzkidz pres new year rave')); assert.ok(parleTechno('hardtekk nacht')); assert.ok(!parleTechno('weinprobe im keller'));
+  const e = (x, p = {}) => evenement({ '@type': 'Event', name: 'TEKKOVER Vol.6', startDate: '2027-02-26T22:00:00+01:00', endDate: '2027-02-27T06:00:00+01:00', location: { name: 'ROOF175', address: { streetAddress: 'Rheinallee 175', postalCode: '55120', addressLocality: 'Mainz', addressCountry: 'DE', ...p } }, offers: { price: 23, priceCurrency: 'EUR' }, description: 'Hardtekk bis morgens', ...x }, 'https://hardevents.ticket.io/');
+  const s = traduis(e({}), { nom: 'Geballerrave' });
+  assert.equal(s.debut, '2027-02-26T22:00'); assert.equal(s.ville, 'Mainz'); assert.deepEqual(s.styles, ['tekno']); assert.deepEqual(s.orga, ['Geballerrave']); assert.equal(s.prix, 'À partir de 23 €');
+  assert.equal(traduis(e({}, { addressLocality: 'Lech', addressCountry: 'AT' }), { nom: 'KSOT' }), null);           // l'Autriche n'est pas sur la carte
+  assert.equal(traduis(e({ name: 'Weinprobe', description: 'Riesling und Käse' }), { nom: 'Weingut' }), null);
+  assert.equal(traduis(e({ name: '▬ DECLINE B-DAY ▬', description: 'Tekk' }), { nom: 'Ellen Noir' }).nom, 'DECLINE B-DAY');
+});
+
+test('Boîtes : noms à écarter (« sauf ») et ce que la page doit dire (« seulement »)', async () => {
+  const { trie } = await import('./sources/boites.mjs'), b = { genre: 'club', styles: ['techno'] }, e = (nom, texte = '') => ({ nom, texte, debut: '2027-01-14T23:00' });
+  assert.ok(trie(e('Mad Katz'), { ...b, sauf: '^sync hive' })); assert.equal(trie(e('Sync@Hive'), { ...b, sauf: '^sync hive' }), null);
+  assert.ok(trie(e('OBS’SESSION', 'Organisé par : Le Zoo'), { ...b, seulement: 'organise par le zoo' })); assert.equal(trie(e('OBSCURA', 'Organisé par : PTR'), { ...b, seulement: 'organise par le zoo' }), null);
+});

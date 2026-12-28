@@ -35,7 +35,7 @@ export function dateEcrite(texte, maintenant = new Date()) {
   }
   const p = trouvees.sort((x, y) => x.ou - y.ou || y.apres - x.apres)[0];   // la première date écrite, et sa forme la plus complète
   if (!p?.d || +p.d < +maintenant - 2 * 864e5 || +p.d > +maintenant + 450 * 864e5) return null;
-  return { jour: `${p.d.getUTCFullYear()}-${deux(p.d.getUTCMonth() + 1)}-${deux(p.d.getUTCDate())}`, apres: p.apres, t };
+  return { jour: `${p.d.getUTCFullYear()}-${deux(p.d.getUTCMonth() + 1)}-${deux(p.d.getUTCDate())}`, ou: p.ou, apres: p.apres, t };
 }
 
 // « 23:00 – 06:00 », « 23 Uhr », « 23h30 », « Doors 11 PM », « von 22 bis 6 Uhr » : l'heure écrite juste après la date.
@@ -51,6 +51,15 @@ export function heuresEcrites(suite) {
   return { debut: null, fin: null };
 }
 
+// L'heure écrite plus loin, mais avec son étiquette : « Beginn: 22:00 Uhr Ende: 03:00 Uhr », « Doors: 23:00h ».
+export function heuresNommees(texte) {
+  const t = minuscule(texte), lis = mots => { const m = t.match(new RegExp(`\\b(?:${mots})\\s*:?\\s*(\\d{1,2})[:.h](\\d{2})(?!\\d|[./]\\d)`)); return m && +m[1] < 24 && +m[2] < 60 ? `${deux(m[1])}:${m[2]}` : null; };
+  const debut = lis('beginn|start|aanvang|debut|showtime') || lis('einlass|doors?(?: open)?|deuren(?: open)?|ouverture(?: des portes)?|portes');
+  return { debut, fin: debut && lis('ende|einde|fin|end') || null };
+}
+// « 23:00 — 05:00 … samedi 9 janvier » : une plage complète écrite juste avant la date.
+const plageAvant = t => { const m = [...t.slice(-90).matchAll(/(?<![\d.:])(\d{1,2}):(\d{2})\s?[–—-]\s?(\d{1,2}):(\d{2})(?![\d:])/g)].at(-1); return m && +m[1] < 24 && +m[3] < 24 ? { debut: `${deux(m[1])}:${m[2]}`, fin: `${deux(m[3])}:${m[4]}` } : { debut: null, fin: null }; };
+
 // Page d'une soirée sans données structurées : son grand titre, et la date écrite tout près.
 export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
   const corps = String(html).replace(/<(script|style|noscript|svg|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' '), h1 = corps.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i), og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
@@ -62,7 +71,7 @@ export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
   for (const [morceau, suite] of [[nom, apres], [apres.slice(0, 420), ''], [avant, apres], [titre, '']]) {
     const d = morceau && dateEcrite(morceau, maintenant);
     if (!d || sure && d.jour !== sure.jour) continue;
-    const { debut, fin } = heuresEcrites(`${d.t.slice(d.apres)} ${minuscule(suite)}`.slice(0, 160)), lendemain = fin && (!debut || fin <= debut), plus = (j, n) => new Date(Date.parse(j) + n * 864e5).toISOString().slice(0, 10);
+    const { debut, fin } = [heuresEcrites(`${d.t.slice(d.apres)} ${minuscule(suite)}`.slice(0, 160)), plageAvant(d.t.slice(0, d.ou)), heuresNommees(apres)].find(h => h.debut) || {}, lendemain = fin && (!debut || fin <= debut), plus = (j, n) => new Date(Date.parse(j) + n * 864e5).toISOString().slice(0, 10);
     // « Vendredi 8 janvier, 00:30 » ou « 31 décembre, 00:30 » : la nuit qui suit, donc déjà le lendemain.
     const jour = debut && debut < '05:00' && (d.jour.endsWith('12-31') || new Date(d.jour).getUTCDay() === 5 && !d.jour.endsWith('01-01')) ? plus(d.jour, 1) : d.jour;
     return { nom, titre, debut: debut ? `${jour}T${debut}` : jour, fin: debut && fin ? `${lendemain ? plus(jour, 1) : jour}T${fin}` : null, texte: apres.slice(0, 500) };
@@ -74,13 +83,15 @@ export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
 const morceaux = t => String(t || '').replace(/&amp\b;?/g, '&').split(/\s+(?:[|–—·•→»-]|\/\/)\s+/).map(x => x.trim()).filter(Boolean);
 const OUTILS = new Set('den der die das am le la les the uhr ab um von bis de du at in im on op om tickets ticket kaufen'.split(' '));
 const parlant = t => cle(t).split(' ').some(m => m.length > 1 && !/^\d+(st|nd|rd|th|er|h)?$/.test(m) && !mois.has(m) && !jours.has(m) && !OUTILS.has(m));
+// « Do 31/12 TANZHAUS SILWESTER … Ab 22 Uhr » : quand ni le grand titre ni celui de la page ne disent rien, le nom est écrit entre la date et l'heure.
+const nomDansTexte = f => { const t = String(f.texte || '').replace(/^\p{L}{0,10}\.?,?\s*\d{1,2}[./]\d{1,2}[./]?(?:20\d\d|\d\d)?\s+/u, ''), n = t.split(/\s(?:ab|um|from|vanaf|dès|einlass|beginn|start|doors)\s*:?\s*\d/i)[0].replace(/\s*\btba\b\.?/gi, '').trim(); return t !== f.texte && n.length > 2 && n.length < 100 && parlant(n) ? n : null; };
 export function nettoieNoms(fiches) {
   const partout = champ => { const n = new Map(); for (const f of fiches) for (const p of new Set(morceaux(f[champ]).map(cle))) n.set(p, (n.get(p) || 0) + 1); return new Set([...n].filter(([, x]) => x >= 3 && x / fiches.length > 0.4).map(([p]) => p)); };
   const noms = partout('nom'), titres = partout('titre'), garde = (t, banals) => morceaux(t).filter(p => !banals.has(cle(p)) && parlant(p)).join(' – ');
   // « APPETIZER // 22 UHR // Melodic-Techno, House » : le nom d'abord, le reste va dans le texte, où le style est cherché.
   const court = n => n.split(/\s\/\/\s/)[0].trim();
   return fiches.filter(f => !/^(tickets?|program|programm|programme|programma|programmation|agenda|kalender|calendar|events?)\b/i.test(f.nom) || garde(f.titre, titres)).map(({ titre, ...f }) => {
-    const utile = /^(program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom) ? garde(titre, titres) : garde(court(f.nom), noms) || garde(titre, titres);
+    const utile = /^(program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom) ? garde(titre, titres) : garde(court(f.nom), noms) || garde(titre, titres) || nomDansTexte(f);
     return { ...f, nom: utile, texte: `${f.nom.includes(' // ') ? f.nom + ' ' : ''}${f.texte || ''}`.slice(0, 600) };
   }).filter(f => f.nom && !/^(tickets?|program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom));
 }

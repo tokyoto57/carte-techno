@@ -5,11 +5,11 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'boutiques', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'boutiques', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'boutiques', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
-const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
+const VIDES = new Set(('s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
   + 'klubnacht clubnacht clubnight klubnight klub nacht nights all long afterhour afterhours open air silvester sylvester sylvestre saint reveillon neujahr oudjaar nieuwjaar im am mit und der die das nye new year years eve nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
@@ -131,7 +131,7 @@ export function estFestival(nom, debut, fin, dit) {
   return !!long && !/-(12-3\d|01-01)/.test(debut) || !!dit && !/\s(à|au|aux)\s/i.test(nom);   // « Nina Kraviz au Poney Club » : un concert, même rangé avec les festivals
 }
 
-const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
+const VENDEURS = new Set(['openagenda', 'billetteries', 'boutiques', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
 
 // « FONCLAIR » d'un côté, « Fonclair » de l'autre : même nom, on prend celui qui ne crie pas.
