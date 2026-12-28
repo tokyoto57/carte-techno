@@ -9,6 +9,8 @@ const noms = l => new Set(l.map(cle).filter(n => n.length > 2));
 // Artistes relevés dans les line-ups : ceux qui jouent surtout en soirée techno, tekno, hard ou trance, et les autres (house, EDM…).
 const liste = lis('artistes.json', { techno: [], electro: [] });
 const TECHNO = noms([...liste.techno, ...lis('cache/harderstylemap.json', { fiches: [] }).fiches.flatMap(f => f.lineup || [])]), ELECTRO = noms(liste.electro);
+const RELEVES = noms([...lis('../data/manuel.json', []), ...['raveparty', 'toxicfamily', 'kulturs', 'goabase'].flatMap(s => lis(`cache/${s}.json`, { fiches: [] }).fiches)].flatMap(e => e.lineup || []));
+export const connu = nom => [TECHNO, ELECTRO, RELEVES].some(l => l.has(cle(nom)));   // déjà vu dans un line-up
 const PARLE = /\b(techno|tekno|psytrance|trance|rave|electro|electronique|electronica|electronics?|elektro|elektronische[mnrs]?|house|edm|drum bass)\b/;
 const AILLEURS = /\b(pop|rap|rock|metal|punk|metalcore|hip hop|reggae|folk|chanson|jazz|r b|soul|funk|shatta|classical|afro|variete)\b/;
 
