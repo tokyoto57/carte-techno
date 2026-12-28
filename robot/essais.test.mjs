@@ -337,6 +337,7 @@ test('Coze (Alsace) : fiche lue, soirée électro gardée, concert de rock ou at
   assert.equal(coze(page({ nom: 'Klub Camina : Curses', prix: '<p>10 à 15 euros</p>', quand: 'Le 20 février 2030<br>À 23h' }), 'x').prix, 'À partir de 10 €');
   assert.equal(coze(page({ type: 'Concert', nom: 'ORDEN OGAN', tags: ['Musique', 'Metal'], texte: '<p>Power metal allemand, avec une touche électro.</p>' }), 'x'), null);
   assert.equal(coze(page({ type: 'Concert', nom: 'Tec-Tec, concert jeune public', tags: ['Musique', 'Techno'], texte: '<p>Afrobeat et techno pour les enfants</p>' }), 'x'), null);
+  assert.equal(coze(page({ type: 'Rencontre', nom: 'Permanence « appui conseil » musiques actuelles', tags: ['Musique', 'Électro'] }), 'x'), null);
   assert.equal(ficheCoze('<h1>Sans date</h1>'), null);
   const anime = coze(page({ nom: 'VAULT-Club — Techno / Deep', lettres: true, quand: 'Du 31 décembre 2030 au 1er janvier 2031<br>De 23h00 à 00h00' }), 'x');
   assert.deepEqual([anime.nom, anime.debut, anime.fin], ['VAULT-Club — Techno / Deep', '2030-12-31T23:00', '2031-01-01']);

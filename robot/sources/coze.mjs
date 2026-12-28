@@ -41,9 +41,11 @@ export default {
     if (lues > 10 && ratees > lues * 0.8) throw new Error('les fiches de Coze ont changé de format');
     return pages;
   },
-  traduis: pages => Object.values(pages).map(p => p.fiche).filter(Boolean),
+  traduis: pages => Object.values(pages).map(p => p.fiche).filter(f => f && !PAS_UNE_SOIREE.test(cle(f.nom))),
 };
 
+// Réunions, cours et ateliers qui parlent de musique électro sans être une sortie.
+const PAS_UNE_SOIREE = /\b(permanence|ateliers?|stage|formation|conference|masterclass|rencontres?|exposition|jeune public|enfants?|appel a (?:projets?|candidatures?)|concours|yoga)\b/;
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const jourFr = t => { const m = cle(t).match(/(\d{1,2})(?: ?er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (20\d\d)/); return m ? `${m[3]}-${String(MOIS.indexOf(m[2]) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
 const local = d => /Z$/.test(d) ? heureParis(Date.parse(d)) : d.slice(0, 16);
@@ -74,7 +76,7 @@ export function traduis(f, url) {
   // « Hardgroove / Hard techno / Indus » : chaque morceau du titre est une étiquette à part entière.
   const bouts = f.nom.split(/\s+[/—–]\s+|\s*,\s*/), duTitre = [...new Set(bouts.flatMap(b => { const c = classe([b]); return c.autres.length ? stylesDansTexte(b) : c.styles; }))], genres = genresDansTexte(f.nom), sur = duTitre.some(s => !['hardcore', 'trance'].includes(s));
   if (!etiq.length && !sur && !nuit) return null;
-  if (/\b(jeune public|enfants?|atelier|conference|exposition)\b/.test(cle(`${f.type} ${f.nom}`))) return null;
+  if (PAS_UNE_SOIREE.test(cle(`${f.type} ${f.nom}`)) || f.type && !/concert|soiree|festival|fete|club|dj/.test(cle(f.type))) return null;
   // Le titre d'abord (« House / Tech house » reste de la house, même étiqueté techno), puis le texte, puis les étiquettes du magazine.
   let style = (etiq.length || sur || nuit) && (sur || (duTitre.length && (etiq.length || nuit)) || (genres.length && etiq.length)) ? { styles: [...duTitre, ...(genres.length ? ['autre'] : [])], autres: genres } : sortieElectro(f.nom, `${etiq.join(', ')} ${texte}`, { club: nuit && etiq.length > 0 });
   if (!style && etiq.length && nuit) style = classe(etiq);
