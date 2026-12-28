@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-28T09:48:04.230Z",
- "total": 1142,
+ "genere": "2026-12-28T09:54:20.541Z",
+ "total": 1185,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 229
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 72
   },
   {
@@ -54,18 +54,8 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
-   "nb": 239
-  },
-  {
-   "id": "ticketio",
-   "nom": "ticket.io (billetterie de clubs allemands)",
-   "site": "https://www.ticket.io",
-   "acces": "données publiées sur la page de chaque club",
-   "etat": "refus",
-   "ok": null,
-   "message": "ticket.io demande une vérification anti-robot",
-   "nb": 0
+   "ok": "2026-12-28T09:54:20.541Z",
+   "nb": 282
   },
   {
    "id": "guddewellen",
@@ -73,7 +63,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 3
   },
   {
@@ -82,7 +72,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 2
   },
   {
@@ -91,7 +81,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 2
   },
   {
@@ -100,7 +90,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 6
   },
   {
@@ -109,7 +99,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 5
   },
   {
@@ -118,7 +108,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 13
   },
   {
@@ -127,7 +117,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 18
   },
   {
@@ -136,7 +126,7 @@
    "site": "https://www.toxicfamily.de/events/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 119
   },
   {
@@ -145,7 +135,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-28T09:48:04.230Z",
+   "ok": "2026-12-28T09:54:20.541Z",
    "nb": 50
   },
   {
