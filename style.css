@@ -33,6 +33,18 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ou{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;font:700 23px/1.1 var(--titre)}
 .ou span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ou::after{content:"";width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);flex:none}
+
+/* La distance : un point blanc qui glisse sur un rail, le même que celui qui marque le centre sur la carte */
+.portee{--point:30px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:0 4px 6px}
+.portee button{height:48px;font:600 30px/1 var(--titre);text-align:center}
+.portee input,.panneau .portee input{appearance:none;width:100%;height:48px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-y}
+.portee input::-webkit-slider-runnable-track{height:6px;background:linear-gradient(90deg,var(--craie) calc(var(--point)/2 + (100% - var(--point))*var(--v,.5)),var(--joint) 0)}
+.portee input::-moz-range-track{height:6px;background:linear-gradient(90deg,var(--craie) calc(var(--point)/2 + (100% - var(--point))*var(--v,.5)),var(--joint) 0)}
+.portee input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:var(--point);height:var(--point);margin-top:calc(3px - var(--point)/2);background:var(--noir);border:7px solid var(--craie);border-radius:50%}
+.portee input::-moz-range-thumb{box-sizing:border-box;width:var(--point);height:var(--point);background:var(--noir);border:7px solid var(--craie);border-radius:50%}
+.portee p{grid-column:2;display:grid;grid-template-columns:1fr auto 1fr;margin-top:-6px;padding:0 10px;color:var(--poussiere);font-size:15px}
+.portee p span:last-child{text-align:right;margin-right:-10px}
+.panneau .portee{padding:0;margin:0 -8px}
 .filtres{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
 .filtres::-webkit-scrollbar{display:none}
 .filtres button{flex:none;min-height:40px;padding:0 13px;border:2px solid var(--joint);font-weight:500;white-space:nowrap}

@@ -19,8 +19,11 @@ const remplis = (n, ...enfants) => n.replaceChildren(...enfants.flat().filter(x 
 const lien = (texte, href, attrs = {}) => el('a', { href, target: '_blank', rel: 'noopener', ...attrs }, texte);
 
 // ---------- Réglages gardés sur l'appareil ----------
-const DEFAUT = { centre: null, rayon: 100, pays: '', periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
-const etat = { ...DEFAUT, ...(() => { try { return JSON.parse(localStorage.getItem('carte-techno')) || {}; } catch { return {}; } })() };
+const PORTEE = 200;   // bout de la barre de distance, en km
+const DEFAUT = { centre: null, rayon: 100, entier: false, pays: '', periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
+const repris = (() => { try { return JSON.parse(localStorage.getItem('carte-techno')) || {}; } catch { return {}; } })();
+if (repris.rayon === 0 && !('entier' in repris)) Object.assign(repris, { rayon: 100, entier: true });   // avant la barre, 0 voulait dire « tout un pays »
+const etat = { ...DEFAUT, ...repris };
 const garde = () => { try { localStorage.setItem('carte-techno', JSON.stringify(etat)); } catch { /* navigation privée */ } };
 
 let soirees = [], suivi = null, comptes = [], villes = [], affichees = [];
@@ -32,7 +35,7 @@ const PAYS = {
   BE: ['Belgique', 'en Belgique', [[2.5, 49.47], [6.45, 51.53]]], DE: ['Allemagne', 'en Allemagne', [[5.8, 47.2], [15.1, 55.1]]],
 };
 const PARTOUT = [[-5.2, 41.3], [15.1, 55.1]];
-const autour = () => !!(etat.centre && etat.rayon);   // sinon : tout un pays, ou partout
+const autour = () => !!etat.centre && !etat.entier;   // sinon : tout un pays, ou partout
 
 // ---------- Dates ----------
 const JOUR = 864e5;
@@ -106,11 +109,18 @@ function ligne(s) {
 }
 
 // ---------- Rendu principal ----------
-function maj({ recadre = false } = {}) {
-  garde();
+// vif : le point de la barre est en train de glisser. On ne dessine que le haut de la liste, pour que ça suive le doigt sur un téléphone.
+function maj({ recadre = false, vif = false } = {}) {
+  if (!vif) garde();
   affichees = filtre();
-  const c = etat.centre, zone = autour() ? `à moins de ${etat.rayon} km` : etat.pays ? PAYS[etat.pays][1] : 'sur la carte';
+  const c = etat.centre, zone = autour() ? etat.rayon ? `à moins de ${etat.rayon} km` : 'à 0 km' : etat.pays ? PAYS[etat.pays][1] : 'sur la carte';
   $('#ouTexte').textContent = autour() ? `${c.nom}, ${etat.rayon} km autour` : (etat.pays ? PAYS[etat.pays][0] : 'Partout') + (c ? `, depuis ${c.nom}` : '');
+  $('#portee').hidden = !autour();
+  $('#distance legend').textContent = autour() ? `Jusqu'à ${etat.rayon} km` : "Jusqu'à quelle distance ?";
+  for (const p of points) {
+    p.value = etat.rayon; p.style.setProperty('--v', etat.rayon / PORTEE);
+    p.setAttribute('aria-valuetext', `${etat.rayon} km`);
+  }
   for (const b of document.querySelectorAll('[data-periode]')) b.setAttribute('aria-pressed', b.dataset.periode === etat.periode);
   const [v, l] = weekend(), dim = new Date(+l - JOUR);
   $('#puceWeekend').textContent = `Week-end ${v.getMonth() === dim.getMonth() ? v.getDate() : jourMois(v)}–${jourMois(dim)}`;
@@ -124,20 +134,20 @@ function maj({ recadre = false } = {}) {
   $('#compteur').textContent = texte;
   $('#tri').hidden = !c;
   $('#tri').textContent = etat.tri === 'distance' ? 'Trier par date' : 'Trier par distance';
-  $('#soirees').replaceChildren(...affichees.length ? affichees.map(ligne) : [videListe()]);
+  $('#soirees').replaceChildren(...affichees.length ? (vif ? affichees.slice(0, 20) : affichees).map(ligne) : [videListe()]);
   $('#vueListe').scrollTop = 0;
-  rendInsta(); rendLegende();
-  poseCarte(recadre);
+  if (!vif) { rendInsta(); rendLegende(); }
+  poseCarte(recadre, vif);
 }
 
 // Rien dans la zone : on montre la plus proche plutôt qu'un écran vide.
 function videListe() {
   const b = bornes();
   const candidates = soirees.filter(s => passe.temps(s, b) && passe.style(s) && s.lat != null);
-  const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0];
+  const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0], assez = proche && Math.ceil(distance(proche));
   return el('li', { class: 'vide' },
     el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${endroit(proche)}.` : 'Élargis les dates ou les styles.'),
-    proche && el('button', { class: 'plein', onclick: () => { etat.rayon = [50, 100, 200, 0].find(r => !r || r >= distance(proche)); etat.pays = ''; maj({ recadre: true }); } }, 'Élargir la zone'));
+    proche && el('button', { class: 'plein', onclick: () => { Object.assign(etat, assez > PORTEE ? { entier: true, pays: '' } : { rayon: assez, entier: false, pays: '' }); maj({ recadre: true }); } }, assez > PORTEE ? 'Voir partout' : `Élargir à ${assez} km`));
 }
 
 // ---------- Le flyer ----------
@@ -208,17 +218,32 @@ for (const d of document.querySelectorAll('dialog')) {
 }
 
 // ---------- Où ----------
-const RAYONS = [25, 50, 100, 200];
+// La barre de distance : un point qu'on glisse de 0 à 200 km, et deux boutons pour régler au kilomètre près.
+const points = [];
+let image = 0;
+function regle(km, fini) {
+  Object.assign(etat, { rayon: Math.max(0, Math.min(PORTEE, km)), entier: false, pays: '' });
+  cancelAnimationFrame(image);
+  if (fini) { maj({ recadre: true }); rendZones(); } else image = requestAnimationFrame(() => maj({ vif: true }));
+}
+function barreDistance(boite, reperes) {
+  const pas = d => el('button', { 'aria-label': d < 0 ? '1 km de moins' : '1 km de plus', onclick: () => regle(etat.rayon + d, true) }, d < 0 ? '−' : '+');
+  const point = el('input', { type: 'range', min: '0', max: String(PORTEE), step: '1', 'aria-label': 'Distance en kilomètres', oninput: () => regle(+point.value), onchange: () => regle(+point.value, true) });
+  points.push(point);
+  remplis(boite, pas(-1), point, pas(1), reperes && el('p', { 'aria-hidden': 'true' }, el('span', {}, '0'), el('span', {}, String(PORTEE / 2)), el('span', {}, `${PORTEE} km`)));
+}
+barreDistance($('#portee'));
+barreDistance($('#porteeOu'), true);
+
 function rendZones() {
   const choix = (texte, actif, suite) => el('button', { 'aria-pressed': String(!!actif), onclick: () => { Object.assign(etat, suite); rendZones(); maj({ recadre: true }); } }, texte);
   $('#distance').hidden = !etat.centre;
-  $('#rayons').replaceChildren(...RAYONS.map(v => choix(`${v} km`, etat.rayon === v, { rayon: v, pays: '' })));
-  $('#pays').replaceChildren(...[['', 'Partout'], ...Object.entries(PAYS).map(([c, p]) => [c, p[0]])].map(([c, t]) => choix(t, !autour() && etat.pays === c, { rayon: 0, pays: c })));
+  $('#pays').replaceChildren(...[['', 'Partout'], ...Object.entries(PAYS).map(([c, p]) => [c, p[0]])].map(([c, t]) => choix(t, !autour() && etat.pays === c, { entier: true, pays: c })));
 }
 // `expres` : la personne vient de choisir ce point, on repasse donc en « autour de ». Au démarrage, son choix de pays reste.
 function choisitCentre(c, expres = true) {
   etat.centre = c;
-  if (expres && !etat.rayon) Object.assign(etat, { rayon: 100, pays: '' });
+  if (expres) Object.assign(etat, { entier: false, pays: '' });
   rendZones(); maj({ recadre: true });
 }
 function localise(silencieux) {
@@ -381,7 +406,8 @@ function panneCarte() {
   $('#carte').replaceChildren(el('p', {}, 'La carte ne se charge pas sur cet appareil. La liste marche quand même.'));
 }
 
-function poseCarte(recadre) {
+const MARGES = { padding: { top: 26, bottom: 48, left: 16, right: 16 }, maxZoom: 13 };
+function poseCarte(recadre, vif) {
   if (!carteOk) return;
   const lieux = new Map();
   for (const s of affichees) if (s.lat != null) {
@@ -392,7 +418,10 @@ function poseCarte(recadre) {
     properties: { ids: l.map(s => s.id).join(','), n: l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville') } })) });
   const c = etat.centre, zone = autour() ? cercle(c, etat.rayon) : null;
   carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
-  if (recadre) carte.fitBounds(zone ? boite(zone) : etat.pays ? PAYS[etat.pays][2] : PARTOUT, { padding: { top: 26, bottom: 48, left: 16, right: 16 }, duration: 600 });
+  // Pendant qu'on glisse, la carte ne bouge que si le cercle va sortir de l'écran ; elle se recadre quand on lâche.
+  const cadre = zone ? boite(zone) : etat.pays ? PAYS[etat.pays][2] : PARTOUT;
+  if (recadre) carte.fitBounds(cadre, { ...MARGES, duration: 600 });
+  else if (vif && !cadre.every(p => carte.getBounds().contains(p))) carte.fitBounds(cadre, { ...MARGES, duration: 0 });
 }
 
 // ---------- Navigation ----------

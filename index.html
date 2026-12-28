@@ -25,6 +25,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
     <span id="ouTexte">Partout</span>
   </button>
+  <div class="portee" id="portee" hidden></div>
   <div class="filtres" role="group" aria-label="Filtres">
     <button data-periode="tout">Toutes les dates</button>
     <button data-periode="weekend" id="puceWeekend">Ce week-end</button>
@@ -78,7 +79,7 @@
   <label for="ville">Ou une ville</label>
   <input id="ville" type="search" autocomplete="off" placeholder="Metz, Luxembourg, Trèves…" enterkeyhint="search">
   <ul id="villes" class="villes"></ul>
-  <fieldset id="distance"><legend>Jusqu'à quelle distance ?</legend><div class="choix" id="rayons"></div></fieldset>
+  <fieldset id="distance"><legend>Jusqu'à quelle distance ?</legend><div class="portee" id="porteeOu"></div></fieldset>
   <fieldset><legend>Ou tout un pays</legend><div class="choix" id="pays"></div></fieldset>
 </dialog>
 
