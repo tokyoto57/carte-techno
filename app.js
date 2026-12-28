@@ -177,7 +177,7 @@ function ouvreFlyer(s) {
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
         : s.site
           ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, pas de billetterie trouvée`))
-          : el('p', { class: 'billet sans' }, 'Billetterie', el('small', {}, 'non précisé')),
+          : el('a', { class: 'billet', href: s.sources[0].url, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, `${s.sources[0].nom}, pas de billetterie trouvée`)),
     el('div', { class: 'actions' },
       trajet ? lien('Itinéraire', trajet) : el('span', {}, 'Lieu à venir'),
       el('button', { onclick: async e => {
