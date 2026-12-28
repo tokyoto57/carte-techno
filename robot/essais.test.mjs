@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { controle } from './controle.mjs';
 import { traduis as toxic } from './sources/toxicfamily.mjs';
 import { traduis as mergener } from './sources/mjctrier.mjs';
+import { lisFiche as ficheCoze, traduis as coze } from './sources/coze.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
 import { indexe, cherche, dates } from '../lib/recherche.js';
 
@@ -316,4 +317,23 @@ test('Mergener Hof (Trèves) : seulement les soirées électro du programme', ()
   assert.ok(e('LUST', ['Hardtechno', 'Rave', 'Techno'], 'Rave & Techno im Gewölbekeller').styles.includes('hard-techno'));
   assert.equal(e('TRASH POP PARTY', ['90er', 'Pop'], 'Zurück in die 90er'), null);
   assert.equal(e('Impalement', ['Black Metal'], 'Metal im Keller'), null);
+});
+
+test('Coze (Alsace) : fiche lue, soirée électro gardée, concert de rock ou atelier laissé de côté', () => {
+  const page = ({ type = 'Concert / Soirée', nom = 'VAULT-Club — Hardgroove / Hard techno / Hardcore', tags = ['Musique', 'Techno', 'Vie nocturne'], quand = 'Du 9 janvier 2030 au 10 janvier 2030<br> De 23h00 à 6h30', prix = '<p>Early Bird — 10 €</p><p>1st Release — 13 €</p>', texte = '' } = {}) => ficheCoze(`<main><nav><a href="https://www.coze.fr/agenda/">L'Agenda</a></nav>
+    <h4 class="t">${type}</h4><h1>${nom}</h1><div>${tags.map(t => `<a href="https://www.coze.fr/tags/${t.toLowerCase()}/">${t}</a>`).join(' / ')}</div>
+    <div>${texte || '<p>LINE-UP</p><p>Floor 1<br>Luz<br>VS<br>Plaizyr</p><p>Floor 2<br>Kicks<br>Da Punkt</p><p>VAULT CLUB – MULHOUSE<br>74 rue du Sauvage<br>68100 Mulhouse</p><p>VALUES</p>'}</div>
+    <p>Plus d'informations :</p><ul><li><a href=" https://fr.ra.co/events/2609103" target="_blank">Billetterie</a></li></ul>
+    <div><svg></svg><p>${quand}</p></div><div>${prix}</div><div><a href="https://www.coze.fr/lieu/6673-vault/">VAULT</a> <span>74 Rue du Sauvage<br>68100 Mulhouse</span></div><p>Ajouter à mon agenda</p>
+    <h2>Ces événements pourraient aussi vous plaire</h2><a href="https://www.coze.fr/tags/metal/">Metal</a></main>`);
+  const f = coze(page(), 'https://www.coze.fr/agenda/x/');
+  assert.deepEqual([f.debut, f.fin, f.lieu, f.adresse, f.ville, f.dep, f.prix, f.lineup, f.billetterie], ['2030-01-09T23:00', '2030-01-10T06:30', 'VAULT', '74 Rue du Sauvage, 68100 Mulhouse', 'Mulhouse', '68', 'À partir de 10 €', ['Luz', 'VS', 'Plaizyr', 'Kicks', 'Da Punkt'], 'https://fr.ra.co/events/2609103']);
+  assert.deepEqual(f.styles.filter(s => ['hard-groove', 'hard-techno', 'hardcore'].includes(s)).length, 3);
+  const maison = coze(page({ nom: 'VAULT-Club — House / Tech house', prix: '<p>Prix : 10€</p>' }), 'x');
+  assert.deepEqual([maison.styles, maison.prix], [['autre'], '10 €']);
+  assert.deepEqual(coze(page({ nom: 'Klub Camina : Curses', prix: '<p>10 à 15 euros</p>', quand: 'Le 20 février 2030<br>À 23h' }), 'x').styles, ['techno']);
+  assert.equal(coze(page({ nom: 'Klub Camina : Curses', prix: '<p>10 à 15 euros</p>', quand: 'Le 20 février 2030<br>À 23h' }), 'x').prix, 'À partir de 10 €');
+  assert.equal(coze(page({ type: 'Concert', nom: 'ORDEN OGAN', tags: ['Musique', 'Metal'], texte: '<p>Power metal allemand, avec une touche électro.</p>' }), 'x'), null);
+  assert.equal(coze(page({ type: 'Concert', nom: 'Tec-Tec, concert jeune public', tags: ['Musique', 'Techno'], texte: '<p>Afrobeat et techno pour les enfants</p>' }), 'x'), null);
+  assert.equal(ficheCoze('<h1>Sans date</h1>'), null);
 });
