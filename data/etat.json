@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-27T23:49:20.602Z",
- "total": 601,
+ "genere": "2026-12-28T00:33:40.007Z",
+ "total": 847,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T23:49:20.602Z",
+   "ok": "2026-12-28T00:33:40.007Z",
    "nb": 147
   },
   {
@@ -17,8 +17,8 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-27T23:49:20.602Z",
-   "nb": 99
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 101
   },
   {
    "id": "harderstylemap",
@@ -26,8 +26,8 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-27T23:49:20.602Z",
-   "nb": 146
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 230
   },
   {
    "id": "raveparty",
@@ -45,8 +45,63 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-27T23:49:20.602Z",
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 72
+  },
+  {
+   "id": "manuel",
+   "nom": "Pages officielles (clubs, salles, festivals)",
+   "site": null,
+   "acces": "relevées une par une, puis page recontrôlée",
+   "etat": "ok",
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 82
+  },
+  {
+   "id": "atelier",
+   "nom": "den Atelier (Luxembourg)",
+   "site": "https://www.atelier.lu",
+   "acces": "API publique du site",
+   "etat": "refus",
+   "ok": null,
+   "message": "www.atelier.lu demande une vérification anti-robot",
+   "nb": 0
+  },
+  {
+   "id": "guddewellen",
+   "nom": "De Gudde Wëllen (Luxembourg)",
+   "site": "https://deguddewellen.lu/agenda",
+   "acces": "agenda public du site",
+   "etat": "ok",
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 3
+  },
+  {
+   "id": "mauerpfeiffer",
+   "nom": "Mauerpfeiffer (Sarrebruck)",
+   "site": "https://mauerpfeiffer.de/events/",
+   "acces": "programme public du club",
+   "etat": "ok",
+   "ok": "2026-12-28T00:33:40.007Z",
    "nb": 2
+  },
+  {
+   "id": "sitraka",
+   "nom": "sitraka.lu (Luxembourg et alentours)",
+   "site": "https://sitraka.lu/events/",
+   "acces": "données ouvertes, licence CC BY 4.0",
+   "etat": "ok",
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 3
+  },
+  {
+   "id": "kulturs",
+   "nom": "7kulturs (Belgique)",
+   "site": "https://www.7kulturs.com",
+   "acces": "calendrier public (ICS)",
+   "etat": "ok",
+   "ok": "2026-12-28T00:33:40.007Z",
+   "nb": 50
   },
   {
    "id": "ticketmaster",
@@ -64,15 +119,6 @@
    "acces": "API officielle Meta",
    "etat": "eteinte",
    "message": "Il manque IG_TOKEN et IG_USER_ID dans les secrets GitHub",
-   "nb": 0
-  },
-  {
-   "id": "manuel",
-   "nom": "Ajouts à la main",
-   "site": null,
-   "acces": "fichier data/manuel.json",
-   "etat": "ok",
-   "ok": "2026-12-27T23:49:20.602Z",
    "nb": 0
   }
  ]
