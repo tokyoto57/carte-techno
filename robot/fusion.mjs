@@ -11,7 +11,7 @@ export const PRIORITE = {
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
-  + 'silvester neujahr im am mit und der die das nye new year nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
+  + 'klubnacht clubnacht clubnight klubnight klub nacht nights all long afterhour afterhours open air silvester sylvester sylvestre saint reveillon neujahr oudjaar nieuwjaar im am mit und der die das nye new year years eve nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
 // Ce qui sert à chaque comparaison n'est calculé qu'une fois par fiche : il y a plus d'un million de paires à regarder.
 const garde = calcul => { const m = new WeakMap(); return e => { if (!m.has(e)) m.set(e, calcul(e)); return m.get(e); }; };
@@ -27,10 +27,11 @@ const mots = garde(e => {
   return new Set(utiles.length ? utiles : tous);
 });
 
+const partages = (a, b) => { const B = mots(b); return [...mots(a)].filter(m => B.has(m)); };
 export function ressemblance(a, b) {
-  const A = mots(a), B = mots(b), communs = [...A].filter(m => B.has(m));
+  const communs = partages(a, b);
   if (!communs.length) return 0;
-  return communs.join('').length < 3 ? 0 : communs.length / Math.min(A.size, B.size);
+  return communs.join('').length < 3 ? 0 : communs.length / Math.min(mots(a).size, mots(b).size);
 }
 
 export function memeSoiree(a, b) {
@@ -43,10 +44,13 @@ export function memeSoiree(a, b) {
   const artistes = artistesCommuns(a, b);
   // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
   if (memeVille && a.debut === b.debut && a.debut.length > 10 && memeSalle(a, b) && (sansNom(a) || sansNom(b))) return true;
+  if (memeVille && A.nom === B.nom && memeSalle(a, b)) return true;
   if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
     // Deux billetteries différentes pour le même lieu et le même soir : peut-être deux salles, on exige un nom proche.
     return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
   }
+  // Deux salles connues, à deux adresses : un seul mot en commun (« Klubnacht », le nom d'une tête d'affiche et de son after) ne suffit pas.
+  if (placees && a.precision === 'exact' && b.precision === 'exact' && a.lieu && b.lieu && !memeSalle(a, b)) return (km < 12 || memeVille) && (artistes >= 2 || r >= 0.6 && partages(a, b).length >= 2);
   // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
   if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(A.debut - B.debut) <= 36e5;
   const proches = memeVille || (placees && km < 12);
@@ -55,14 +59,19 @@ export function memeSoiree(a, b) {
   return km < 40 && (a.precision !== 'exact' || b.precision !== 'exact') && a.debut === b.debut && r >= 0.6 && artistes >= 2;
 }
 
-const memeSalle = (a, b) => { const M = l => cle(l).split(' ').filter(m => m.length > 3 && !cle(a.ville).includes(m)); return M(a.lieu).some(m => M(b.lieu).includes(m)); };
+const BANAL = new Set('club klub salle halle hall parc park expo expos exposition expositions theatre centre center zentrum arena stadion festival cafe studio grand grande open'.split(' '));
+const memeSalle = (a, b) => {
+  if (!a.lieu || !b.lieu) return false;
+  const M = e => cle(e.lieu).split(' ').filter(m => !cle(a.ville).split(' ').includes(m)), A = M(a), B = M(b), x = ` ${A.join(' ')} `, y = ` ${B.join(' ')} `;
+  return (x.length > 4 && y.length > 4 && (x.includes(y) || y.includes(x))) || A.some(m => m.length > 3 && !BANAL.has(m) && B.includes(m));
+};
 const sansNom = e => cle(e.nom).split(' ').every(m => VIDES.has(m) || cle(e.ville).split(' ').includes(m) || cle(e.lieu).split(' ').includes(m));
 
 // Une même source peut avoir saisi deux fois la même soirée : même heure, même salle, et les artistes ou le nom concordent.
 const jumelle = (a, b) => {
   if (a.debut !== b.debut) return false;
   const r = ressemblance(a, b);
-  if (a.lieu && cle(a.lieu) === cle(b.lieu)) return artistesCommuns(a, b) >= 2 || r >= 0.6;
+  if (a.lieu && cle(a.lieu) === cle(b.lieu)) return infos(a).nom === infos(b).nom || artistesCommuns(a, b) >= 2 || r >= 0.6;
   return r === 1 && a.precision === 'exact' && b.precision === 'exact' && a.lat != null && b.lat != null && distanceKm(a, b) < 0.4;
 };
 
@@ -78,9 +87,13 @@ function artistesCommuns(a, b) {
 const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && dansNom(n, a));
 
 export function fusionne(fiches) {
+  // La page d'une soirée (et pas un programme, d'où viennent plusieurs fiches) lue par deux chemins : même adresse, même nuit, même soirée, quel que soit le titre.
+  const parPage = new Map(), page = f => f.source?.url?.replace(/\/$/, '');
+  for (const f of fiches) { const k = `${f.src}|${page(f)}`; parPage.set(k, (parPage.get(k) || 0) + 1); }
+  const memePage = (a, b) => a.src !== b.src && page(a) && page(a) === page(b) && infos(a).nuit === infos(b).nuit && parPage.get(`${a.src}|${page(a)}`) === 1 && parPage.get(`${b.src}|${page(b)}`) === 1;
   const groupes = [];
   for (const f of [...fiches].sort((a, b) => infos(a).debut - infos(b).debut)) {
-    const g = groupes.find(g => g.some(x => memeSoiree(x, f)) && g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)));
+    const g = groupes.find(g => g.some(x => memePage(x, f) || memeSoiree(x, f)) && g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)));
     if (g) g.push(f); else groupes.push([f]);
   }
   // Une fiche sans lieu (7kulturs, parfois) sert à compléter une autre source, pas à créer une soirée.

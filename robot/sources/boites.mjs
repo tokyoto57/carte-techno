@@ -1,15 +1,18 @@
 // Les programmes officiels des boîtes de l'annuaire (data/annuaire.json), lus sur leur propre site quand il publie ses dates
 // en données structurées : JSON-LD schema.org sur la page du programme ou sur chaque soirée, ou calendrier WordPress à API publique.
 // robots.txt contrôlé pour chaque site, une page par seconde au plus. Un site sans données structurées n'est réessayé qu'une fois par semaine.
+// Certains sites n'ont que du texte : le titre de la page et la date écrite à côté (date-ecrite.mjs). Ils ne comptent que si l'annuaire le dit
+// (« lecture »: "texte"), donc après avoir été regardés un par un ; les autres restent en attente dans le cache.
 import { readFileSync } from 'node:fs';
 import { billetterie, codePays, heureParis, instant, jsonLd, lienOk, propre, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
 import { cle, classe } from '../../lib/styles.js';
 import { sortieElectro } from '../filtre.mjs';
 import { lisCalendrier, faits } from '../calendrier-wp.mjs';
 import { argent } from './raveparty.mjs';
+import { ficheEcrite } from '../date-ecrite.mjs';
 
 const lis = p => { try { return JSON.parse(readFileSync(new URL(p, import.meta.url))); } catch { return []; } };
-const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 16, MAX_FICHES = 30;
+const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 2;   // V : à changer quand la lecture change, tout est alors relu
 const page = b => b.programme || b.site;
 
 export default {
@@ -19,22 +22,25 @@ export default {
     const ouvrier = async () => {
       for (let url; (url = file.shift());) {
         const avant = cache[url], frais = avant && Date.now() - avant.essai < (avant.moyen ? 20 * HEURE : 156 * HEURE);
-        if (frais || Date.now() - depart > BUDGET) { if (avant) pages[url] = avant; continue; }
+        if (frais && avant.v === V || Date.now() - depart > BUDGET) { if (avant) pages[url] = avant; continue; }
         try {
           await verifieRobots(url);
           const html = await telecharge(url, { type: 'texte', essais: 1, delai: 15000 });
-          pages[url] = { essai: Date.now(), ...(await parCalendrier(url, html) || parPage(url, html) || await parFiches(url, html, avant?.fiches || {}) || { moyen: null, evenements: [] }) };
-        } catch (e) { pages[url] = { evenements: [], ...avant, essai: Date.now(), souci: e.message }; }
+          pages[url] = { essai: Date.now(), v: V, ...(await parCalendrier(url, html) || parPage(url, html) || await parFiches(url, html, avant?.v === V && avant.fiches || {}) || { moyen: null, evenements: [], indices: indices(html, url) }) };
+        } catch (e) { pages[url] = { evenements: [], ...avant, essai: Date.now(), v: V, souci: e.message }; }
       }
     };
     await Promise.all(Array.from({ length: ENSEMBLE }, ouvrier));
-    const lus = Object.entries(pages).filter(([, p]) => p.moyen);
+    const lus = Object.entries(pages).filter(([, p]) => p.moyen && p.moyen !== 'texte'), textes = Object.entries(pages).filter(([, p]) => p.moyen === 'texte');
+    if (textes.length) console.log(`· programmes en texte : ${textes.map(([u, p]) => `${new URL(u).host.replace(/^www\./, '')} ${p.evenements.length}${annuaire.some(b => page(b) === u && b.lecture === 'texte') ? '' : ' (en attente)'}`).join(', ')}`);
     console.log(`· programmes des boîtes : ${lus.length} sites lisibles sur ${Object.keys(pages).length}. ${lus.map(([u, p]) => `${new URL(u).host.replace(/^www\./, '')} ${p.evenements.length} (${p.moyen})`).join(', ')}`);
     return { annuaire, pages };
   },
   traduis({ annuaire, pages }) {
     const places = new Map(lis('../../data/boites.json').map(b => [`${b.nom}|${b.pays || 'FR'}`, b]));
-    return annuaire.flatMap(b => (pages[page(b)]?.evenements || []).map(e => traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)))).filter(Boolean);
+    // Un orga peut remplir plusieurs salles avec une seule page : chaque soirée va dans la salle que la page nomme, sinon dans la première.
+    const parPage = new Map(); for (const b of annuaire) if (pages[page(b)]?.moyen !== 'texte' || b.lecture === 'texte') parPage.set(page(b), [...(parPage.get(page(b)) || []), b]);
+    return [...parPage].flatMap(([url, salles]) => (pages[url]?.evenements || []).map(e => { const b = salles.find(b => nomme(e, b)) || salles[0]; return traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)); })).filter(Boolean);
   },
 };
 
@@ -53,8 +59,8 @@ function parPage(url, html) {
   return l.length ? { moyen: 'JSON-LD', evenements: l } : null;
 }
 
-// 3. Ce sont les pages de chaque soirée qui portent le JSON-LD. Trois pages sans rien : on n'insiste pas.
-const FICHE = /\/(events?|evenements?|veranstaltung(en)?|programm?e?|agenda|termine?|part(y|ies)|kalender|calendar|shows?|concerts?|soirees?|nights?|dates?|gigs?|club-?nights?|tickets?)\/(?!category|tag|page|archive|list|month|today)[^?#]{4,}/i;
+// 3. Ce sont les pages de chaque soirée qui portent le JSON-LD, ou au moins la date en toutes lettres. Quatre pages sans rien : on n'insiste pas.
+const FICHE = /\/(events?|e|va|evenements?|evenementen|veranstaltung(en)?|programm?(e|a)?|agenda|termine?|part(y|ies)|kalender|calendar|shows?|spectacles?|voorstelling(en)?|concerts?|konzerte?|soirees?|nights?|dates?|gigs?|club-?nights?|clubbing|tickets?)\/(?!category|tag|page|archive|list|month|today|feed)[^?#]{4,}/i;
 async function parFiches(url, html, avant) {
   const ici = new URL(url), liens = new Set();
   for (const [, h] of html.matchAll(/<a\b[^>]*\shref=["']([^"'#]+)["']/gi)) {
@@ -62,18 +68,27 @@ async function parFiches(url, html, avant) {
     if (u.host === ici.host && u.pathname.replace(/\/$/, '') !== ici.pathname.replace(/\/$/, '') && (FICHE.test(u.pathname) || /20(26|27)|[-_/](26|27)([-_/]|$)/.test(u.pathname)) && !/\.(jpe?g|png|webp|pdf|ics)$/i.test(u.pathname)) liens.add(u.origin + u.pathname + u.search);
   }
   const fiches = {};
-  let vides = 0;
+  let vides = 0, dernier = null;
   for (const u of [...liens].slice(0, MAX_FICHES)) {
     if (avant[u] && Date.now() - avant[u].lu < 60 * HEURE) { fiches[u] = avant[u]; continue; }
     try {
       await verifieRobots(u);
-      const l = evenements(await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), u);
-      if (l.length) fiches[u] = { lu: Date.now(), l }; else vides++;
+      const h = dernier = await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), l = evenements(h, u), ecrite = !l.length && ficheEcrite(h, texteHtml);
+      if (l.length) fiches[u] = { lu: Date.now(), l };
+      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: null, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
+      else vides++;
     } catch (e) { if (avant[u]) fiches[u] = avant[u]; else vides++; if (e.constructor.name === 'Refus') break; }
-    if (vides >= 3 && !Object.keys(fiches).length) return null;
+    if (vides >= 4 && !Object.keys(fiches).length) return { moyen: null, evenements: [], indices: { ...indices(html, url), fiche: indices(dernier, u) } };
   }
-  const vus = new Set(), l = Object.values(fiches).flatMap(f => f.l).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
-  return l.length ? { moyen: 'fiches', evenements: l, fiches } : null;
+  const sures = Object.values(fiches).filter(f => !f.texte), vus = new Set(), l = (sures.length ? sures : Object.values(fiches)).flatMap(f => f.l).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
+  return l.length ? { moyen: sures.length ? 'fiches' : 'texte', evenements: l, fiches } : null;
+}
+
+// Pour les sites que le robot ne sait pas lire : de quoi comprendre pourquoi, noté dans le cache.
+function indices(html, url) {
+  if (!html) return null;
+  const n = r => (html.match(r) || []).length, liens = [...html.matchAll(/<a\b[^>]*\shref=["']([^"'#]+)["']/gi)].map(m => { try { return new URL(propre(m[1]), url).href; } catch { return null; } }).filter(Boolean);
+  return { octets: html.length, liens: liens.length, time: n(/<time\b[^>]*datetime=/gi), micro: n(/itemprop=["']startDate/gi), dates: n(/\b\d{1,2}\.\d{1,2}\.(20)?2[67]\b|\b20(26|27)-\d\d-\d\d\b/g), outil: ['squarespace', 'wixstatic', '__NEXT_DATA__', '__NUXT__', 'webflow', 'wp-content', 'mec-event', 'eventON', 'elementor', 'shopify', 'framer'].filter(x => html.includes(x)), exemples: [...new Set(liens.filter(u => new URL(u).host === new URL(url).host))].slice(8, 60).filter((_, i) => i % 9 === 0).map(u => new URL(u).pathname.slice(0, 80)) };
 }
 
 // Toutes les soirées décrites en JSON-LD dans une page, où qu'elles soient rangées.
@@ -107,7 +122,7 @@ export function evenement(x, url) {
     nom, debut, fin: fin && instant(fin) > instant(debut) ? fin : null,
     lieu: propre(typeof lieu === 'string' ? lieu : lieu.name), adresse: typeof a === 'string' ? propre(a) : a.streetAddress ? propre(`${a.streetAddress}${a.postalCode || a.addressLocality ? ', ' : ''}${[a.postalCode, a.addressLocality].filter(Boolean).join(' ')}`) : null,
     ville: propre(typeof a === 'object' ? a.addressLocality : null),
-    lineup: [x.performer, x.performers].flat().filter(Boolean).map(p => propre(typeof p === 'string' ? p : p.name)).filter(n => n && n.length < 60),
+    lineup: [x.performer, x.performers].flat().filter(Boolean).flatMap(p => (propre(typeof p === 'string' ? p : p.name) || '').split(/\s*[|•·]\s*/)).filter(n => n && n.length < 60),
     texte: propre([x.genre, x.keywords, texteHtml(x.description)].flat().filter(Boolean).join(' '))?.slice(0, 500) || '',
     prix: cout, billetterie: vente && u && vente.split(/[?#]/)[0].replace(/\/$/, '') === u.replace(/\/$/, '') ? null : vente,
     statut: /Cancel/.test(x.eventStatus) ? 'annule' : /Postpon/.test(x.eventStatus) ? 'reporte' : offres.length && offres.every(o => /SoldOut/.test(o.availability)) || /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(nom) ? 'complet' : null,
@@ -117,18 +132,28 @@ export function evenement(x, url) {
 
 // Un programme mélange tout : on ne garde que les soirées électro. Dans une boîte techno, une soirée sans style écrit prend celui de la maison, et l'appli le dit.
 const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|geschlossen|ferme|closed|private|privat|vermietung|location de salle)\b/;
+// « 31/12 | NEW YEARS EVE — Club Vaag » : la date et le nom de la boîte sont déjà écrits ailleurs.
+const titre = (n, b) => {
+  const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();
+  return t.length > 2 ? t : n;
+};
+const nomme = (e, b) => !!e.lieu && [b.nom, ...(b.alias || [])].some(n => contient(e.lieu, n));   // la page de la soirée nomme-t-elle cette salle ?
+const contient = (a, b) => ` ${cle(a)} `.includes(` ${cle(b)} `) || ` ${cle(b)} `.includes(` ${cle(a)} `);
 const AILLEURS = /\b(rock|metal|punk|hip hop|rap|reggae|dancehall|r b|rnb|salsa|bachata|latin|reggaeton|afrobeats?|schlager|disco fox|80er|90er|2000er|annees 80|jazz|folk|indie|pop|ska|soul|funk|variete|chanson)\b/;
 export function traduis(e, b, place) {
   const t = cle(`${e.nom} ${e.texte}`), maison = classe(b.styles), club = b.genre === 'club';
   if (PAS_UNE_SOIREE.test(cle(e.nom))) return null;
   let style = sortieElectro(`${e.nom} ${(e.lineup || []).join(' + ')}`, e.texte, { club });
   if (!style && club && !AILLEURS.test(t)) style = { styles: maison.styles, autres: maison.autres, deduit: 'le club' };
-  if (!style) return null;
-  const pays = codePays(b.pays) || 'FR', horsLesMurs = e.ville && e.lieu && !cle(e.lieu).includes(cle(b.nom)) && !cle(b.nom).includes(cle(e.lieu)) && cle(e.ville) !== cle(b.ville) && ![...(place?.villes || [])].includes(cle(e.ville));
-  const chez = horsLesMurs ? { lieu: e.lieu, adresse: e.adresse, ville: e.ville, lat: null, lon: null, precision: 'ville' }
+  // Salle généraliste : il faut un style de la liste écrit noir sur blanc, « électronique » ne suffit pas.
+  if (!style || !club && style.styles.every(s => s === 'autre')) return null;
+  // Un orga ou une billetterie annonce aussi ailleurs : si la page donne une autre adresse que la boîte, c'est elle qui compte.
+  const pays = codePays(b.pays) || 'FR', memeNom = nomme(e, b);
+  const rue = a => cle(a).split(' ').slice(0, 2).join(' '), horsLesMurs = e.lieu && !memeNom && (e.ville && cle(e.ville) !== cle(b.ville) && cle(e.ville) !== cle(place?.ville) || e.adresse && b.adresse && rue(e.adresse) !== rue(b.adresse));
+  const chez = horsLesMurs ? { lieu: e.lieu, adresse: e.adresse, ville: e.ville || b.ville, lat: null, lon: null, precision: 'ville' }
     : { lieu: b.nom, adresse: b.adresse || place?.adresse || e.adresse || null, ville: b.ville, dep: b.dep || null, lat: place?.lat ?? null, lon: place?.lon ?? null, precision: place?.precision || 'ville' };
   return {
-    nom: e.nom, debut: e.debut, fin: e.fin, dep: null, ...chez, pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie, site: e.url, statut: e.statut,
+    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie, site: e.url, statut: e.statut,
     source: { nom: new URL(e.url).host.replace(/^www\./, ''), url: e.url },
   };
 }

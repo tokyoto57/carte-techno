@@ -1,10 +1,11 @@
 // Vérifie les règles qui comptent : styles, prix, dates, robots.txt, doublons. Lancer : npm test
+import { dateEcrite, heuresEcrites, ficheEcrite } from './date-ecrite.mjs';
 import { chezElle, autresSalles } from './boites.mjs';
 import { evenements, dateLocale, traduis as programme } from './sources/boites.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
-import { finCredible, lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, dansPays, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
+import { finCredible, lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, dansPays, decoupeLieu, dateAnglaise, heure24, texteHtml } from './outils.mjs';
 import { traduis as raveparty } from './sources/raveparty.mjs';
 import { traduis as openagenda } from './sources/openagenda.mjs';
 import { traduis as billetteries } from './sources/billetteries.mjs';
@@ -382,4 +383,32 @@ test('programmes des boîtes : JSON-LD de la page, seulement les soirées élect
   assert.deepEqual(f.map(x => [x.nom, x.styles, x.deduit, x.statut, x.prix, x.lieu, x.billetterie]), [['Klubnacht w/ Surgeon & Lena', ['techno', 'autre'], 'le club', 'complet', 'À partir de 18,50 €', 'Club X', 'https://shop.example/123']]);
   assert.equal(l.map(e => programme(e, { ...club, genre: 'soirees' })).filter(Boolean).length, 0, 'salle généraliste : il faut un style écrit');
   assert.deepEqual([dateLocale('2030-07-19T21:00:00Z'), dateLocale('2030-07-19 23:00:00'), dateLocale('2030-07-19T00:00:00'), dateLocale('19.07.2030')], ['2030-07-19T23:00', '2030-07-19T23:00', '2030-07-19', null]);
+});
+
+test('date écrite en toutes lettres : quatre langues, et rien si le jour de la semaine ne tombe pas juste', () => {
+  const le = new Date('2026-12-28T12:00:00Z'), jour = t => dateEcrite(t, le)?.jour ?? null;
+  assert.deepEqual(['Freitag, 15. Januar 2027', 'Sa 16.01.27', 'samedi 16 janvier', 'Sat 16 January', 'zaterdag 16 januari 2027', '2027-02-05', 'Fr. 05.02.', 'March 5, 2027', 'Do 31.12.2026'].map(jour), ['2027-01-15', '2027-01-16', '2027-01-16', '2027-01-16', '2027-01-16', '2027-02-05', '2027-02-05', '2027-03-05', '2026-12-31']);
+  assert.deepEqual(['Freitag, 16. Januar 2027', '16 janvier', 'depuis 2015', '31.12.2024', 'Mo 16.01.'].map(jour), [null, null, null, null, null]);
+  assert.deepEqual([heuresEcrites(' 23:00 – 06:00'), heuresEcrites(' ab 23 uhr'), heuresEcrites(' doors 11 pm'), heuresEcrites(' floor 2')], [{ debut: '23:00', fin: '06:00' }, { debut: '23:00', fin: null }, { debut: '23:00', fin: null }, { debut: null, fin: null }]);
+  const f = ficheEcrite('<header><h1>Menu</h1></header><main><h1>Klubnacht w/ Test</h1><p>Sa 16.01.2027</p><p>23:00 – 07:00</p></main>', texteHtml, le);
+  assert.deepEqual([f.nom, f.debut, f.fin], ['Klubnacht w/ Test', '2027-01-16T23:00', '2027-01-17T07:00']);
+});
+
+test('soirée « en attente » : confirmée seulement si le nom est écrit à côté de sa date', () => {
+  const loin = '<p>Rien ce soir</p>'.repeat(60), e = { nom: 'Rave Kollektiv Nacht', debut: '2030-01-19T23:00', attente: true };
+  assert.ok(confirme(`<h2>19.01.2030</h2><h3>Rave Kollektiv Nacht</h3>${loin}<h2>26.01.2030</h2><h3>Schlagerparty</h3>`, e));
+  assert.equal(confirme(`<h2>19.01.2030</h2><h3>Schlagerparty</h3>${loin}<h2>26.01.2030</h2><h3>Rave Kollektiv Nacht</h3>`, e), null, 'le nom est à une autre date');
+  assert.ok(confirme(`<h2>19.01.2030</h2><h3>Schlagerparty</h3>${loin}<h2>26.01.2030</h2><h3>Rave Kollektiv Nacht</h3>`, { ...e, attente: false }), 'relevée à la main : le nom et la date sur la page suffisent');
+  assert.ok(confirme(`<li><time datetime="2030-01-19">Sa</time><b>Rave Kollektiv</b></li>${loin}`, e));
+});
+
+test('doublons : même page lue par deux chemins, même nom au même endroit ; deux boîtes ne se mélangent pas', () => {
+  const f = (src, nom, plus) => ({ src, nom, debut: '2030-01-19T23:00', lieu: 'Macadam', ville: 'Nantes', lat: 47.2, lon: -1.6, precision: 'exact', styles: ['techno'], lineup: [], orga: [], source: { nom: src, url: 'https://club.example/agenda/luz-kale' }, vu: '2030-01-01T00:00:00Z', ...plus });
+  assert.equal(fusionne([f('manuel', 'Luz, Kale'), f('boites', 'GORGEOUS')]).length, 1, 'même page de soirée');
+  const programme = { source: { nom: 'x', url: 'https://club.example/agenda' } };
+  assert.equal(fusionne([f('manuel', 'Luz, Kale', programme), f('manuel', 'Zed', { ...programme, debut: '2030-01-19T14:00' }), f('boites', 'GORGEOUS', programme)]).length, 3, 'une page de programme ne prouve rien');
+  assert.equal(fusionne([f('manuel', 'I am Techno', programme), f('boites', 'I am Techno', { source: { nom: 'x', url: 'https://autre.example/' } })]).length, 1, 'même nom, même salle');
+  const ailleurs = { lieu: 'Tresor', lat: 47.25, lon: -1.5, source: { nom: 'x', url: 'https://tresor.example/' } };
+  assert.equal(fusionne([f('manuel', 'Klubnacht'), f('boites', 'Klubnacht', ailleurs)]).length, 2, 'deux « Klubnacht » le même soir');
+  assert.equal(fusionne([f('manuel', 'NTO Live'), f('boites', 'NTO after-show', ailleurs)]).length, 2, 'le concert et son after');
 });

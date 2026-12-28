@@ -4,6 +4,7 @@
 // « relire »: false = site qui ne veut pas de robot, la fiche garde sa date de vérification à la main.
 // « officiel »: false = vue sur un agenda ou dans la presse, pas sur la page de l'orga.
 // « approx » : true = coordonnées de la commune, pas de la salle.
+// « attente » : true = repérée ailleurs. Elle n'apparaît que si le robot retrouve lui-même son nom et sa date sur la page officielle.
 // « deduit » : le style n'est pas écrit sur la page, il vient de ce que jouent d'habitude le club ou les artistes. L'appli le dit.
 import { readFileSync } from 'node:fs';
 import { billetterie, dansPays, codePays, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul } from '../outils.mjs';
@@ -18,7 +19,7 @@ export default {
     const liste = JSON.parse(readFileSync(new URL('../../data/manuel.json', import.meta.url))), pages = {}, lues = new Map(), depart = Date.now();
     for (const e of liste) {
       const k = `${e.lien}|${e.debut}`, avant = cache[k] || {}, p = pages[k] = { ...avant };
-      if (!e.lien || e.relire === false || insta(e.lien) || finCalcul(e) < Date.now() || Date.now() - Math.max(Date.parse(e.vu) || 0, avant.essai || 0) < PERIME || Date.now() - depart > BUDGET) continue;
+      if (!e.lien || e.relire === false || insta(e.lien) || finCalcul(e) < Date.now() || Date.now() - Math.max(!e.attente && Date.parse(e.vu) || 0, avant.essai || 0) < PERIME || Date.now() - depart > BUDGET) continue;
       p.essai = Date.now();
       try {
         if (!lues.has(e.lien)) {
@@ -30,23 +31,29 @@ export default {
         if (verdict) { p.vu = new Date().toISOString(); p.statut = verdict.statut; }
       } catch { /* site injoignable ou robots interdits : l'ancienne date de vérification reste affichée */ }
     }
+    const enAttente = liste.filter(e => e.attente && finCalcul(e) > Date.now()), trouvees = enAttente.filter(e => pages[`${e.lien}|${e.debut}`]?.vu);
+    if (enAttente.length) console.log(`· en attente de confirmation : ${enAttente.length}, dont ${trouvees.length} retrouvées sur leur page officielle`);
     return { liste, pages };
   },
-  traduis: ({ liste, pages }) => liste.filter(e => e.nom && e.debut && e.lien).map(e => traduis(e, pages[`${e.lien}|${e.debut}`])),
+  traduis: ({ liste, pages }) => liste.filter(e => e.nom && e.debut && e.lien && (!e.attente || pages[`${e.lien}|${e.debut}`]?.vu)).map(e => traduis(e, pages[`${e.lien}|${e.debut}`])),
 };
 
 const MOIS = [['janvier', 'january', 'januar', 'januari', 'jan'], ['fevrier', 'february', 'februar', 'februari', 'fev', 'feb'], ['mars', 'march', 'marz', 'maart', 'mar'], ['avril', 'april', 'avr', 'apr'],
   ['mai', 'may', 'mei'], ['juin', 'june', 'juni', 'jun'], ['juillet', 'july', 'juli', 'juil', 'jul'], ['aout', 'august', 'augustus', 'aug'], ['septembre', 'september', 'sept', 'sep'],
   ['octobre', 'october', 'oktober', 'oct', 'okt'], ['novembre', 'november', 'nov'], ['decembre', 'december', 'dezember', 'dec', 'dez']];
 
-// La page parle-t-elle toujours de cette soirée, à cette date ?
-export function confirme(html, { nom, debut }) {
+// La page parle-t-elle toujours de cette soirée, à cette date ? Pour une soirée « en attente », vue ailleurs, le nom doit être écrit à côté de la date.
+export function confirme(html, { nom, debut, attente }) {
   const [a, m, j] = debut.slice(0, 10).split('-'), t = cle(texteHtml(html)), mois = MOIS[m - 1].join('|');
   const dates = new RegExp(`\\b(?:0?${+j} 0?${+m} (?:${a}|${a.slice(2)})|${a} ${m} ${j}|0?${+j}(?: ?(?:er|st|nd|rd|th))? (?:${mois})|(?:${mois}) 0?${+j}(?: ?(?:st|nd|rd|th))?|(?:mo|di|mi|do|fr|sa|so|lun|mar|mer|jeu|ven|sam|dim|mon|tue|wed|thu|fri|sat|sun|ma|wo|vr|za|zo)[a-z]* 0?${+j} 0?${+m})\\b`);
   const ld = jsonLd(html), fiche = ld.find(b => String(b.startDate || '').startsWith(debut.slice(0, 10)));
   if (!fiche && !dates.test(t) && !html.includes(debut.slice(0, 10))) return null;
-  const mots = cle(nom).split(' ').filter(x => x.length > 2 && !/^20\d\d$/.test(x)), vus = mots.filter(x => ` ${t} `.includes(` ${x} `));
-  if (!fiche && mots.length && vus.length / mots.length < 0.6) return null;
+  const mots = cle(nom).split(' ').filter(x => x.length > 2 && !/^20\d\d$/.test(x)), dedans = z => mots.filter(x => ` ${z} `.includes(` ${x} `)).length / mots.length >= 0.6;
+  if (attente) {
+    const iso = debut.slice(0, 10), pres = [...t.matchAll(new RegExp(dates, 'g'))].map(m => t.slice(Math.max(0, m.index - 260), m.index + 260));
+    for (let i = html.indexOf(iso); i >= 0; i = html.indexOf(iso, i + 1)) pres.push(cle(texteHtml(html.slice(Math.max(0, i - 1500), i + 1500).replace(/^[^<]*>|<[^>]*$/g, ''))));
+    if (!mots.length || !pres.some(dedans)) return null;
+  } else if (!fiche && mots.length && !dedans(t)) return null;
   return { statut: /EventCancelled/.test(fiche?.eventStatus) ? 'annule' : /EventPostponed/.test(fiche?.eventStatus) ? 'reporte' : null };
 }
 
