@@ -39,14 +39,14 @@ export function dateEcrite(texte, maintenant = new Date()) {
 }
 
 // « 23:00 – 06:00 », « 23 Uhr », « 23h30 », « Doors 11 PM », « von 22 bis 6 Uhr » : l'heure écrite juste après la date.
-const H = '(\\d{1,2})(?:(?:[:.]|\\s?h\\s?)(\\d{2}))?\\s?(uhr|h\\b|heures?|am\\b|pm\\b|u\\b)?';
+// « 13.03 » tout seul est une date, « 23.00 Uhr » une heure : avec un point, il faut « Uhr » derrière, ou au bout de « 22.00 – 05.00 Uhr ».
+const H = '(?<![\\d.,/:-])(\\d{1,2})(?:(:|\\.|\\s?h\\s?)(\\d{2}))?(?![./:]?\\d)\\s?(uhr|h\\b|heures?|am\\b|pm\\b|u\\b)?', H2 = H.replace('(?<![\\d.,/:-])', '');
 export function heuresEcrites(suite) {
-  const lis = m => { let h = +m[1]; if (m[3] === 'pm' && h < 12) h += 12; if (m[3] === 'am' && h === 12) h = 0; return h < 24 && +(m[2] || 0) < 60 && (m[2] || m[3]) ? `${deux(h)}:${m[2] || '00'}` : null; };
+  const lis = (m, sur) => { let h = +m[1]; if (m[4] === 'pm' && h < 12) h += 12; if (m[4] === 'am' && h === 12) h = 0; return h < 24 && +(m[3] || 0) < 60 && (m[4] || m[3] && (m[2] !== '.' || sur)) ? `${deux(h)}:${m[3] || '00'}` : null; };
   for (const m of suite.matchAll(new RegExp(H, 'g'))) {
-    const debut = lis(m);
+    const s = suite.slice(m.index + m[0].length).match(new RegExp(`^\\s?(?:uhr )?(?:-|–|—|bis|to|a|tot|until|jusqu'a)\\s?${H2}`)), debut = lis(m, s?.[4]);
     if (!debut) continue;
-    const s = suite.slice(m.index + m[0].length).match(new RegExp(`^\\s?(?:uhr )?(?:-|–|—|bis|to|a|tot|until|jusqu'a)\\s?${H}`)), fin = s && lis(s);
-    return { debut, fin: fin || null };
+    return { debut, fin: s && lis(s, m[4]) || null };
   }
   return { debut: null, fin: null };
 }
@@ -54,7 +54,7 @@ export function heuresEcrites(suite) {
 // Page d'une soirée sans données structurées : son grand titre, et la date écrite tout près.
 export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
   const corps = String(html).replace(/<(script|style|noscript|svg|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' '), h1 = corps.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i), og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
-  const nom = texteHtml(h1?.[1]) || texteHtml(og?.[1])?.split(/\s[|–—]\s/)[0];
+  const titre = texteHtml(og?.[1]) || texteHtml(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]) || null, nom = texteHtml(h1?.[1]) || titre?.split(/\s[|–—]\s/)[0];
   if (!nom || nom.length < 3 || nom.length > 140) return null;
   const ou = h1 ? h1.index : 0, avant = h1 ? texteHtml(corps.slice(Math.max(0, ou - 2500), ou)).slice(-160) : '', apres = texteHtml(corps.slice(h1 ? ou + h1[0].length : 0)).slice(0, 900);
   // La date est dans le titre, juste après, ou juste avant.
@@ -62,8 +62,17 @@ export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
     const d = dateEcrite(morceau, maintenant);
     if (!d) continue;
     const { debut, fin } = heuresEcrites(`${d.t.slice(d.apres)} ${minuscule(suite)}`.slice(0, 160)), lendemain = fin && (!debut || fin <= debut);
-    return { nom, debut: debut ? `${d.jour}T${debut}` : d.jour, fin: debut && fin ? `${lendemain ? new Date(Date.parse(d.jour) + 864e5).toISOString().slice(0, 10) : d.jour}T${fin}` : null, texte: apres.slice(0, 500) };
+    return { nom, titre, debut: debut ? `${d.jour}T${debut}` : d.jour, fin: debut && fin ? `${lendemain ? new Date(Date.parse(d.jour) + 864e5).toISOString().slice(0, 10) : d.jour}T${fin}` : null, texte: apres.slice(0, 500) };
   }
   return null;
+}
+// Les noms lus sur les fiches d'un même site : on retire ce qui revient partout (« - Live from Mia Mao », « → GLAZART ») ;
+// si le grand titre est le même sur toutes (« Programma ») ou n'est qu'une date (« Fr 08/01 »), c'est le titre de la page qui sert.
+const morceaux = t => String(t || '').split(/\s+[|–—·•→»-]\s+/).map(x => x.trim()).filter(Boolean);
+const parlant = t => cle(t).split(' ').some(m => m.length > 1 && !/^\d+(st|nd|rd|th|er|h)?$/.test(m) && !mois.has(m) && !jours.has(m));
+export function nettoieNoms(fiches) {
+  const partout = champ => { const n = new Map(); for (const f of fiches) for (const p of new Set(morceaux(f[champ]).map(cle))) n.set(p, (n.get(p) || 0) + 1); return new Set([...n].filter(([, x]) => x >= 3 && x / fiches.length > 0.4).map(([p]) => p)); };
+  const noms = partout('nom'), titres = partout('titre'), garde = (t, banals) => morceaux(t).filter(p => !banals.has(cle(p)) && parlant(p)).join(' – ');
+  return fiches.map(({ titre, ...f }) => ({ ...f, nom: garde(f.nom, noms) || garde(titre, titres) })).filter(f => f.nom);
 }
 export const nomDuJour = d => JOURS[new Date(d + 'T12:00Z').getUTCDay()][0];

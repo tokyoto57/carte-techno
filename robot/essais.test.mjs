@@ -1,7 +1,7 @@
 // Vérifie les règles qui comptent : styles, prix, dates, robots.txt, doublons. Lancer : npm test
-import { dateEcrite, heuresEcrites, ficheEcrite } from './date-ecrite.mjs';
+import { dateEcrite, heuresEcrites, ficheEcrite, nettoieNoms } from './date-ecrite.mjs';
 import { chezElle, autresSalles } from './boites.mjs';
-import { evenements, dateLocale, traduis as programme } from './sources/boites.mjs';
+import { evenements, dateLocale, droitHoraire, sansAttractions, traduis as programme } from './sources/boites.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
@@ -389,7 +389,7 @@ test('date écrite en toutes lettres : quatre langues, et rien si le jour de la 
   const le = new Date('2026-12-28T12:00:00Z'), jour = t => dateEcrite(t, le)?.jour ?? null;
   assert.deepEqual(['Freitag, 15. Januar 2027', 'Sa 16.01.27', 'samedi 16 janvier', 'Sat 16 January', 'zaterdag 16 januari 2027', '2027-02-05', 'Fr. 05.02.', 'March 5, 2027', 'Do 31.12.2026'].map(jour), ['2027-01-15', '2027-01-16', '2027-01-16', '2027-01-16', '2027-01-16', '2027-02-05', '2027-02-05', '2027-03-05', '2026-12-31']);
   assert.deepEqual(['Freitag, 16. Januar 2027', '16 janvier', 'depuis 2015', '31.12.2024', 'Mo 16.01.'].map(jour), [null, null, null, null, null]);
-  assert.deepEqual([heuresEcrites(' 23:00 – 06:00'), heuresEcrites(' ab 23 uhr'), heuresEcrites(' doors 11 pm'), heuresEcrites(' floor 2')], [{ debut: '23:00', fin: '06:00' }, { debut: '23:00', fin: null }, { debut: '23:00', fin: null }, { debut: null, fin: null }]);
+  assert.deepEqual([heuresEcrites(' 23:00 – 06:00'), heuresEcrites(' ab 23 uhr'), heuresEcrites(' doors 11 pm'), heuresEcrites(' floor 2'), heuresEcrites(' 13.03.2027 – 14.03.'), heuresEcrites(' 22.00 – 05.00 uhr'), heuresEcrites(' einlass 23.00 uhr')], [{ debut: '23:00', fin: '06:00' }, { debut: '23:00', fin: null }, { debut: '23:00', fin: null }, { debut: null, fin: null }, { debut: null, fin: null }, { debut: '22:00', fin: '05:00' }, { debut: '23:00', fin: null }]);
   const f = ficheEcrite('<header><h1>Menu</h1></header><main><h1>Klubnacht w/ Test</h1><p>Sa 16.01.2027</p><p>23:00 – 07:00</p></main>', texteHtml, le);
   assert.deepEqual([f.nom, f.debut, f.fin], ['Klubnacht w/ Test', '2027-01-16T23:00', '2027-01-17T07:00']);
 });
@@ -411,4 +411,23 @@ test('doublons : même page lue par deux chemins, même nom au même endroit ; d
   const ailleurs = { lieu: 'Tresor', lat: 47.25, lon: -1.5, source: { nom: 'x', url: 'https://tresor.example/' } };
   assert.equal(fusionne([f('manuel', 'Klubnacht'), f('boites', 'Klubnacht', ailleurs)]).length, 2, 'deux « Klubnacht » le même soir');
   assert.equal(fusionne([f('manuel', 'NTO Live'), f('boites', 'NTO after-show', ailleurs)]).length, 2, 'le concert et son after');
+});
+
+test('programmes des boîtes : titres propres, faux « Z », expositions et salles généralistes', () => {
+  const noms = (l) => nettoieNoms(l.map(([nom, titre]) => ({ nom, titre }))).map(f => f.nom);
+  assert.deepEqual(noms([['Fr 08/01', 'Forward – Tanzhaus West'], ['Sa 09/01', 'Apex – Tanzhaus West'], ['Fr 15/01', 'Hard Bock Drauf – Tanzhaus West']]), ['Forward', 'Apex', 'Hard Bock Drauf']);
+  assert.deepEqual(noms([['Ignez, Amotik - Live from Mia Mao', null], ['PARADOX : Kölsch - Live from Mia Mao', null], ['Orka - Live from Mia Mao', null]]), ['Ignez, Amotik', 'PARADOX : Kölsch', 'Orka']);
+  const l = evenements('<script type="application/ld+json">[{"@type":"Event","name":"Klubnacht","startDate":"2030-01-08T23:00:00+00:00","endDate":"2030-01-09T06:00:00+00:00"},{"@type":"Event","name":"Obsession","startDate":"2030-01-16T23:00:00Z"}]</script>', 'https://club.example/');
+  assert.deepEqual(droitHoraire(l).map(e => [e.debut, e.fin]), [['2030-01-08T23:00', '2030-01-09T06:00'], ['2030-01-16T23:00', null]]);
+  const bon = evenements('<script type="application/ld+json">[{"@type":"Event","name":"A","startDate":"2030-01-08T22:00:00Z"},{"@type":"Event","name":"B","startDate":"2030-01-09T22:00:00Z"},{"@type":"Event","name":"C","startDate":"2030-01-16T23:00:00Z"}]</script>', 'https://club.example/');
+  assert.deepEqual(droitHoraire(bon).map(e => e.debut), ['2030-01-08T23:00', '2030-01-09T23:00', '2030-01-17']);
+  const expo = Array.from({ length: 8 }, (_, i) => ({ nom: 'Space Discovery', debut: `2030-01-0${i + 1}T10:00` })), nuits = Array.from({ length: 8 }, (_, i) => ({ nom: 'Klubnacht', debut: `2030-01-0${i + 1}T23:59` }));
+  assert.deepEqual([...new Set(sansAttractions([...expo, ...nuits]).map(e => e.nom))], ['Klubnacht']);
+  const e = (nom, texte = '', debut = '2030-01-05T23:00') => ({ nom, texte, debut, fin: null, lieu: null, lineup: [], url: 'https://club.example/x' }), salle = { nom: 'Nachtwerk', ville: 'Karlsruhe', pays: 'DE', genre: 'soirees', styles: ['techno'] }, club = { ...salle, genre: 'club' };
+  assert.equal(programme(e('80er / 90er & Party Power', 'Floor 2: Techno und Trance'), salle), null);
+  assert.ok(programme(e('Trance Classics', '90er Techno und Trance'), salle));
+  assert.equal(programme(e('Criminal Minds Exhibition'), club), null);
+  assert.equal(programme(e('Führung durch das Haus', '', '2030-01-05T10:00'), club), null);
+  assert.equal(programme(e('31/12 | NEW YEARS EVE — Nachtwerk'), club).nom, 'NEW YEARS EVE');
+  const deux = programme(e('09.01.27 AFTER O’CLOCK : EG'), club); assert.equal(deux.nom, 'AFTER O’CLOCK : EG');
 });
