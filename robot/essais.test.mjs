@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { controle } from './controle.mjs';
 import { traduis as toxic } from './sources/toxicfamily.mjs';
+import { traduis as mergener } from './sources/mjctrier.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
 import { indexe, cherche, dates } from '../lib/recherche.js';
 
@@ -304,4 +305,15 @@ test('Toxic Family (Francfort) : line-up, prix, style écrit ou déduit', () => 
   const bar = e({ description: '<p>Line Up:</p>', venue: { venue: 'Tanzbar', city: 'Frankfurt am Main' }, categories: [{ name: 'Eintritt frei' }] });
   assert.deepEqual([bar.styles, bar.autres, bar.deduit, bar.prix, bar.adresse], [['autre'], ['Électronique'], 'l’agenda', 'Gratuit', null]);
   assert.equal(e({ title: 'Bustour zur Timewarp' }), null);
+});
+
+test('Mergener Hof (Trèves) : seulement les soirées électro du programme', () => {
+  const e = (title, tags, excerpt, description = '') => mergener({ title, excerpt, description, start_date: '2030-12-31 22:00:00', end_date: '2031-01-01 06:00:00', all_day: false, url: 'https://mjctrier.de/event/x/', website: 'https://cloudskollektiv.tickets.io/', organizer: [{ organizer: 'Clouds Kollektiv' }],
+    tags: tags.map(name => ({ name })), categories: [{ name: 'Party' }], venue: { venue: 'Mergener Hof', address: 'Rindertanzstr. 4', zip: '54290', city: 'Trier' } });
+  const f = e('CLOUDS &#8211; NYE', ['Rave', 'Techno'], '<p>Feiert ins neue Jahr! Line-Up: JKS (BCCO / PARIS), ALIEN, DAHNE, MERIEM uvm.</p>');
+  assert.deepEqual([f.nom, f.debut, f.fin, f.adresse, f.lineup, f.billetterie, f.orga], ['CLOUDS – NYE', '2030-12-31T22:00', '2031-01-01T06:00', 'Rindertanzstr. 4, 54290 Trier', ['JKS', 'ALIEN', 'DAHNE', 'MERIEM'], 'https://cloudskollektiv.tickets.io/', ['Clouds Kollektiv']]);
+  assert.ok(f.styles.includes('techno'));
+  assert.ok(e('LUST', ['Hardtechno', 'Rave', 'Techno'], 'Rave & Techno im Gewölbekeller').styles.includes('hard-techno'));
+  assert.equal(e('TRASH POP PARTY', ['90er', 'Pop'], 'Zurück in die 90er'), null);
+  assert.equal(e('Impalement', ['Black Metal'], 'Metal im Keller'), null);
 });
