@@ -1,6 +1,6 @@
 # Carte techno
 
-Appli perso : les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique et en Allemagne, sur une carte, autour de moi ou d'une ville.
+Appli perso : les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique, en Allemagne, aux Pays-Bas et en Suisse, sur une carte, autour de moi ou d'une ville. Et les boîtes où elles ont lieu.
 
 En ligne : https://tokyoto57.github.io/carte-techno/
 
@@ -10,7 +10,8 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 
 | Source | Accès | Clé |
 |---|---|---|
-| Pages officielles de clubs, salles et festivals (Luxembourg, Belgique, Allemagne, Lorraine, Alsace) | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
+| Pages officielles de clubs, salles et festivals des 6 pays | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
+| Programmes officiels des boîtes (`data/annuaire.json`) | le robot ouvre le programme de chaque boîte, robots.txt contrôlé : JSON-LD, calendrier WordPress public, ou titre et date écrits sur la page de la soirée | non |
 | De Gudde Wëllen (Luxembourg) | agenda public du site | non |
 | sitraka.lu (Luxembourg, Trèves, Sarrebruck, Arlon, Metz) | [données ouvertes](https://sitraka.lu/events-open.json), licence CC BY 4.0 | non |
 | Mauerpfeiffer (Sarrebruck) | programme public du club | non |
@@ -27,6 +28,15 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 | Goabase | API officielle | non |
 | Ticketmaster | API officielle | `TICKETMASTER_KEY` (option) |
 | Instagram | API officielle Meta, voir [INSTAGRAM.md](INSTAGRAM.md) | `IG_TOKEN` et `IG_USER_ID` (option) |
+
+## Les boîtes
+
+`data/annuaire.json` est tenu à la main : nom, ville, adresse, styles, site, programme, Insta. Le robot en fait `data/boites.json`, avec la position et les soirées de chaque boîte ; c'est ce que montre la puce « Boîtes ».
+
+- `"genre":"club"` : boîte techno. Une soirée sans style écrit prend celui de la maison, et l'appli le dit. `"genre":"soirees"` : salle généraliste, on ne garde que les soirées dont le style est écrit.
+- `"programme"` : la page que le robot lit. `"auto":false` pour qu'il n'y aille pas.
+- `"lecture":"texte"` : le site n'a pas de données structurées, le robot lit le titre et la date écrits sur chaque page. À mettre seulement après avoir vérifié ce que donne le site (le journal du robot dit « en attente », le détail est dans `robot/cache/boites-pages.json`).
+- Une salle absente de l'annuaire y entre toute seule quand elle a au moins 3 soirées techno à venir (`autresSalles` dans `robot/boites.mjs`).
 
 ## Agenda entre potes
 
@@ -55,7 +65,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 - Ajouter un compte Insta : `data/comptes-insta.json`.
 - Ajouter une soirée à la main : `data/manuel.json`, par exemple
   `{"nom":"…","debut":"2027-02-13T23:00","ville":"Metz","lieu":"…","styles":["hardtek"],"lien":"https://www.instagram.com/p/…","vu":"2027-01-20T20:00:00Z"}`
-  Hors de France, ajouter `"pays":"LU"`, `"BE"` ou `"DE"`. `"relire":false` si le site ne veut pas de robot, `"officiel":false` si le lien est un agenda et pas la page de l'orga.
+  Hors de France, ajouter `"pays":"LU"`, `"BE"`, `"DE"`, `"NL"` ou `"CH"`. `"relire":false` si le site ne veut pas de robot, `"officiel":false` si le lien est un agenda et pas la page de l'orga. `"attente":true` pour une soirée vue ailleurs : elle n'apparaît que si le robot retrouve son nom à côté de sa date sur la page officielle.
 - Faire le point sur ces soirées : `node robot/tournee.mjs` liste celles à revérifier, les doublons probables, les programmes à rouvrir et où chercher, `node robot/tournee.mjs --menage` enlève les soirées passées. `"approx":true` si les coordonnées sont celles de la commune, pas de la salle.
 - Ajouter un club dont le site utilise le calendrier WordPress « The Events Calendar » : `robot/calendrier-wp.mjs` fait la lecture, voir `robot/sources/mjctrier.mjs` comme modèle.
 - Relancer le robot : onglet Actions, « Collecte et mise en ligne », Run workflow.

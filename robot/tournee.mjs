@@ -41,9 +41,20 @@ const suivies = [...salles].filter(([, l]) => l.length > 1).map(([k, l]) => {
 console.log(`\nProgrammes à rouvrir (${suivies.length}), de celui qui s'arrête le plus tôt au plus tard :`);
 for (const [k, nb, fin, lien] of suivies) console.log(`- ${k} | ${nb} dates, jusqu'au ${fin} | ${lien}`);
 
+// Les boîtes de l'annuaire dont la carte ne connaît aucune date, les plus proches de Metz d'abord : leur programme est à ouvrir.
+const METZ = { lat: 49.12, lon: 6.176 }, loin = b => b.lat == null ? 9999 : Math.round(distanceKm(METZ, b));
+const vides = lis('boites.json').filter(b => !b.s?.length && (b.programme || b.site || b.insta)).sort((a, b) => loin(a) - loin(b));
+console.log(`\nBoîtes sans aucune date (${vides.length}), de la plus proche de Metz à la plus lointaine :`);
+for (const b of vides.slice(0, 40)) console.log(`- ${b.nom}, ${b.ville} (${loin(b)} km) | ${b.programme || b.site || 'instagram.com/' + b.insta}`);
+
+const attente = liste.filter(e => e.attente && finCalcul(e) > Date.now() && !enLigne(e));
+console.log(`\nVues ailleurs, pas encore confirmées par le robot (${attente.length}) : si une page officielle les annonce, corriger « lien » et enlever « attente »`);
+for (const e of attente.slice(0, 40)) console.log(`- ${e.debut.slice(0, 10)} ${e.nom} | ${e.lieu || '?'}, ${e.ville} | ${e.lien}`);
+
 console.log(`
 Où chercher ce qui manque encore (recherche web limitée à ces sites, une ville à la fois, puis la page de la soirée) :
 - ticket.io : petits clubs et orgas allemands. Sarrebruck, Sankt Ingbert, Sarrelouis, Trèves, Karlsruhe, Mannheim, Stuttgart, Francfort, Cologne. Le site bloque le robot : on n'ouvre pas ses pages en série.
 - ra.co et oazis.app : clubs sans programme en ligne (KALT à Strasbourg, Schrotty et Odonien à Cologne, Climax à Stuttgart).
+- eventfrog.ch : Bâle, Zurich, Berne. petzi.ch : salles de Suisse romande. Sites des clubs d'Amsterdam, Rotterdam, Utrecht, Eindhoven pour les Pays-Bas.
 - ticketswap.fr : par salle ou par artiste, de bonnes pistes pour les clubs allemands et belges. Le site refuse les robots.
 - shotgun.live et Instagram : quelques dates précises autour de Metz, Nancy et Luxembourg, jamais une liste entière.`);

@@ -35,7 +35,7 @@ let soirees = [], boites = [], suivi = null, comptes = [], villes = [], affichee
 const PAYS = {
   FR: ['France', 'en France', [[-5.2, 41.3], [9.6, 51.1]]], LU: ['Luxembourg', 'au Luxembourg', [[5.65, 49.42], [6.6, 50.2]]],
   BE: ['Belgique', 'en Belgique', [[2.5, 49.47], [6.45, 51.53]]], DE: ['Allemagne', 'en Allemagne', [[5.8, 47.2], [15.1, 55.1]]],
-  NL: ['Pays-Bas', 'aux Pays-Bas', [[3.3, 50.7], [7.3, 53.6]]],
+  NL: ['Pays-Bas', 'aux Pays-Bas', [[3.3, 50.7], [7.3, 53.6]]], CH: ['Suisse', 'en Suisse', [[5.9, 45.8], [10.55, 47.85]]],
 };
 const PARTOUT = [[-5.2, 41.3], [15.1, 55.1]];
 const autour = () => !!etat.centre && !etat.entier;   // sinon : tout un pays, ou partout
@@ -266,7 +266,7 @@ function ouvrePile(titre, l, note) {
 // ---------- Chercher un artiste, une boîte, une soirée ----------
 let index = indexe([]);
 const nbDates = x => pluriel(x.soirees.size, 'date');
-const ouvreArtiste = a => ouvrePile(a.nom, dates(a), ['Ses dates connues dans les 5 pays de la carte. ', lien('Chercher ailleurs', `https://www.google.com/search?q=${encodeURIComponent(`"${a.nom}" tour dates ${new Date().getFullYear() + 1}`)}`)]);
+const ouvreArtiste = a => ouvrePile(a.nom, dates(a), ['Ses dates connues dans les 6 pays de la carte. ', lien('Chercher ailleurs', `https://www.google.com/search?q=${encodeURIComponent(`"${a.nom}" tour dates ${new Date().getFullYear() + 1}`)}`)]);
 const ouvreSalle = x => x.boite ? ouvreBoite(x.boite) : ouvrePile(x.ville && x.ville !== x.nom ? `${x.nom}, ${x.ville}` : x.nom, dates(x));
 function rendCherche() {
   const q = $('#quoi').value, r = cherche(index, q), d = x => etat.centre && x.lat != null ? km(etat.centre, x) : null;
@@ -409,12 +409,15 @@ function rendInsta() {
 // ---------- Sources ----------
 const ECARTEES = [
   ['Resident Advisor', 'Ses conditions (art. 4.4 f) interdisent tout robot, même perso.', 'Ses liens arrivent quand même par RaveParty.'],
-  ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda.'],
+  ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda. Accord demandé par mail le 28/12/2026.'],
+  ['Partyflock (Pays-Bas)', 'Ses conditions interdisent de reprendre son agenda sans accord.', 'Accord demandé par mail le 28/12/2026. En attendant, les dates viennent des sites des clubs et des festivals.'],
+  ['HarderDates (Allemagne) et Techno Airlines (festivals)', 'Pas de reprise sans leur accord écrit.', 'Accord demandé par mail le 28/12/2026.'],
+  ['Oazis', 'Ses conditions interdisent la reprise en masse.', 'Accord demandé par mail le 28/12/2026. Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
   ['Le site de den Atelier (Luxembourg)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Ses dates arrivent par See Tickets, sitraka.lu et mes relevés à la main.'],
   ['regioactive.de et ticket.io (clubs allemands)', 'Ils demandent une vérification anti-robot aux serveurs de GitHub.', 'Des dates sont relevées à la main, avec le lien vers leur page.'],
-  ['paytix.lu, la Kulturfabrik (Luxembourg) et Oazis', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
+  ['paytix.lu et la Kulturfabrik (Luxembourg)', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['TechnoBeatsCloud', 'Son robots.txt refuse les robots des autres agendas.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['TicketSwap (revente de billets)', 'Il refuse les robots.', 'Quelques dates sont relevées à la main. Pour une soirée complète, le flyer propose d’y chercher une place.'],
 ];
@@ -441,7 +444,7 @@ const FOND = {
     soirees: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
-    // De loin, les 5 pays de la carte ressortent ; de près, tout le sol prend la même teinte.
+    // De loin, les 6 pays de la carte ressortent ; de près, tout le sol prend la même teinte.
     { id: 'fond', type: 'background', paint: { 'background-color': ['interpolate', ['linear'], ['zoom'], 6.5, '#2d2f32', 8, '#3f4246'] } },
     { id: 'voisins', type: 'fill', source: 'voisins', maxzoom: 8, paint: { 'fill-color': '#3f4246' } },
     { id: 'france', type: 'fill', source: 'dep', paint: { 'fill-color': '#3f4246' } },

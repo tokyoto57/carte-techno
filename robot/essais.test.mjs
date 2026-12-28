@@ -150,7 +150,7 @@ test('doublons réunis, deux salles le même soir séparées', () => {
 });
 
 test('4 pays : frontières, noms de villes et adresses en une ligne', async () => {
-  assert.deepEqual([codePays('Germany'), codePays('LU'), codePays('België'), codePays('Pays-Bas'), codePays('Netherlands'), codePays('Suisse')], ['DE', 'LU', 'BE', 'NL', 'NL', null]);
+  assert.deepEqual([codePays('Germany'), codePays('LU'), codePays('België'), codePays('Pays-Bas'), codePays('Netherlands'), codePays('Schweiz'), codePays('Espagne')], ['DE', 'LU', 'BE', 'NL', 'NL', 'CH', null]);
   assert.deepEqual([paysVoisin(49.5995, 6.1165), paysVoisin(49.234, 6.99), paysVoisin(50.63, 5.57), paysVoisin(52.37, 4.9), paysVoisin(50.85, 5.69), paysVoisin(49.119, 6.176)], ['LU', 'DE', 'BE', 'NL', 'NL', null], 'Metz n’est dans aucun des quatre voisins');
   for (const [nom, pays, attendu] of [['Trier', 'DE', 'Trèves'], ['50667 Köln', 'DE', 'Cologne'], ['L-1475 Luxembourg City', 'LU', 'Luxembourg'], ['Gent', 'BE', 'Gand'], ['Bergen', 'BE', 'Mons'], ['Den Haag', 'NL', 'La Haye'], ['1012 AB Amsterdam', 'NL', 'Amsterdam'], ["'s-Hertogenbosch", 'NL', 'Bois-le-Duc']]) assert.equal((await centreVille(nom, null, pays))?.nom, attendu, nom);
   assert.deepEqual(await decoupeLieu('den Atelier, 54 rue de Hollerich, L-1740 Luxembourg-Hollerich, Luxembourg', 'LU'), { lieu: 'den Atelier', adresse: '54 rue de Hollerich, L-1740 Luxembourg-Hollerich', ville: 'Luxembourg', dep: null, pays: 'LU' });
@@ -411,6 +411,8 @@ test('doublons : même page lue par deux chemins, même nom au même endroit ; d
   const ailleurs = { lieu: 'Tresor', lat: 47.25, lon: -1.5, source: { nom: 'x', url: 'https://tresor.example/' } };
   assert.equal(fusionne([f('manuel', 'Klubnacht'), f('boites', 'Klubnacht', ailleurs)]).length, 2, 'deux « Klubnacht » le même soir');
   assert.equal(fusionne([f('manuel', 'NTO Live'), f('boites', 'NTO after-show', ailleurs)]).length, 2, 'le concert et son after');
+  const jardin = { lieu: 'Jugendpark', precision: 'ville', ...programme };
+  assert.equal(fusionne([f('manuel', 'PollerWiesen Opening', jardin), f('boites', 'PollerWiesen Opening Day', { suppose: true, source: { nom: 'x', url: 'https://autre.example/' } })])[0].lieu, 'Jugendpark', 'la salle supposée par le robot ne l’emporte pas');
 });
 
 test('programmes des boîtes : titres propres, faux « Z », expositions et salles généralistes', () => {

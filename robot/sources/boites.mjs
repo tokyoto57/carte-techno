@@ -12,7 +12,7 @@ import { argent } from './raveparty.mjs';
 import { ficheEcrite, nettoieNoms } from '../date-ecrite.mjs';
 
 const lis = p => { try { return JSON.parse(readFileSync(new URL(p, import.meta.url))); } catch { return []; } };
-const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 3;   // V : à changer quand la lecture change, tout est alors relu
+const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 4;   // V : à changer quand la lecture change, tout est alors relu
 const page = b => b.programme || b.site;
 
 export default {
@@ -75,7 +75,7 @@ async function parFiches(url, html, avant) {
       await verifieRobots(u);
       const h = dernier = await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), l = evenements(h, u), ecrite = !l.length && ficheEcrite(h, texteHtml);
       if (l.length) fiches[u] = { lu: Date.now(), l };
-      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: null, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
+      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: null, ecrit: true, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
       else vides++;
     } catch (e) { if (avant[u]) fiches[u] = avant[u]; else vides++; if (e.constructor.name === 'Refus') break; }
     if (vides >= 4 && !Object.keys(fiches).length) return { moyen: null, evenements: [], indices: { ...indices(html, url), fiche: indices(dernier, u) } };
@@ -145,7 +145,7 @@ export function sansAttractions(l) {
 }
 
 // Un programme mélange tout : on ne garde que les soirées électro. Dans une boîte techno, une soirée sans style écrit prend celui de la maison, et l'appli le dit.
-const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|geschlossen|ferme|closed|private|privat|vermietung|location de salle)\b/;
+const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
 // « 31/12 | NEW YEARS EVE — Club Vaag » : la date et le nom de la boîte sont déjà écrits ailleurs.
 const titre = (n, b) => {
   const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(/^\d{1,2}[./]\d{1,2}[./](?:20)?\d\d\s+/, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();
@@ -153,7 +153,7 @@ const titre = (n, b) => {
 };
 const nomme = (e, b) => !!e.lieu && [b.nom, ...(b.alias || [])].some(n => contient(e.lieu, n));   // la page de la soirée nomme-t-elle cette salle ?
 const contient = (a, b) => ` ${cle(a)} `.includes(` ${cle(b)} `) || ` ${cle(b)} `.includes(` ${cle(a)} `);
-const AILLEURS = /\b(rock|metal|punk|hip hop|rap|reggae|dancehall|r b|rnb|salsa|bachata|latin|reggaeton|afrobeats?|schlager|disco fox|80er|90er|2000er|annees 80|jazz|folk|indie|pop|ska|soul|funk|variete|chanson)\b/;
+const AILLEURS = /\b(rock|metal|punk|hip hop|rap|reggae|dancehall|r b|rnb|salsa|bachata|latin|reggaeton|afrobeats?|schlager|disco fox|80er|90er|2000er|80s|90s|annees 80|annees 90|karneval|fasching|fastnacht|weiberfastnacht|ballermann|mallorca|apres ski|comedy|concert|drum bass|drum and bass|dnb|jazz|folk|indie|pop|ska|soul|funk|variete|chanson)\b/;
 export function traduis(e, b, place) {
   const t = cle(`${e.nom} ${e.texte}`), maison = classe(b.styles), club = b.genre === 'club';
   if (PAS_UNE_SOIREE.test(cle(e.nom))) return null;
@@ -161,6 +161,8 @@ export function traduis(e, b, place) {
   if (!style && club && !AILLEURS.test(t)) style = { styles: maison.styles, autres: maison.autres, deduit: 'le club' };
   // Salle généraliste : il faut un style de la liste écrit noir sur blanc, « électronique » ne suffit pas.
   if (!style || !club && style.styles.every(s => s === 'autre')) return null;
+  // Salle généraliste dont on ne lit que le texte : un concert de 20 h « aux accents trance » n'est pas une soirée. Il faut le style dans le nom, ou une nuit.
+  if (e.ecrit && !club && !stylesDansTexte(e.nom).length && !/\b(rave|after)\b/.test(cle(e.nom)) && !(e.debut.slice(11, 13) >= '21' || e.debut.length > 10 && e.debut.slice(11, 13) < '05')) return null;
   // « 80er / 90er Party » dont un étage passe de la trance, ou une ouverture à 10 h du matin sans rien de techno dans le nom : non.
   const annonce = stylesDansTexte(e.nom).length || /\b(rave|techno|after|afterhour|open air|festival|dayrave|day)\b/.test(cle(e.nom));
   if (!annonce && (!club && AILLEURS.test(cle(e.nom)) || /T(0[89]|1[01]):/.test(e.debut))) return null;
@@ -170,7 +172,7 @@ export function traduis(e, b, place) {
   const chez = horsLesMurs ? { lieu: e.lieu, adresse: e.adresse, ville: e.ville || b.ville, lat: null, lon: null, precision: 'ville' }
     : { lieu: b.nom, adresse: b.adresse || place?.adresse || e.adresse || null, ville: b.ville, dep: b.dep || null, lat: place?.lat ?? null, lon: place?.lon ?? null, precision: place?.precision || 'ville' };
   return {
-    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie, site: e.url, statut: e.statut,
+    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, ...(e.lieu ? {} : { suppose: true }), pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie, site: e.url, statut: e.statut,
     source: { nom: new URL(e.url).host.replace(/^www\./, ''), url: e.url },
   };
 }

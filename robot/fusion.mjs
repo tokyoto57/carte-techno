@@ -147,7 +147,9 @@ function assemble(g) {
   const statut = premier(lien.filter(f => f.statut !== 'complet'), 'statut') || (vides.length && vides.length === vendeurs.length ? 'complet' : null);
   const horaire = heure.find(f => f.debut.length > 10) || heure[0];
   const fin = horaire.fin || heure.map(f => f.fin).find(x => x && x.length > 10 && instant(x) > instant(horaire.debut) && instant(x) - instant(horaire.debut) < 5 * 864e5) || null;
-  const placees = [...heure].filter(f => f.lat != null).sort((a, b) => (b.precision === 'exact') - (a.precision === 'exact') || !!b.adresse - !!a.adresse);
+  // « suppose » : la page n'écrit pas la salle, le robot a mis celle dont il lisait le programme. Si une autre fiche dit que c'est ailleurs, on la croit.
+  const dite = heure.find(f => f.lieu && !f.suppose), ailleurs = dite && g.some(f => f.suppose && !memeSalle(f, dite));
+  const placees = [...heure].filter(f => f.lat != null && !(ailleurs && f.suppose)).sort((a, b) => (b.precision === 'exact') - (a.precision === 'exact') || !!b.adresse - !!a.adresse);
   const lieu = placees[0] || heure[0];
   // Un style déduit (du club, des artistes) ne sert que si aucune page ne dit le style.
   const dits = g.filter(f => !f.deduit && f.styles.some(s => s !== 'autre')), parStyle = dits.length ? g.filter(f => !f.deduit) : g;

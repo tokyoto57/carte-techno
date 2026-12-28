@@ -57,22 +57,31 @@ export function ficheEcrite(html, texteHtml, maintenant = new Date()) {
   const titre = texteHtml(og?.[1]) || texteHtml(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]) || null, nom = texteHtml(h1?.[1]) || titre?.split(/\s[|–—]\s/)[0];
   if (!nom || nom.length < 3 || nom.length > 140) return null;
   const ou = h1 ? h1.index : 0, avant = h1 ? texteHtml(corps.slice(Math.max(0, ou - 2500), ou)).slice(-160) : '', apres = texteHtml(corps.slice(h1 ? ou + h1[0].length : 0)).slice(0, 900);
-  // La date est dans le titre, juste après, ou juste avant.
-  for (const [morceau, suite] of [[nom, apres], [apres.slice(0, 420), ''], [avant, apres]]) {
-    const d = dateEcrite(morceau, maintenant);
-    if (!d) continue;
-    const { debut, fin } = heuresEcrites(`${d.t.slice(d.apres)} ${minuscule(suite)}`.slice(0, 160)), lendemain = fin && (!debut || fin <= debut);
-    return { nom, titre, debut: debut ? `${d.jour}T${debut}` : d.jour, fin: debut && fin ? `${lendemain ? new Date(Date.parse(d.jour) + 864e5).toISOString().slice(0, 10) : d.jour}T${fin}` : null, texte: apres.slice(0, 500) };
+  // La date est dans le grand titre, juste après, ou juste avant. Si le titre de la page en donne une, c'est elle la bonne : le reste peut être une liste d'autres soirées.
+  const sure = titre && dateEcrite(titre, maintenant);
+  for (const [morceau, suite] of [[nom, apres], [apres.slice(0, 420), ''], [avant, apres], [titre, '']]) {
+    const d = morceau && dateEcrite(morceau, maintenant);
+    if (!d || sure && d.jour !== sure.jour) continue;
+    const { debut, fin } = heuresEcrites(`${d.t.slice(d.apres)} ${minuscule(suite)}`.slice(0, 160)), lendemain = fin && (!debut || fin <= debut), plus = (j, n) => new Date(Date.parse(j) + n * 864e5).toISOString().slice(0, 10);
+    // « Vendredi 8 janvier, 00:30 » ou « 31 décembre, 00:30 » : la nuit qui suit, donc déjà le lendemain.
+    const jour = debut && debut < '05:00' && (d.jour.endsWith('12-31') || new Date(d.jour).getUTCDay() === 5 && !d.jour.endsWith('01-01')) ? plus(d.jour, 1) : d.jour;
+    return { nom, titre, debut: debut ? `${jour}T${debut}` : jour, fin: debut && fin ? `${lendemain ? plus(jour, 1) : jour}T${fin}` : null, texte: apres.slice(0, 500) };
   }
   return null;
 }
 // Les noms lus sur les fiches d'un même site : on retire ce qui revient partout (« - Live from Mia Mao », « → GLAZART ») ;
 // si le grand titre est le même sur toutes (« Programma ») ou n'est qu'une date (« Fr 08/01 »), c'est le titre de la page qui sert.
-const morceaux = t => String(t || '').split(/\s+[|–—·•→»-]\s+/).map(x => x.trim()).filter(Boolean);
-const parlant = t => cle(t).split(' ').some(m => m.length > 1 && !/^\d+(st|nd|rd|th|er|h)?$/.test(m) && !mois.has(m) && !jours.has(m));
+const morceaux = t => String(t || '').replace(/&amp\b;?/g, '&').split(/\s+(?:[|–—·•→»-]|\/\/)\s+/).map(x => x.trim()).filter(Boolean);
+const OUTILS = new Set('den der die das am le la les the uhr ab um von bis de du at in im on op om tickets ticket kaufen'.split(' '));
+const parlant = t => cle(t).split(' ').some(m => m.length > 1 && !/^\d+(st|nd|rd|th|er|h)?$/.test(m) && !mois.has(m) && !jours.has(m) && !OUTILS.has(m));
 export function nettoieNoms(fiches) {
   const partout = champ => { const n = new Map(); for (const f of fiches) for (const p of new Set(morceaux(f[champ]).map(cle))) n.set(p, (n.get(p) || 0) + 1); return new Set([...n].filter(([, x]) => x >= 3 && x / fiches.length > 0.4).map(([p]) => p)); };
   const noms = partout('nom'), titres = partout('titre'), garde = (t, banals) => morceaux(t).filter(p => !banals.has(cle(p)) && parlant(p)).join(' – ');
-  return fiches.map(({ titre, ...f }) => ({ ...f, nom: garde(f.nom, noms) || garde(titre, titres) })).filter(f => f.nom);
+  // « APPETIZER // 22 UHR // Melodic-Techno, House » : le nom d'abord, le reste va dans le texte, où le style est cherché.
+  const court = n => n.split(/\s\/\/\s/)[0].trim();
+  return fiches.filter(f => !/^(tickets?|program|programm|programme|programma|programmation|agenda|kalender|calendar|events?)\b/i.test(f.nom) || garde(f.titre, titres)).map(({ titre, ...f }) => {
+    const utile = /^(program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom) ? garde(titre, titres) : garde(court(f.nom), noms) || garde(titre, titres);
+    return { ...f, nom: utile, texte: `${f.nom.includes(' // ') ? f.nom + ' ' : ''}${f.texte || ''}`.slice(0, 600) };
+  }).filter(f => f.nom && !/^tickets?\b/i.test(f.nom));
 }
 export const nomDuJour = d => JOURS[new Date(d + 'T12:00Z').getUTCDay()][0];

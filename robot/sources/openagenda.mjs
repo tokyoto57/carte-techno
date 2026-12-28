@@ -29,7 +29,7 @@ export async function interroge(where, champs) {
 
 export default {
   id: 'openagenda', nom: 'OpenAgenda (dont Shotgun)', site: 'https://openagenda.com', acces: 'API ouverte, Licence Ouverte',
-  lis: () => interroge(`location_countrycode in ("FR","LU","BE","DE","NL") and (originagenda_uid="${SHOTGUN}" or ${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`, CHAMPS),
+  lis: () => interroge(`location_countrycode in ("FR","LU","BE","DE","NL","CH") and (originagenda_uid="${SHOTGUN}" or ${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`, CHAMPS),
   traduis: lignes => lignes.map(traduis).filter(Boolean),
 };
 
