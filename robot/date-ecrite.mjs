@@ -82,6 +82,6 @@ export function nettoieNoms(fiches) {
   return fiches.filter(f => !/^(tickets?|program|programm|programme|programma|programmation|agenda|kalender|calendar|events?)\b/i.test(f.nom) || garde(f.titre, titres)).map(({ titre, ...f }) => {
     const utile = /^(program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom) ? garde(titre, titres) : garde(court(f.nom), noms) || garde(titre, titres);
     return { ...f, nom: utile, texte: `${f.nom.includes(' // ') ? f.nom + ' ' : ''}${f.texte || ''}`.slice(0, 600) };
-  }).filter(f => f.nom && !/^tickets?\b/i.test(f.nom));
+  }).filter(f => f.nom && !/^(tickets?|program|programm|programme|programma|programmation|agenda)\b/i.test(f.nom));
 }
 export const nomDuJour = d => JOURS[new Date(d + 'T12:00Z').getUTCDay()][0];

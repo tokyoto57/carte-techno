@@ -65,13 +65,13 @@ const memeSalle = (a, b) => {
   const M = e => cle(e.lieu).split(' ').filter(m => !cle(a.ville).split(' ').includes(m)), A = M(a), B = M(b), x = ` ${A.join(' ')} `, y = ` ${B.join(' ')} `;
   return (x.length > 4 && y.length > 4 && (x.includes(y) || y.includes(x))) || A.some(m => m.length > 3 && !BANAL.has(m) && B.includes(m));
 };
-const sansNom = e => cle(e.nom).split(' ').every(m => VIDES.has(m) || cle(e.ville).split(' ').includes(m) || cle(e.lieu).split(' ').includes(m));
+const sansNom = e => cle(e.nom).split(' ').every(m => VIDES.has(m) || /^\d+$/.test(m) || cle(e.ville).split(' ').includes(m) || cle(e.lieu).split(' ').includes(m));
 
 // Une même source peut avoir saisi deux fois la même soirée : même heure, même salle, et les artistes ou le nom concordent.
 const jumelle = (a, b) => {
   if (a.debut !== b.debut) return false;
   const r = ressemblance(a, b);
-  if (a.lieu && cle(a.lieu) === cle(b.lieu)) return infos(a).nom === infos(b).nom || artistesCommuns(a, b) >= 2 || r >= 0.6;
+  if (memeSalle(a, b)) return infos(a).nom === infos(b).nom || artistesCommuns(a, b) >= 2 || r >= 0.6;
   return r === 1 && a.precision === 'exact' && b.precision === 'exact' && a.lat != null && b.lat != null && distanceKm(a, b) < 0.4;
 };
 
