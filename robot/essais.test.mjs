@@ -18,7 +18,6 @@ import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { controle } from './controle.mjs';
-import { lisCartes, lisFiche as ficheRegio, traduis as regio } from './sources/regioactive.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
 import { indexe, cherche, dates } from '../lib/recherche.js';
 
@@ -291,19 +290,4 @@ test('recherche : artiste (même en b2b, en live ou dans le titre), salle, ville
   assert.deepEqual(dates(cherche(I, 'lola').artistes[0]).map(x => x.nom), ['Lola Cerise à la Laiterie', 'Hard']);
   assert.equal(cherche(I, 'saglio').salles.length, 2); assert.equal(cherche(I, 'strasbourg').salles.length, 2);
   assert.deepEqual(noms('distrikt', 'soirees'), ['Raw']); assert.equal(cherche(I, 'x'), null);
-});
-
-test('regioactive.de : cartes, fiche sans données structurées, clubs techno, soirées nostalgie écartées', () => {
-  const liste = `<a href="/party/raveland-saarbruecken-2030-01-01-5Tz"><h3>RAVELAND</h3></a><time>Di., 1. Jan. 2030</time><span>00:30 Uhr</span><a href="/location/saarbruecken/silodom-5tJ">Silodom</a><a href="/party/raveland-saarbruecken-2030-01-01-5Tz">Mehr</a><span>Party</span>
-    <a href="/theater/faust-2030-01-02-x">Faust</a><a href="/konzert/hgich-t-mannheim-2030-04-23-Yj"><h3>HGich.T</h3></a><span>Konzert (Punk, House, Electronica)</span>`;
-  const l = lisCartes(liste);
-  assert.deepEqual(l.map(c => [c.genre, c.jour, c.lieu]), [['party', '2030-01-01', '/location/saarbruecken/silodom-5tJ'], ['konzert', '2030-04-23', null]]);
-  assert.match(l[0].carte, /RAVELAND.*00:30 Uhr.*Party/);
-  const page = (nom, texte) => `<html><h1 class="x">${nom}</h1><div>Party</div><div><div>Jan</div><div>1</div><div>2030</div></div><time>Di., 1. Jan. 2030</time><span>00:30 Uhr</span><button>+ Kalender</button><div>Silodom / Sektor Heimat<div><div>an der R&ouml;merbr&uuml;cke 3</div><div>66121 Saarbrücken</div></div></div><h2>Info</h2><p>${texte}</p><a>Weitere Events in Saarbrücken</a><h3>Techno Party anderswo</h3></html>`;
-  const f = ficheRegio(page('RAVELAND', 'Techno, Trance, Bass, House'), l[0].chemin);
-  assert.deepEqual([f.nom, f.jour, f.heure, f.salle, f.rue, f.cp, f.ville], ['RAVELAND', '2030-01-01', '00:30', 'Silodom / Sektor Heimat', 'an der Römerbrücke 3', '66121', 'Saarbrücken']);
-  const s = regio(f, l[0]); assert.deepEqual([s.debut, s.pays, s.adresse, s.deduit], ['2030-01-01T00:30', 'DE', 'an der Römerbrücke 3, 66121 Saarbrücken', undefined]); assert.ok(s.styles.includes('techno'));
-  assert.equal(regio(ficheRegio(page('Gerd Janson', 'Extended Night'), l[0].chemin), l[0]).deduit, 'le club');
-  assert.equal(regio(ficheRegio(page('Gerd Janson', 'Extended Night'), l[0].chemin), { ...l[0], lieu: '/location/x/bar-1' }), null);
-  assert.equal(regio(ficheRegio(page('Ü30 Party', 'House, Charts'), l[0].chemin), l[0]), null);
 });

@@ -14,12 +14,11 @@ import goabase from './sources/goabase.mjs';
 import kulturs from './sources/kulturs.mjs';
 import sitraka from './sources/sitraka.mjs';
 import wou from './sources/wou.mjs';
-import regioactive from './sources/regioactive.mjs';
 import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, wou, sitraka, regioactive, kulturs, ticketmaster, instagram];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, wou, sitraka, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.
