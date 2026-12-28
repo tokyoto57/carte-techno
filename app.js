@@ -112,7 +112,7 @@ function ouvreBoite(x) {
   const l = [...x.soirees].sort((a, b) => debutDe(a) - debutDe(b)), trajet = x.adresse || (x.precision === 'exact' ? `${x.lat},${x.lon}` : `${x.nom}, ${x.ville}`);
   ouvrePile(villeBoite(x) ? `${x.nom}, ${villeBoite(x)}` : x.nom, l, [
     el('p', {}, `${x.genre === 'club' ? 'Boîte techno / électro' : 'Soirées techno régulières'} : ${nomsStyles(x).join(', ')}.`),
-    (x.adresse || loin(x)) && el('p', {}, [x.adresse, loin(x) && (loin(x) === 'à côté' ? 'à côté' : `${loin(x)}${etat.centre.moi ? ' de toi' : ` de ${etat.centre.nom}`}`)].filter(Boolean).join(', ')),
+    (x.adresse || loin(x)) && el('p', {}, [x.adresse, loin(x) && (loin(x) === 'à côté' ? 'à côté' : `${loin(x)} de ${repere()}`)].filter(Boolean).join(', ')),
     el('div', { class: 'actions' }, (x.programme || x.site) && lien(x.programme ? 'Programme' : 'Site', x.programme || x.site), x.insta && lien('Instagram', `https://www.instagram.com/${x.insta}/`),
       lien('Itinéraire', `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(trajet)}`)),
     !l.length && el('p', {}, 'Aucune date trouvée pour l’instant. Son programme dira s’il y a du neuf.')]);
@@ -126,6 +126,7 @@ const aLetranger = s => s.pays && s.ville !== PAYS[s.pays][0] ? ` (${PAYS[s.pays
 const endroit = s => ([s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].filter(Boolean).join(', ') || 'Lieu non précisé') + aLetranger(s);
 const plusieursJours = s => !!s.fin && moment(s.fin) - debutDe(s) > 30 * 36e5;
 const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
+const repere = () => etat.centre.nom === 'Ma position' ? 'toi' : etat.centre.nom;   // « à 12 km de Metz »
 const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };
 // Complet : les places en revente se cherchent sur TicketSwap. Sa recherche ne comprend que des mots courts : l'artiste ou l'orga cité dans le titre, sinon le début du titre.
 const motRevente = s => [...(s.lineup || []), ...(s.orga || [])].find(n => cle(n).length > 2 && ` ${cle(s.nom)} `.includes(` ${cle(n)} `)) || s.nom.split(/\s[–|x-]\s|[:,(]|\spres\.?\s/i)[0].trim();
@@ -228,7 +229,7 @@ function rendFlyer(s) {
     el('h2', { id: 'flyerNom' }, s.nom),
     el('p', { class: 'endroit' }, endroit(s), s.dep && s.ville ? ` (${s.dep})` : ''),
     s.adresse && el('p', {}, s.adresse),
-    etat.centre && loin(s) && el('p', {}, `${loin(s)}${loin(s) === 'à côté' ? '' : etat.centre.moi ? ' de toi' : ` de ${etat.centre.nom}`}${s.precision === 'ville' ? ', position approximative' : ''}`),
+    etat.centre && loin(s) && el('p', {}, `${loin(s)}${loin(s) === 'à côté' ? '' : ` de ${repere()}`}${s.precision === 'ville' ? ', position approximative' : ''}`),
     el('dl', {},
       el('div', {}, el('dt', {}, 'Styles'), el('dd', {}, nomsStyles(s).join(', '), s.deduit && el('small', {}, `D’après ${s.deduit}, pas écrit sur la page.`))),
       el('div', {}, el('dt', {}, 'Line-up'), el('dd', {}, s.lineup ? lineup(s.lineup) : 'non précisé')),
@@ -275,7 +276,7 @@ function rendCherche() {
   const bloc = (titre, l) => l.length > 0 && el('section', {}, el('h3', {}, titre), el('ul', { class: 'resultats' }, l));
   if (!r) {   // rien de tapé : les endroits où il se passe quelque chose, du plus proche au plus loin
     const l = index.salles.filter(x => (x.soirees.size > 1 || x.boite) && (!etat.centre || d(x) != null)).sort((a, b) => etat.centre ? d(a) - d(b) : b.soirees.size - a.soirees.size).slice(0, 20);
-    return remplis($('#trouve'), bloc(etat.centre ? `Boîtes et salles autour de ${etat.centre.moi ? 'toi' : etat.centre.nom}` : 'Boîtes et salles', l.map(salle)));
+    return remplis($('#trouve'), bloc(etat.centre ? `Boîtes et salles autour de ${repere()}` : 'Boîtes et salles', l.map(salle)));
   }
   const artistes = bloc('Artistes', r.artistes.slice(0, 12).map(a => rang(a.nom, [nbDates(a)], () => ouvreArtiste(a)))), salles = bloc('Boîtes et salles', r.salles.slice(0, 8).map(salle));
   remplis($('#trouve'),
@@ -337,32 +338,29 @@ function rendZones() {
   $('#distance').hidden = !etat.centre;
   $('#pays').replaceChildren(...[['', 'Partout'], ...Object.entries(PAYS).map(([c, p]) => [c, p[0]])].map(([c, t]) => choix(t, !autour() && etat.pays === c, { entier: true, pays: c })));
 }
-// `expres` : la personne vient de choisir ce point, on repasse donc en « autour de ». Au démarrage, son choix de pays reste.
-function choisitCentre(c, expres = true) {
-  etat.centre = c;
-  if (expres) Object.assign(etat, { entier: false, pays: '' });
+function choisitCentre(c) {
+  Object.assign(etat, { centre: c, entier: false, pays: '' });
   rendZones(); maj({ recadre: true });
 }
-const localise = silencieux => new Promise(suite => {   // la suite attend la réponse, même refusée
-  const rate = m => { if (!silencieux) { $('#ouErreur').textContent = m; $('#ouErreur').hidden = false; } };
-  if (!navigator.geolocation) { rate('Cet appareil ne donne pas sa position. Tape une ville.'); return suite(); }
+// Seul un toucher de « Autour de moi » demande la position, jamais l'ouverture de l'appli.
+function localise() {
+  const rate = m => { $('#ouErreur').textContent = m; $('#ouErreur').hidden = false; };
+  if (!navigator.geolocation) return rate('Cet appareil ne donne pas sa position. Tape une ville.');
   $('#ouErreur').hidden = true;
-  if (!silencieux) $('#maPosition').textContent = 'Recherche de ta position…';
+  $('#maPosition').textContent = 'Recherche de ta position…';
   navigator.geolocation.getCurrentPosition(async p => {
     const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
     let nom = 'Ma position';
     const voisine = villes.filter(v => v.pays).map(v => [km({ lat, lon }, v), v.nom]).sort((a, b) => a[0] - b[0])[0];
     try { nom = (await (await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom`)).json())[0]?.nom || (voisine?.[0] < 8 ? voisine[1] : nom); } catch { /* hors ligne */ }
     $('#maPosition').textContent = 'Autour de moi';
-    choisitCentre({ nom, lat, lon, moi: true }, !silencieux);
+    choisitCentre({ nom, lat, lon });
     if ($('#ou').open) ferme();
-    suite();
   }, e => {
     $('#maPosition').textContent = 'Autour de moi';
     rate(e.code === 1 ? 'La position est bloquée pour cette appli. Autorise-la dans les réglages du navigateur, ou tape une ville.' : 'Position introuvable. Tape une ville.');
-    suite();
   }, { timeout: 12000, maximumAge: 6e5 });
-});
+}
 let demande = 0;
 async function chercheVille() {
   const q = cle($('#ville').value).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte'), n = ++demande;
@@ -560,7 +558,7 @@ $('#quand').onchange = e => {
 };
 $('#puceDates').onclick = choisitDates;
 $('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendZones(); ouvre('ou'); };
-$('#maPosition').onclick = () => localise(false);
+$('#maPosition').onclick = localise;
 $('#ville').oninput = chercheVille;
 $('#ville').onkeydown = e => { if (e.key === 'Enter') $('#villes button')?.click(); };
 $('#okDates').onclick = () => {
@@ -610,7 +608,7 @@ async function charge() {
 vue(etat.vue);
 creeCarte();
 await charge();
-agenda.demarre(!etat.centre || etat.centre.moi ? localise(true) : null);
+agenda.demarre();
 // L'appli reste souvent ouverte en fond : on recharge les données au retour si elles ont plus d'une heure.
 let charge0 = Date.now();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - charge0 > 36e5) { charge0 = Date.now(); charge(); } });
