@@ -45,4 +45,5 @@ console.log(`
 Où chercher ce qui manque encore (recherche web limitée à ces sites, une ville à la fois, puis la page de la soirée) :
 - ticket.io : petits clubs et orgas allemands. Sarrebruck, Sankt Ingbert, Sarrelouis, Trèves, Karlsruhe, Mannheim, Stuttgart, Francfort, Cologne. Le site bloque le robot : on n'ouvre pas ses pages en série.
 - ra.co et oazis.app : clubs sans programme en ligne (KALT à Strasbourg, Schrotty et Odonien à Cologne, Climax à Stuttgart).
+- ticketswap.fr : par salle ou par artiste, de bonnes pistes pour les clubs allemands et belges. Le site refuse les robots.
 - shotgun.live et Instagram : quelques dates précises autour de Metz, Nancy et Luxembourg, jamais une liste entière.`);

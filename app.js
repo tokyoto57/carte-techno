@@ -97,6 +97,8 @@ const endroit = s => ([s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].f
 const plusieursJours = s => !!s.fin && moment(s.fin) - debutDe(s) > 30 * 36e5;
 const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
 const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };
+// Complet : les places en revente se cherchent sur TicketSwap. Sa recherche ne comprend que des mots courts : l'artiste ou l'orga cité dans le titre, sinon le début du titre.
+const motRevente = s => [...(s.lineup || []), ...(s.orga || [])].find(n => cle(n).length > 2 && ` ${cle(s.nom)} `.includes(` ${cle(n)} `)) || s.nom.split(/\s[–|x-]\s|[:,(]|\spres\.?\s/i)[0].trim();
 
 function ticket(s) {
   const d = debutDe(s);
@@ -204,6 +206,7 @@ function rendFlyer(s) {
         : s.site
           ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, pas de billetterie trouvée`))
           : page && el('a', { class: 'billet', href: page.url, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, s.partie ? domaine(page.url) : `${page.nom}, pas de billetterie trouvée`)),
+    s.statut === 'complet' && el('a', { class: 'billet revente', href: `https://www.ticketswap.fr/search?query=${encodeURIComponent(motRevente(s))}`, target: '_blank', rel: 'noopener' }, 'Place en revente', el('small', {}, 'à chercher sur ticketswap.fr')),
     agenda.pourFlyer(s),
     el('div', { class: 'actions' },
       trajet ? lien('Itinéraire', trajet) : el('span', {}, 'Lieu à venir'),
@@ -378,6 +381,7 @@ const ECARTEES = [
   ['regioactive.de et ticket.io (clubs allemands)', 'Ils demandent une vérification anti-robot aux serveurs de GitHub.', 'Des dates sont relevées à la main, avec le lien vers leur page.'],
   ['paytix.lu, la Kulturfabrik (Luxembourg) et Oazis', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['TechnoBeatsCloud', 'Son robots.txt refuse les robots des autres agendas.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
+  ['TicketSwap (revente de billets)', 'Il refuse les robots.', 'Quelques dates sont relevées à la main. Pour une soirée complète, le flyer propose d’y chercher une place.'],
 ];
 function rendSources() {
   const etats = { ok: s => s.id === 'manuel' ? `${pluriel(s.nb, 'soirée')}, la date de vérification est sur chaque flyer` : `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
