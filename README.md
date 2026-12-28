@@ -19,7 +19,6 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 | Coze (Strasbourg, Mulhouse, Colmar) | agenda public du magazine, robots.txt ouvert : le robot part du plan du site et n'ouvre que les fiches nouvelles ou modifiées, 300 par passage au plus | non |
 | Toxic Family (Francfort, Mayence, Darmstadt, Offenbach, Mannheim) | API publique du calendrier, robots.txt ouvert | non |
 | TaSoirée (Liège, Luxembourg belge, Namur, Hainaut) | agenda public, robots.txt ouvert : une cinquantaine de fiches, seules celles de l'électro sont gardées | non |
-| ticket.io (Gotec, Lehmann, Heat, Schrotty, Bootshaus…) | billetterie officielle des clubs allemands : le robot lit la page d'accueil de chaque boutique (JSON-LD), une fois par jour, jamais les pages de vente. Boutique à ajouter : son nom dans `BOUTIQUES`, `robot/sources/ticketio.mjs` | non |
 | 7kulturs (Belgique) | calendrier public ICS | non |
 | OpenAgenda, dont l'agenda officiel de Shotgun | API ouverte, Licence Ouverte | non |
 | Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes techno connus, liste `robot/artistes.json`) | non |

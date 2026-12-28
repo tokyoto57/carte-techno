@@ -375,9 +375,9 @@ const ECARTEES = [
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
   ['Le site de den Atelier (Luxembourg)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Ses dates arrivent par See Tickets, sitraka.lu et mes relevés à la main.'],
-  ['regioactive.de (Mannheim, Sarrebruck…)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
+  ['regioactive.de et ticket.io (clubs allemands)', 'Ils demandent une vérification anti-robot aux serveurs de GitHub.', 'Des dates sont relevées à la main, avec le lien vers leur page.'],
   ['paytix.lu, la Kulturfabrik (Luxembourg) et Oazis', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
-  ['TechnoBeatsCloud', 'Son robots.txt refuse les robots des autres agendas.', 'Je passe par les billetteries officielles des clubs. Quelques dates sont relevées à la main.'],
+  ['TechnoBeatsCloud', 'Son robots.txt refuse les robots des autres agendas.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
 ];
 function rendSources() {
   const etats = { ok: s => s.id === 'manuel' ? `${pluriel(s.nb, 'soirée')}, la date de vérification est sur chaque flyer` : `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,

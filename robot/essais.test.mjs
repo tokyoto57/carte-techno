@@ -20,7 +20,6 @@ import { join } from 'node:path';
 import { controle } from './controle.mjs';
 import { traduis as toxic } from './sources/toxicfamily.mjs';
 import { traduis as mergener } from './sources/mjctrier.mjs';
-import { lisBoutique, traduis as ticketIo, artistesDans } from './sources/ticketio.mjs';
 import { lisFiche as ficheTaSoiree, traduis as taSoiree } from './sources/tasoiree.mjs';
 import { lisFiche as ficheCoze, traduis as coze } from './sources/coze.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
@@ -360,26 +359,4 @@ test('TaSoirée (Wallonie) : festival hard gardé avec sa place exacte, bal de v
     assert.deepEqual([deux.debut, deux.fin], ['2030-01-22', '2030-01-23'], quand);
   }
   assert.equal(taSoiree(page("Bal des jeunes d'Érezée", [], 'DJ électronique toute la nuit'), 'x'), null);
-});
-
-test('ticket.io : les soirées de la page d’un club, sans deviner ni garder les bons cadeaux', () => {
-  const ev = (o) => ({ '@context': 'https://schema.org', '@type': 'Event', eventStatus: 'https://schema.org/EventScheduled', location: { '@type': 'Place', name: 'GOTEC', address: { '@type': 'PostalAddress', streetAddress: 'Gablonzer Straße 11', postalCode: '76185', addressLocality: 'Karlsruhe', addressCountry: 'DE' } }, ...o });
-  const page = l => `<html><title>Tickets für Gotec</title>${l.map(e => `<script type="application/ld+json">${JSON.stringify(e)}</script>`).join('')}</html>`;
-  const lus = lisBoutique(page([
-    ev({ name: 'SCHRANZ TILL DIE', url: 'https://gotogotec.ticket.io/huJeBnFi/?lang=de', startDate: '2030-01-29T22:00:00+01:00', endDate: '2030-01-30T07:00:00+01:00', offers: { price: 18, priceCurrency: 'EUR', availability: 'https://schema.org/InStock' }, description: 'DRAKK • Felix Kröcher • Quelqu’un d’inconnu\nDeborah De Luca (live)' }),
-    ev({ name: 'HARD NIGHT', startDate: '2030-02-13T22:00:00+01:00', offers: [{ price: 22.5, availability: 'https://schema.org/SoldOut' }] }),
-    ev({ name: 'Geschenkgutschein 50 €', startDate: '2030-02-13T22:00:00+01:00' }),
-  ]));
-  assert.equal(lus.length, 3);
-  const [a, b, c] = lus.map(s => ticketIo(s, 'gotogotec', Date.parse('2030-01-01T10:00:00Z')));
-  assert.deepEqual([a.nom, a.debut, a.fin, a.lieu, a.adresse, a.ville, a.pays, a.styles, a.deduit, a.prix, a.statut, a.billetterie, a.vu], ['SCHRANZ TILL DIE', '2030-01-29T22:00', '2030-01-30T07:00', 'GOTEC', 'Gablonzer Straße 11, 76185 Karlsruhe', 'Karlsruhe', 'DE', ['schranz'], undefined, 'À partir de 18 €', null, 'https://gotogotec.ticket.io/huJeBnFi/', '2030-01-01T10:00:00.000Z']);
-  assert.ok(a.lineup.includes('Deborah De Luca') && !a.lineup.some(n => /inconnu/.test(n)));
-  assert.deepEqual([b.styles, b.deduit, b.prix, b.statut, b.billetterie], [['techno'], 'les habitudes de l’organisateur', 'À partir de 22,50 €', 'complet', 'https://gotogotec.ticket.io/']);
-  assert.equal(c, null);
-  // Une boutique généraliste : il faut un style écrit.
-  assert.equal(ticketIo({ nom: 'Weiberfastnacht mit Mickie Krause', debut: '2030-02-04T14:00:00+01:00', ville: 'Köln' }, 'bootshaus', 0), null);
-  assert.deepEqual(ticketIo({ nom: 'DECLINE B-DAY / 2 FLOORS / 13 ACTS / Tekk / Uptempo', debut: '2030-01-08T22:00:00+01:00', ville: 'Magdeburg' }, 'ellennoir', 0).nom, 'DECLINE B-DAY');
-  assert.equal(ticketIo({ nom: 'Rave in Wien', debut: '2030-01-08T22:00:00+01:00', ville: 'Wien', pays: 'AT' }, 'gotogotec', 0), null);
-  assert.throws(() => lisBoutique('<html><head><title>Security check...</title></head></html>'), /anti-robot/);
-  assert.deepEqual(artistesDans('Heat w/ Deborah De Luca & Special Guest'), ['Deborah De Luca']);
 });

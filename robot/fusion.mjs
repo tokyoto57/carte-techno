@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'ticketio', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'ticketio', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'ticketio', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -113,7 +113,7 @@ export function estFestival(nom, debut, fin, dit) {
   return !!long && !/-(12-3\d|01-01)/.test(debut) || !!dit && !/\s(à|au|aux)\s/i.test(nom);   // « Nina Kraviz au Poney Club » : un concert, même rangé avec les festivals
 }
 
-const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster', 'ticketio']);
+const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
 
 // « FONCLAIR » d'un côté, « Fonclair » de l'autre : même nom, on prend celui qui ne crie pas.
