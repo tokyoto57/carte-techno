@@ -1,5 +1,5 @@
 // Aide à la tournée faite à la main (data/manuel.json), en dehors des passages du robot.
-//   node robot/tournee.mjs            → ce qu'il faut revérifier, et les doublons probables avec la carte
+//   node robot/tournee.mjs            → ce qu'il faut revérifier, les doublons probables, les programmes à rouvrir et où chercher
 //   node robot/tournee.mjs --menage   → enlève les soirées passées, trie, une soirée par ligne
 import { readFileSync, writeFileSync } from 'node:fs';
 import { centreVille, codePays, distanceKm, finCalcul, nuit } from './outils.mjs';
@@ -28,3 +28,21 @@ for (const e of liste) {
   for (const s of carte) if (s.lat != null && !s.sources.some(x => x.url === new URL(e.lien).href) && nuit(s) === nuit(e) && distanceKm(v, s) < 1.5 && e.lieu && s.lieu && s.lieu.toLowerCase().slice(0, 6) === e.lieu.toLowerCase().slice(0, 6)) { n++; console.log(`- ${e.debut} « ${e.nom} » et « ${s.nom} » (${s.lieu}, ${s.sources.map(x => x.nom).join(', ')})`); }
 }
 if (!n) console.log('- aucun');
+
+// Les salles suivies à la main : le robot ne lit pas leur programme, les nouvelles dates n'arrivent que par cette tournée.
+const salles = new Map();
+for (const e of liste.filter(e => e.lieu && finCalcul(e) > Date.now())) { const k = `${e.lieu}, ${e.ville}`; salles.set(k, [...(salles.get(k) || []), e]); }
+const suivies = [...salles].filter(([, l]) => l.length > 1).map(([k, l]) => {
+  // Une page par site ; celle d'où viennent plusieurs dates est sans doute le programme.
+  const liens = l.map(e => e.lien), sites = new Map();
+  for (const u of [...liens].sort((x, y) => liens.filter(v => v === y).length - liens.filter(v => v === x).length)) if (!sites.has(new URL(u).host)) sites.set(new URL(u).host, u);
+  return [k, l.length, l.map(e => e.debut.slice(0, 10)).sort().at(-1), [...sites.values()].slice(0, 3).join(' et ')];
+}).sort((a, b) => a[2].localeCompare(b[2]));
+console.log(`\nProgrammes à rouvrir (${suivies.length}), de celui qui s'arrête le plus tôt au plus tard :`);
+for (const [k, nb, fin, lien] of suivies) console.log(`- ${k} | ${nb} dates, jusqu'au ${fin} | ${lien}`);
+
+console.log(`
+Où chercher ce qui manque encore (recherche web limitée à ces sites, une ville à la fois, puis la page de la soirée) :
+- ticket.io : petits clubs et orgas allemands. Sarrebruck, Sankt Ingbert, Sarrelouis, Trèves, Karlsruhe, Mannheim, Stuttgart, Francfort, Cologne. Le site bloque le robot : on n'ouvre pas ses pages en série.
+- ra.co et oazis.app : clubs sans programme en ligne (KALT à Strasbourg, Schrotty et Odonien à Cologne, Climax à Stuttgart).
+- shotgun.live et Instagram : quelques dates précises autour de Metz, Nancy et Luxembourg, jamais une liste entière.`);

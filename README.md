@@ -56,7 +56,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 - Ajouter une soirée à la main : `data/manuel.json`, par exemple
   `{"nom":"…","debut":"2027-02-13T23:00","ville":"Metz","lieu":"…","styles":["hardtek"],"lien":"https://www.instagram.com/p/…","vu":"2027-01-20T20:00:00Z"}`
   Hors de France, ajouter `"pays":"LU"`, `"BE"` ou `"DE"`. `"relire":false` si le site ne veut pas de robot, `"officiel":false` si le lien est un agenda et pas la page de l'orga.
-- Faire le point sur ces soirées : `node robot/tournee.mjs` liste celles à revérifier et les doublons probables, `node robot/tournee.mjs --menage` enlève les soirées passées. `"approx":true` si les coordonnées sont celles de la commune, pas de la salle.
+- Faire le point sur ces soirées : `node robot/tournee.mjs` liste celles à revérifier, les doublons probables, les programmes à rouvrir et où chercher, `node robot/tournee.mjs --menage` enlève les soirées passées. `"approx":true` si les coordonnées sont celles de la commune, pas de la salle.
 - Ajouter un club dont le site utilise le calendrier WordPress « The Events Calendar » : `robot/calendrier-wp.mjs` fait la lecture, voir `robot/sources/mjctrier.mjs` comme modèle.
 - Relancer le robot : onglet Actions, « Collecte et mise en ligne », Run workflow.
 - Ranger une clé : Settings, Secrets and variables, Actions, New repository secret.
