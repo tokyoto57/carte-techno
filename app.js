@@ -28,13 +28,14 @@ if (repris.rayon === 0 && !('entier' in repris)) Object.assign(repris, { rayon: 
 const etat = { ...DEFAUT, ...repris };
 const garde = () => { try { localStorage.setItem('carte-techno', JSON.stringify(etat)); } catch { /* navigation privée */ } };
 
-let soirees = [], suivi = null, comptes = [], villes = [], affichees = [];
+let soirees = [], boites = [], suivi = null, comptes = [], villes = [], affichees = [];
 
 // ---------- Pays ----------
 // [nom, « en France », cadre de la carte] ; une soirée sans pays est en France.
 const PAYS = {
   FR: ['France', 'en France', [[-5.2, 41.3], [9.6, 51.1]]], LU: ['Luxembourg', 'au Luxembourg', [[5.65, 49.42], [6.6, 50.2]]],
   BE: ['Belgique', 'en Belgique', [[2.5, 49.47], [6.45, 51.53]]], DE: ['Allemagne', 'en Allemagne', [[5.8, 47.2], [15.1, 55.1]]],
+  NL: ['Pays-Bas', 'aux Pays-Bas', [[3.3, 50.7], [7.3, 53.6]]],
 };
 const PARTOUT = [[-5.2, 41.3], [15.1, 55.1]];
 const autour = () => !!etat.centre && !etat.entier;   // sinon : tout un pays, ou partout
@@ -59,10 +60,14 @@ function weekend() {
   const l = new Date(v); l.setDate(l.getDate() + 3); l.setHours(5);
   return [v, l];
 }
+// Le volet « Quand ». « Choisir les dates » ouvre la même fenêtre que le bouton « Dates ».
+const QUAND = [['tout', 'Toutes les dates'], ['soir', 'Ce soir'], ['weekend', 'Ce week-end'], ['7', '7 jours'], ['30', '30 jours'], ['2m', '2 mois'], ['3m', '3 mois'], ['6m', '6 mois'], ['dates', 'Choisir les dates…']];
 function bornes() {
-  const n = new Date();
+  const n = new Date(), dansMois = m => new Date(n.getFullYear(), n.getMonth() + m, n.getDate(), n.getHours());
+  if (etat.periode === 'soir') return [n, new Date(n.getFullYear(), n.getMonth(), n.getDate() + (n.getHours() >= 6), 6)];   // jusqu'à 6 h du matin
   if (etat.periode === 'weekend') return weekend();
-  if (etat.periode === '7' || etat.periode === '30') return [n, new Date(+n + etat.periode * JOUR)];
+  if (/^\d+$/.test(etat.periode)) return [n, new Date(+n + etat.periode * JOUR)];
+  if (/^\dm$/.test(etat.periode)) return [n, dansMois(parseInt(etat.periode))];
   if (etat.periode === 'dates') return [etat.du ? moment(etat.du) : n, etat.au ? new Date(+moment(etat.au) + JOUR + 6 * 36e5) : new Date(+n + 4000 * JOUR)];
   return [n, new Date(+n + 4000 * JOUR)];
 }
@@ -81,11 +86,36 @@ const passe = {
   genre: s => !etat.genre || (etat.genre === 'festival') === !!s.festival,
   style: s => !etat.styles.length || s.styles.some(x => etat.styles.includes(x)),
 };
+const enBoites = () => etat.genre === 'boite';
 function filtre() {
   const b = bornes();
+  if (enBoites()) {   // les boîtes : lieu et style comptent, les dates servent à compter les soirées de chacune
+    const l = boites.filter(x => passe.lieu(x) && passe.style(x)), n = new Map(l.map(x => [x, datesBoite(x, b).length]));
+    return l.sort((x, y) => etat.centre ? (distance(x) ?? 1e9) - (distance(y) ?? 1e9) : n.get(y) - n.get(x) || x.nom.localeCompare(y.nom));
+  }
   const l = soirees.filter(s => passe.temps(s, b) && passe.lieu(s) && passe.genre(s) && passe.style(s));
   if (etat.tri === 'distance' && etat.centre) l.sort((a, b) => (distance(a) ?? 1e9) - (distance(b) ?? 1e9) || debutDe(a) - debutDe(b));
   return l;
+}
+
+// ---------- Boîtes ----------
+// Annuaire des boîtes techno (data/boites.json) : chacune connaît ses soirées à venir.
+const datesBoite = (x, b = bornes()) => x.soirees.filter(s => passe.temps(s, b));
+const villeBoite = x => (x.ville && x.ville !== x.nom ? x.ville : '') + aLetranger(x);
+function ligneBoite(x) {
+  const n = datesBoite(x).length;
+  return el('li', {}, el('button', { class: 'soiree', onclick: () => ouvreBoite(x) },
+    el('span', { class: `ticket boite${n ? '' : ' sans'}`, papier: couleur(x) }, el('b', {}, String(n)), n > 1 ? 'dates' : 'date'),
+    el('span', {}, el('h3', {}, x.nom), el('p', {}, [villeBoite(x), loin(x)].filter(Boolean).join(' – ')), el('p', { class: 'quoi' }, nomsStyles(x).slice(0, 4).join(', ')))));
+}
+function ouvreBoite(x) {
+  const l = [...x.soirees].sort((a, b) => debutDe(a) - debutDe(b)), trajet = x.adresse || (x.precision === 'exact' ? `${x.lat},${x.lon}` : `${x.nom}, ${x.ville}`);
+  ouvrePile(villeBoite(x) ? `${x.nom}, ${villeBoite(x)}` : x.nom, l, [
+    el('p', {}, `${x.genre === 'club' ? 'Boîte techno / électro' : 'Soirées techno régulières'} : ${nomsStyles(x).join(', ')}.`),
+    (x.adresse || loin(x)) && el('p', {}, [x.adresse, loin(x) && (loin(x) === 'à côté' ? 'à côté' : `${loin(x)}${etat.centre.moi ? ' de toi' : ` de ${etat.centre.nom}`}`)].filter(Boolean).join(', ')),
+    el('div', { class: 'actions' }, (x.programme || x.site) && lien(x.programme ? 'Programme' : 'Site', x.programme || x.site), x.insta && lien('Instagram', `https://www.instagram.com/${x.insta}/`),
+      lien('Itinéraire', `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(trajet)}`)),
+    !l.length && el('p', {}, 'Aucune date trouvée pour l’instant. Son programme dira s’il y a du neuf.')]);
 }
 
 // ---------- Morceaux d'affichage ----------
@@ -129,21 +159,26 @@ function maj({ recadre = false, vif = false, surPlace = false } = {}) {
     p.value = etat.rayon; p.style.setProperty('--v', etat.rayon / PORTEE);
     p.setAttribute('aria-valuetext', `${etat.rayon} km`);
   }
-  for (const b of document.querySelectorAll('[data-periode]')) b.setAttribute('aria-pressed', b.dataset.periode === etat.periode);
   for (const b of document.querySelectorAll('[data-genre]')) b.setAttribute('aria-pressed', b.dataset.genre === etat.genre);
   const [v, l] = weekend(), dim = new Date(+l - JOUR);
-  $('#puceWeekend').textContent = `Week-end ${v.getMonth() === dim.getMonth() ? v.getDate() : jourMois(v)}–${jourMois(dim)}`;
-  $('#puceDates').textContent = etat.periode === 'dates' ? [etat.du && `du ${jourMois(moment(etat.du))}`, etat.au && `au ${jourMois(moment(etat.au))}`].filter(Boolean).join(' ') || 'Dates' : 'Dates';
+  const choisies = etat.periode === 'dates';
+  const jours = (a, b) => `${a.getMonth() === b.getMonth() ? a.getDate() : jourMois(a)}–${jourMois(b)}`, quand = QUAND.map(([id, nom]) => [id, id === 'weekend' ? `${nom} (${jours(v, dim)})` : nom]);
+  if ($('#quand').dataset.choix !== String(quand)) { $('#quand').dataset.choix = quand; remplis($('#quand'), quand.map(([id, nom]) => el('option', { value: id }, nom))); }   // refait seulement s'il change : il est peut-être déplié
+  $('#quand').value = etat.periode;
+  $('.quand').classList.toggle('actif', etat.periode !== 'tout');
+  $('#quandTexte').textContent = choisies ? !etat.au ? `Dès le ${jourMois(moment(etat.du))}` : !etat.du ? `Jusqu’au ${jourMois(moment(etat.au))}` : etat.du === etat.au ? jourMois(moment(etat.du)) : jours(moment(etat.du), moment(etat.au))
+    : etat.periode === 'tout' ? 'Quand' : QUAND.find(([id]) => id === etat.periode)?.[1] || 'Quand';
+  $('#puceDates').setAttribute('aria-pressed', choisies);
   const n = etat.styles.length;
   $('#ouvreStyles').textContent = !n ? 'Styles' : n === 1 ? INFOS[etat.styles[0]].nom : `${n} styles`;
   $('#ouvreStyles').setAttribute('aria-pressed', !!n);
 
-  const texte = affichees.length ? `${pluriel(affichees.length, etat.genre === 'festival' ? 'festival' : 'soirée')} ${zone}` : `Rien ${zone}`;
+  const texte = affichees.length ? `${pluriel(affichees.length, { festival: 'festival', boite: 'boîte' }[etat.genre] || 'soirée')} ${zone}` : `Rien ${zone}`;
   $('#titre').textContent = texte;
   $('#compteur').textContent = texte;
-  $('#tri').hidden = !c;
+  $('#tri').hidden = !c || enBoites();
   $('#tri').textContent = etat.tri === 'distance' ? 'Trier par date' : 'Trier par distance';
-  $('#soirees').replaceChildren(...affichees.length ? (vif ? affichees.slice(0, 20) : affichees).map(ligne) : [videListe()]);
+  $('#soirees').replaceChildren(...affichees.length ? (vif ? affichees.slice(0, 20) : affichees).map(enBoites() ? ligneBoite : ligne) : [videListe()]);
   if (!surPlace) $('#vueListe').scrollTop = 0;
   if (!vif) { rendInsta(); rendLegende(); }
   poseCarte(recadre, vif);
@@ -152,10 +187,10 @@ function maj({ recadre = false, vif = false, surPlace = false } = {}) {
 // Rien dans la zone : on montre la plus proche plutôt qu'un écran vide.
 function videListe() {
   const b = bornes();
-  const candidates = soirees.filter(s => passe.temps(s, b) && passe.genre(s) && passe.style(s) && s.lat != null);
+  const candidates = enBoites() ? boites.filter(x => passe.style(x) && x.lat != null) : soirees.filter(s => passe.temps(s, b) && passe.genre(s) && passe.style(s) && s.lat != null);
   const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0], assez = proche && Math.ceil(distance(proche));
   return el('li', { class: 'vide' },
-    el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${endroit(proche)}.` : 'Élargis les dates ou les styles.'),
+    el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${enBoites() ? villeBoite(proche) : endroit(proche)}.` : 'Élargis les dates ou les styles.'),
     proche && el('button', { class: 'plein', onclick: () => { Object.assign(etat, assez > PORTEE ? { entier: true, pays: '' } : { rayon: assez, entier: false, pays: '' }); maj({ recadre: true }); } }, assez > PORTEE ? 'Voir partout' : `Élargir à ${assez} km`));
 }
 
@@ -224,27 +259,27 @@ function ouvrePile(titre, l, note) {
     $('#pileTitre').textContent = titre;
     $('#pileNote').hidden = !note;
     remplis($('#pileNote'), note);
-    $('#pileListe').replaceChildren(...l.map(ligne));
+    $('#pileListe').replaceChildren(...l.map(x => x.genre ? ligneBoite(x) : ligne(x)));
   });
 }
 
 // ---------- Chercher un artiste, une boîte, une soirée ----------
 let index = indexe([]);
 const nbDates = x => pluriel(x.soirees.size, 'date');
-const ouvreArtiste = a => ouvrePile(a.nom, dates(a), ['Ses dates connues en France, au Luxembourg, en Belgique et en Allemagne. ', lien('Chercher ailleurs', `https://www.google.com/search?q=${encodeURIComponent(`"${a.nom}" tour dates ${new Date().getFullYear() + 1}`)}`)]);
-const ouvreSalle = x => ouvrePile(x.ville && x.ville !== x.nom ? `${x.nom}, ${x.ville}` : x.nom, dates(x));
+const ouvreArtiste = a => ouvrePile(a.nom, dates(a), ['Ses dates connues dans les 5 pays de la carte. ', lien('Chercher ailleurs', `https://www.google.com/search?q=${encodeURIComponent(`"${a.nom}" tour dates ${new Date().getFullYear() + 1}`)}`)]);
+const ouvreSalle = x => x.boite ? ouvreBoite(x.boite) : ouvrePile(x.ville && x.ville !== x.nom ? `${x.nom}, ${x.ville}` : x.nom, dates(x));
 function rendCherche() {
   const q = $('#quoi').value, r = cherche(index, q), d = x => etat.centre && x.lat != null ? km(etat.centre, x) : null;
   const rang = (nom, infos, suite) => el('li', {}, el('button', { onclick: suite }, el('b', {}, nom), el('span', {}, infos.filter(Boolean).join(' – '))));
-  const salle = x => rang(x.nom, [x.ville !== x.nom && x.ville, d(x) != null && `${Math.round(d(x))} km`, nbDates(x)], () => ouvreSalle(x));
+  const salle = x => rang(x.nom, [x.ville !== x.nom && x.ville, d(x) != null && `${Math.round(d(x))} km`, x.soirees.size > 0 && nbDates(x)], () => ouvreSalle(x));
   const bloc = (titre, l) => l.length > 0 && el('section', {}, el('h3', {}, titre), el('ul', { class: 'resultats' }, l));
   if (!r) {   // rien de tapé : les endroits où il se passe quelque chose, du plus proche au plus loin
-    const l = index.salles.filter(x => x.soirees.size > 1 && (!etat.centre || d(x) != null)).sort((a, b) => etat.centre ? d(a) - d(b) : b.soirees.size - a.soirees.size).slice(0, 20);
+    const l = index.salles.filter(x => (x.soirees.size > 1 || x.boite) && (!etat.centre || d(x) != null)).sort((a, b) => etat.centre ? d(a) - d(b) : b.soirees.size - a.soirees.size).slice(0, 20);
     return remplis($('#trouve'), bloc(etat.centre ? `Boîtes et salles autour de ${etat.centre.moi ? 'toi' : etat.centre.nom}` : 'Boîtes et salles', l.map(salle)));
   }
+  const artistes = bloc('Artistes', r.artistes.slice(0, 12).map(a => rang(a.nom, [nbDates(a)], () => ouvreArtiste(a)))), salles = bloc('Boîtes et salles', r.salles.slice(0, 8).map(salle));
   remplis($('#trouve'),
-    bloc('Artistes', r.artistes.slice(0, 12).map(a => rang(a.nom, [nbDates(a)], () => ouvreArtiste(a)))),
-    bloc('Boîtes et salles', r.salles.slice(0, 8).map(salle)),
+    ...(r.salles[0]?.cle === cle(q) && r.artistes[0]?.cle !== cle(q) ? [salles, artistes] : [artistes, salles]),   // « kalt » : la boîte avant Kalte Liebe
     r.soirees.length > 0 && el('section', {}, el('h3', {}, 'Soirées'), el('ol', {}, r.soirees.slice(0, 30).map(ligne))),
     !r.artistes.length && !r.salles.length && !r.soirees.length && el('p', { class: 'vide' }, `Rien pour « ${q.trim()} » dans les soirées à venir.`));
 }
@@ -347,7 +382,7 @@ async function chercheVille() {
 
 // ---------- Styles ----------
 function rendStyles() {
-  const b = bornes(), base = soirees.filter(s => passe.temps(s, b) && passe.lieu(s) && passe.genre(s));
+  const b = bornes(), base = enBoites() ? boites.filter(passe.lieu) : soirees.filter(s => passe.temps(s, b) && passe.lieu(s) && passe.genre(s));
   const nb = Object.fromEntries(STYLES.map(([id]) => [id, base.filter(s => s.styles.includes(id)).length]));
   $('#stylesListe').replaceChildren(...Object.entries(FAMILLES).map(([f, { nom, couleur }]) => {
     const ids = STYLES.filter(s => s[2] === f).map(s => s[0]), tous = ids.every(i => etat.styles.includes(i));
@@ -356,7 +391,7 @@ function rendStyles() {
       el('h3', {}, el('span', {}, nom), ids.length > 1 && el('button', { onclick: () => bascule(ids, !tous) }, tous ? 'Tout enlever' : 'Tout prendre')),
       el('div', { class: 'choix' }, ids.map(i => el('button', { 'aria-pressed': String(etat.styles.includes(i)), onclick: () => bascule([i], !etat.styles.includes(i)) }, i === 'autre' ? 'Autre ou inconnu' : INFOS[i].nom, el('small', {}, String(nb[i]))))));
   }));
-  $('#okStyles').textContent = `Voir ${pluriel(base.filter(passe.style).length, 'soirée')}`;
+  $('#okStyles').textContent = `Voir ${pluriel(base.filter(passe.style).length, enBoites() ? 'boîte' : 'soirée')}`;
 }
 
 // ---------- Insta ----------
@@ -406,7 +441,7 @@ const FOND = {
     soirees: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
-    // De loin, les 4 pays de la carte ressortent ; de près, tout le sol prend la même teinte.
+    // De loin, les 5 pays de la carte ressortent ; de près, tout le sol prend la même teinte.
     { id: 'fond', type: 'background', paint: { 'background-color': ['interpolate', ['linear'], ['zoom'], 6.5, '#2d2f32', 8, '#3f4246'] } },
     { id: 'voisins', type: 'fill', source: 'voisins', maxzoom: 8, paint: { 'fill-color': '#3f4246' } },
     { id: 'france', type: 'fill', source: 'dep', paint: { 'fill-color': '#3f4246' } },
@@ -429,6 +464,7 @@ const FOND = {
       'circle-stroke-color': ['case', ['get', 'gens'], '#ffffff', ['get', 'flou'], ['get', 'c'], '#000000'],   // cerclé de blanc : quelqu'un de l'agenda y va
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['get', 'gens'], 2.5, 1.2], 8, ['case', ['get', 'gens'], 4, ['get', 'flou'], 3, 2]] } },
     { id: 'nombres', type: 'symbol', source: 'soirees', minzoom: 7, filter: ['>', ['get', 'n'], 1], layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['case', ['get', 'flou'], '#ffffff', '#000000'] } },
+    { id: 'noms-boites', type: 'symbol', source: 'soirees', minzoom: 8.5, filter: ['has', 'nom'], layout: { 'text-field': ['get', 'nom'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.1], 'text-optional': true }, paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 1.6 } },
     { id: 'centre', type: 'circle', source: 'zone', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 3.5, 'circle-color': '#000', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } },
   ],
 };
@@ -456,6 +492,11 @@ function creeCarte() {
   carte.on('click', e => {
     const p = e.point, m = 12;
     const vus = [...new Set(carte.queryRenderedFeatures([[p.x - m, p.y - m], [p.x + m, p.y + m]], { layers: ['points'] }).flatMap(f => f.properties.ids.split(',')))];
+    if (enBoites()) {
+      const l = vus.map(id => boites.find(x => x.id === id)).filter(Boolean);
+      if (l.length > 8 && carte.getZoom() < 11) return carte.easeTo({ center: e.lngLat, zoom: carte.getZoom() + 2.5 });
+      return l.length === 1 ? ouvreBoite(l[0]) : l.length && ouvrePile(`${l.length} boîtes ici`, l);
+    }
     const l = vus.map(id => soirees.find(s => s.id === id)).filter(Boolean).sort((a, b) => debutDe(a) - debutDe(b));
     if (!l.length) return;
     if (l.length === 1) return ouvreFlyer(l[0]);
@@ -479,8 +520,9 @@ function poseCarte(recadre, vif) {
     const k = `${s.lat.toFixed(3)},${s.lon.toFixed(3)}`;
     lieux.set(k, [...(lieux.get(k) || []), s]);
   }
+  const b = enBoites() && bornes(), somme = l => l.reduce((n, x) => n + datesBoite(x, b).length, 0);
   carte.getSource('soirees').setData({ type: 'FeatureCollection', features: [...lieux.values()].map(l => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [l[0].lon, l[0].lat] },
-    properties: { ids: l.map(s => s.id).join(','), n: l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville'), gens: l.some(s => agenda.gens(s.id)) } })) });
+    properties: { ids: l.map(s => s.id).join(','), n: b ? somme(l) : l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville'), gens: !b && l.some(s => agenda.gens(s.id)), ...(b && { nom: l.length > 1 ? `${l.length} boîtes` : l[0].nom }) } })) });
   const c = etat.centre, zone = autour() ? cercle(c, etat.rayon) : null;
   carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
   // Pendant qu'on glisse, la carte ne bouge que si le cercle va sortir de l'écran ; elle se recadre quand on lâche.
@@ -504,10 +546,14 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.vers) vue(b.dataset.vers);
-  else if (b.dataset.periode === 'dates') { $('#du').min = $('#au').min = iso(new Date()); $('#du').value = etat.du; $('#au').value = etat.au; ouvre('dates'); }
-  else if (b.dataset.periode) { etat.periode = etat.periode === b.dataset.periode ? 'tout' : b.dataset.periode; maj(); }   // retoucher un filtre l'enlève
-  else if (b.dataset.genre) { etat.genre = etat.genre === b.dataset.genre ? '' : b.dataset.genre; maj(); }
+  else if (b.dataset.genre) { etat.genre = etat.genre === b.dataset.genre ? '' : b.dataset.genre; maj(); }   // retoucher un filtre l'enlève
 });
+const choisitDates = () => { $('#du').min = $('#au').min = iso(new Date()); $('#du').value = etat.du; $('#au').value = etat.au; ouvre('dates'); };
+$('#quand').onchange = e => {
+  if (e.target.value === 'dates') { e.target.value = etat.periode; return choisitDates(); }   // rien ne change avant « Voir »
+  etat.periode = e.target.value; maj();
+};
+$('#puceDates').onclick = choisitDates;
 $('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendZones(); ouvre('ou'); };
 $('#maPosition').onclick = () => localise(false);
 $('#ville').oninput = chercheVille;
@@ -539,7 +585,7 @@ function rendLegende() {
 // ---------- Démarrage ----------
 const lis = async (f, defaut) => { try { const r = await fetch(f, { cache: 'no-cache' }); return r.ok ? await r.json() : defaut; } catch { return defaut; } };
 async function charge() {
-  const [s, e, c, v, w] = await Promise.all([lis('data/soirees.json'), lis('data/etat.json'), lis('data/comptes-insta.json', []), lis('data/villes.json', []), lis('data/villes-voisins.json', [])]);
+  const [s, e, c, v, w, z] = await Promise.all([lis('data/soirees.json'), lis('data/etat.json'), lis('data/comptes-insta.json', []), lis('data/villes.json', []), lis('data/villes-voisins.json', []), lis('data/boites.json', [])]);
   suivi = e; comptes = c;
   villes = [...v.map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cles: [cle(nom)] })),
     ...w.map(([nom, pays, lat, lon, hab, autres]) => ({ nom, pays, lat, lon, hab, cles: [nom, ...(autres || '').split('|')].filter(Boolean).map(cle) }))];
@@ -549,7 +595,9 @@ async function charge() {
     $('#soirees').replaceChildren(el('li', { class: 'vide' }, el('p', {}, s ? 'Le robot passe sur les sources. Rouvre l’appli dans quelques minutes.' : 'Rouvre l’appli une fois connecté : elle marchera ensuite hors ligne.')));
     return;
   }
-  index = indexe(soirees.filter(s => finDe(s) > new Date()));
+  const avenir = soirees.filter(s => finDe(s) > new Date()), parId = new Map(avenir.map(s => [s.id, s]));
+  boites = z.map((x, i) => ({ ...x, id: `b${i}`, soirees: (x.s || []).map(id => parId.get(id)).filter(Boolean) }));
+  index = indexe(avenir, boites);
   agenda.charge(soirees);
   $('#fraicheur').textContent = `Dernier passage du robot : ${dateHeure(new Date(s.genere))}.`;
   maj({ recadre: true });

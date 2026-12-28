@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { centreVille, finCalcul, finCredible, instant, Refus } from './outils.mjs';
 import { fusionne, gardeIds } from './fusion.mjs';
 import { placeAdresses } from './adresses.mjs';
+import { relieBoites } from './boites.mjs';
+import programmes from './sources/boites.mjs';
 import guddewellen from './sources/guddewellen.mjs';
 import mauerpfeiffer from './sources/mauerpfeiffer.mjs';
 import openagenda from './sources/openagenda.mjs';
@@ -22,7 +24,7 @@ import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, tasoiree, toxicfamily, kulturs, ticketmaster, instagram];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, programmes, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, tasoiree, toxicfamily, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.
@@ -68,4 +70,6 @@ for (const p of passages) {
 if (!soirees.length) { console.error('Aucune soirée : on garde le fichier précédent.'); process.exit(1); }
 writeFileSync(ici('../data/soirees.json'), `{"genere":"${maintenant}","soirees":${lignes(soirees)}}\n`);
 writeFileSync(ici('../data/etat.json'), JSON.stringify({ genere: maintenant, total: soirees.length, sources: passages.map(p => p.etat) }, null, 1) + '\n');
-console.log(`→ ${soirees.length} soirées après fusion de ${fiches.length} fiches.`);
+const boites = await relieBoites(lis('../data/annuaire.json', []), soirees);
+writeFileSync(ici('../data/boites.json'), lignes(boites) + '\n');
+console.log(`→ ${soirees.length} soirées après fusion de ${fiches.length} fiches. ${boites.length} boîtes, dont ${boites.filter(b => b.s.length).length} avec des dates.`);

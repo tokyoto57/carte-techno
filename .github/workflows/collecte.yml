@@ -47,11 +47,11 @@ jobs:
           # On repart de la dernière version du dépôt et on y pose les fichiers du robot, entiers :
           # jamais de fusion ligne à ligne, qui casserait les données.
           mkdir -p "$RUNNER_TEMP/robot"
-          cp --parents data/soirees.json data/etat.json robot/cache/*.json "$RUNNER_TEMP/robot"
+          cp --parents data/soirees.json data/etat.json data/boites.json robot/cache/*.json "$RUNNER_TEMP/robot"
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
             cp -r "$RUNNER_TEMP/robot/." .
-            git add data/soirees.json data/etat.json robot/cache
+            git add data/soirees.json data/etat.json data/boites.json robot/cache
             if git diff --cached --quiet; then echo "Rien de nouveau"; break; fi
             git commit -qm "Soirées du $(TZ=Europe/Paris date '+%d/%m à %Hh%M')"
             git push && break

@@ -209,17 +209,17 @@ export function distanceKm(a, b) {
   return 12742 * Math.asin(Math.sqrt(s));
 }
 
-// Les 4 pays de la carte. Chaque zone sert à écarter une position absurde (0,0, ou un autre continent).
-export const PAYS = { FR: 'France', LU: 'Luxembourg', BE: 'Belgique', DE: 'Allemagne' };
+// Les 5 pays de la carte. Chaque zone sert à écarter une position absurde (0,0, ou un autre continent).
+export const PAYS = { FR: 'France', LU: 'Luxembourg', BE: 'Belgique', DE: 'Allemagne', NL: 'Pays-Bas' };
 const ZONES = {
   FR: [[41.2, 51.3, -5.6, 9.8], [15.7, 16.6, -61.9, -60.9], [14.3, 14.95, -61.3, -60.7], [2, 6, -54.7, -51.5], [-21.5, -20.7, 55.1, 55.9], [-13.1, -12.5, 44.9, 45.4]],
-  LU: [[49.42, 50.2, 5.7, 6.55]], BE: [[49.47, 51.53, 2.5, 6.45]], DE: [[47.2, 55.1, 5.8, 15.1]],
+  LU: [[49.42, 50.2, 5.7, 6.55]], BE: [[49.47, 51.53, 2.5, 6.45]], DE: [[47.2, 55.1, 5.8, 15.1]], NL: [[50.7, 53.6, 3.3, 7.3]],
 };
 export const dansPays = (lat, lon, pays = 'FR') => Number.isFinite(lat) && Number.isFinite(lon) && (ZONES[pays] || []).some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
-const NOMS_PAYS = { FR: 'france fr', LU: 'luxembourg luxemburg letzebuerg lu', BE: 'belgique belgium belgie belgien be', DE: 'allemagne germany deutschland de' };
-export const codePays = nom => Object.keys(NOMS_PAYS).find(c => NOMS_PAYS[c].split(' ').includes(cle(nom))) || null;
+const NOMS_PAYS = { FR: 'france|fr', LU: 'luxembourg|luxemburg|letzebuerg|lu', BE: 'belgique|belgium|belgie|belgien|be', DE: 'allemagne|germany|deutschland|de', NL: 'pays bas|netherlands|the netherlands|nederland|niederlande|holland|hollande|nl' };
+export const codePays = nom => Object.keys(NOMS_PAYS).find(c => NOMS_PAYS[c].split('|').includes(cle(nom))) || null;
 
-// Pays d'une position d'après les frontières (Natural Earth, précision d'environ 1 km) : LU, BE, DE ou null.
+// Pays d'une position d'après les frontières (Natural Earth, précision d'environ 1 km) : LU, BE, DE, NL ou null.
 const FRONTIERES = JSON.parse(readFileSync(new URL('../lib/pays.json', import.meta.url))).features
   .map(f => [f.properties.pays, f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates]);
 const dedans = ([x, y], anneau) => {
@@ -237,13 +237,13 @@ const cleVille = nom => cle(nom).replace(/\bst\b/g, 'saint').replace(/\bste\b/g,
 export const VILLES = lisVilles('villes.json').map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cle: cleVille(nom) }));
 const parCle = new Map();
 for (const v of VILLES) if (!parCle.has(v.cle)) parCle.set(v.cle, v);
-// Villes de Belgique, d'Allemagne et du Luxembourg, avec leurs noms locaux : « Trier » → Trèves
+// Villes de Belgique, d'Allemagne, du Luxembourg et des Pays-Bas, avec leurs noms locaux : « Trier » → Trèves
 const VOISINES = new Map();
 for (const [nom, pays, lat, lon, hab, autres] of lisVilles('villes-voisins.json'))
-  for (const n of [nom, ...(autres || '').split('|')].filter(Boolean)) { const k = pays + cleVille(n); if (!VOISINES.has(k)) VOISINES.set(k, { nom, pays, dep: null, lat, lon, hab, cle: cleVille(nom) }); }
-// « L-1475 Luxembourg City », « 50667 Köln », « Köln-Kalk », « Halle (Saale) »
+  for (const n of [nom, nom.replace(/ \(.*/, ''), ...(autres || '').split('|')].filter(Boolean)) { const k = pays + cleVille(n); if (!VOISINES.has(k)) VOISINES.set(k, { nom, pays, dep: null, lat, lon, hab, cle: cleVille(nom) }); }
+// « L-1475 Luxembourg City », « 50667 Köln », « 1012 AB Amsterdam », « Köln-Kalk », « Halle (Saale) »
 function villeVoisine(nom, pays) {
-  const c = cleVille(nom).replace(/^(?:(?:l|b|d) )?\d{4,5} /, '');
+  const c = cleVille(nom).replace(pays === 'NL' ? /^(?:nl )?\d{4} (?:[a-z]{2} )?(?=[a-z])/ : /^(?:(?:l|b|d) )?\d{4,5} /, '');
   const mots = c.split(' ');
   for (let n = mots.length; n > 0; n--) { const v = VOISINES.get(pays + mots.slice(0, n).join(' ')); if (v) return v; }
   return null;

@@ -5,9 +5,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { telecharge, distanceKm, dansPays } from './outils.mjs';
 import { cle } from '../lib/styles.js';
 
-const FICHIER = new URL('cache/adresses.json', import.meta.url), MAX = 90;   // nouvelles adresses par passage
+const FICHIER = new URL('cache/adresses.json', import.meta.url), MAX = 240;   // nouvelles adresses par passage
 const API = 'https://nominatim.openstreetmap.org/search';
-const VOIE = /^(rue|place|avenue|quai|route|all[ée]e|boulevard|chemin|esplanade|square|cours)\b|(stra(ss|ß)e|straat|laan|plein|platz|weg|kaai)\b/i;
+const VOIE = /^(rue|place|avenue|quai|route|all[ée]e|boulevard|chemin|esplanade|square|cours)\b|(stra(ss|ß)e|straat|laan|plein|platz|weg|kaai|kade|gracht|dijk|singel|allee|damm|ufer|ring)\b/i;
 // Cherché par son nom, un lieu doit être une salle ou un endroit où on fait la fête : « Garage » n'est pas un garage auto.
 const SALLES = new Set(['nightclub', 'music_venue', 'events_venue', 'event_venue', 'arts_centre', 'theatre', 'community_centre', 'conference_centre', 'exhibition_centre', 'concert_hall', 'bar', 'pub', 'stadium', 'sports_centre', 'festival_grounds', 'social_centre', 'dance', 'cafe', 'restaurant', 'attraction', 'museum', 'park', 'theme_park', 'castle', 'townhall', 'convention_centre', 'camp_site', 'horse_racing', 'raceway', 'hall']);
 

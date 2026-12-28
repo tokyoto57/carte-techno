@@ -11,7 +11,7 @@ const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,first
 
 export default {
   id: 'billetteries', nom: 'Fnac Spectacles et See Tickets', site: 'https://openagenda.com', acces: 'API ouverte, Licence Ouverte',
-  lis: () => interroge(`location_countrycode in ("FR","LU","BE","DE") and originagenda_uid in (${Object.keys(AGENDAS).map(u => `"${u}"`).join(',')}) and (${MOTS.map(m => `search(title_fr,"${m}") or search(longdescription_fr,"${m}")`).join(' or ')})`, CHAMPS),
+  lis: () => interroge(`location_countrycode in ("FR","LU","BE","DE","NL") and originagenda_uid in (${Object.keys(AGENDAS).map(u => `"${u}"`).join(',')}) and (${MOTS.map(m => `search(title_fr,"${m}") or search(longdescription_fr,"${m}")`).join(' or ')})`, CHAMPS),
   traduis: lignes => lignes.map(traduis).filter(Boolean),
 };
 

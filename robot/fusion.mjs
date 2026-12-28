@@ -5,20 +5,27 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
   + 'silvester neujahr im am mit und der die das nye new year nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
-function mots(e) {
+// Ce qui sert à chaque comparaison n'est calculé qu'une fois par fiche : il y a plus d'un million de paires à regarder.
+const garde = calcul => { const m = new WeakMap(); return e => { if (!m.has(e)) m.set(e, calcul(e)); return m.get(e); }; };
+const infos = garde(e => {
+  const debut = instant(e.debut), fin = finCalcul(e);
+  return { debut, fin, nuit: nuit(e), long: fin - debut > 40 * 36e5, billet: cleBillet(e.billetterie) || cleBillet(e.siteWeb), ville: cle(e.ville), noms: (e.lineup || []).map(cle).filter(n => n.length > 2), nom: ` ${cle(e.nom)} ` };
+});
+
+const mots = garde(e => {
   const hors = new Set([...cle(e.lieu).split(' '), ...cle(e.ville).split(' ')]);
   const tous = cle(e.nom).split(' ').filter(m => m && !VIDES.has(m));
   const utiles = tous.filter(m => !hors.has(m));
   return new Set(utiles.length ? utiles : tous);
-}
+});
 
 export function ressemblance(a, b) {
   const A = mots(a), B = mots(b), communs = [...A].filter(m => B.has(m));
@@ -27,13 +34,11 @@ export function ressemblance(a, b) {
 }
 
 export function memeSoiree(a, b) {
-  const billetA = cleBillet(a.billetterie) || cleBillet(a.siteWeb), billetB = cleBillet(b.billetterie) || cleBillet(b.siteWeb);
+  const A = infos(a), B = infos(b), billetA = A.billet, billetB = B.billet;
   if (billetA && billetA === billetB) return true;
-  const long = e => finCalcul(e) - instant(e.debut) > 40 * 36e5;
-  const chevauche = instant(a.debut) < finCalcul(b) && instant(b.debut) < finCalcul(a);
-  if (nuit(a) !== nuit(b) && !(chevauche && (long(a) || long(b)))) return false;
+  if (A.nuit !== B.nuit && !((A.long || B.long) && A.debut < B.fin && B.debut < A.fin)) return false;
   const placees = a.lat != null && b.lat != null, km = placees ? distanceKm(a, b) : Infinity;
-  const memeVille = !!a.ville && cle(a.ville) === cle(b.ville);
+  const memeVille = !!a.ville && A.ville === B.ville;
   const r = ressemblance(a, b);
   const artistes = artistesCommuns(a, b);
   // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
@@ -43,7 +48,7 @@ export function memeSoiree(a, b) {
     return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
   }
   // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
-  if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(instant(a.debut) - instant(b.debut)) <= 36e5;
+  if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(A.debut - B.debut) <= 36e5;
   const proches = memeVille || (placees && km < 12);
   if (proches && (r >= 0.6 || artistes >= 2)) return true;
   // « Paris » sans adresse pour une salle de banlieue : même heure, même nom et au moins deux artistes en commun.
@@ -61,8 +66,8 @@ const jumelle = (a, b) => {
   return r === 1 && a.precision === 'exact' && b.precision === 'exact' && a.lat != null && b.lat != null && distanceKm(a, b) < 0.4;
 };
 
-const noms = e => (e.lineup || []).map(cle).filter(n => n.length > 2);
-const dansNom = (n, e) => n.length > 2 && ` ${cle(e.nom)} `.includes(` ${n} `);
+const noms = e => infos(e).noms;
+const dansNom = (n, e) => n.length > 2 && infos(e).nom.includes(` ${n} `);
 // Artistes présents des deux côtés, dans le line-up ou dans le nom de la soirée.
 function artistesCommuns(a, b) {
   const A = noms(a), B = noms(b), communs = new Set();
@@ -74,8 +79,8 @@ const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && dansNom(n, a))
 
 export function fusionne(fiches) {
   const groupes = [];
-  for (const f of [...fiches].sort((a, b) => instant(a.debut) - instant(b.debut))) {
-    const g = groupes.find(g => g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)) && g.some(x => memeSoiree(x, f)));
+  for (const f of [...fiches].sort((a, b) => infos(a).debut - infos(b).debut)) {
+    const g = groupes.find(g => g.some(x => memeSoiree(x, f)) && g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)));
     if (g) g.push(f); else groupes.push([f]);
   }
   // Une fiche sans lieu (7kulturs, parfois) sert à compléter une autre source, pas à créer une soirée.

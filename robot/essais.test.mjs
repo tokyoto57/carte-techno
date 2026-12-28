@@ -1,4 +1,6 @@
 // Vérifie les règles qui comptent : styles, prix, dates, robots.txt, doublons. Lancer : npm test
+import { chezElle, autresSalles } from './boites.mjs';
+import { evenements, dateLocale, traduis as programme } from './sources/boites.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
@@ -147,9 +149,9 @@ test('doublons réunis, deux salles le même soir séparées', () => {
 });
 
 test('4 pays : frontières, noms de villes et adresses en une ligne', async () => {
-  assert.deepEqual([codePays('Germany'), codePays('LU'), codePays('België'), codePays('Pays-Bas')], ['DE', 'LU', 'BE', null]);
-  assert.deepEqual([paysVoisin(49.5995, 6.1165), paysVoisin(49.234, 6.99), paysVoisin(50.63, 5.57), paysVoisin(49.119, 6.176)], ['LU', 'DE', 'BE', null], 'Metz n’est dans aucun des trois voisins');
-  for (const [nom, pays, attendu] of [['Trier', 'DE', 'Trèves'], ['50667 Köln', 'DE', 'Cologne'], ['L-1475 Luxembourg City', 'LU', 'Luxembourg'], ['Gent', 'BE', 'Gand'], ['Bergen', 'BE', 'Mons']]) assert.equal((await centreVille(nom, null, pays))?.nom, attendu, nom);
+  assert.deepEqual([codePays('Germany'), codePays('LU'), codePays('België'), codePays('Pays-Bas'), codePays('Netherlands'), codePays('Suisse')], ['DE', 'LU', 'BE', 'NL', 'NL', null]);
+  assert.deepEqual([paysVoisin(49.5995, 6.1165), paysVoisin(49.234, 6.99), paysVoisin(50.63, 5.57), paysVoisin(52.37, 4.9), paysVoisin(50.85, 5.69), paysVoisin(49.119, 6.176)], ['LU', 'DE', 'BE', 'NL', 'NL', null], 'Metz n’est dans aucun des quatre voisins');
+  for (const [nom, pays, attendu] of [['Trier', 'DE', 'Trèves'], ['50667 Köln', 'DE', 'Cologne'], ['L-1475 Luxembourg City', 'LU', 'Luxembourg'], ['Gent', 'BE', 'Gand'], ['Bergen', 'BE', 'Mons'], ['Den Haag', 'NL', 'La Haye'], ['1012 AB Amsterdam', 'NL', 'Amsterdam'], ["'s-Hertogenbosch", 'NL', 'Bois-le-Duc']]) assert.equal((await centreVille(nom, null, pays))?.nom, attendu, nom);
   assert.deepEqual(await decoupeLieu('den Atelier, 54 rue de Hollerich, L-1740 Luxembourg-Hollerich, Luxembourg', 'LU'), { lieu: 'den Atelier', adresse: '54 rue de Hollerich, L-1740 Luxembourg-Hollerich', ville: 'Luxembourg', dep: null, pays: 'LU' });
   assert.deepEqual(await decoupeLieu('Tanzloft Trier, Castelforte-Straße 2, Trier, Rhineland-Palatinate, Germany', 'LU'), { lieu: 'Tanzloft Trier', adresse: 'Castelforte-Straße 2, Trier', ville: 'Trèves', dep: null, pays: 'DE' });
   assert.deepEqual([dateAnglaise('Saturday, March 20, 2027'), heure24('9:00 pm'), heure24('12:30 am'), heure24('23.00')], ['2027-03-20', '21:00', '00:30', '23:00']);
@@ -359,4 +361,25 @@ test('TaSoirée (Wallonie) : festival hard gardé avec sa place exacte, bal de v
     assert.deepEqual([deux.debut, deux.fin], ['2030-01-22', '2030-01-23'], quand);
   }
   assert.equal(taSoiree(page("Bal des jeunes d'Érezée", [], 'DJ électronique toute la nuit'), 'x'), null);
+});
+
+test('boîtes : une salle retrouve ses soirées, même écrite autrement, et pas celles des autres', () => {
+  const b = { nom: 'Lehmann Club', ville: 'Stuttgart', pays: 'DE', lat: 48.78, lon: 9.17, precision: 'exact' }, s = (lieu, plus) => ({ lieu, ville: 'Stuttgart', pays: 'DE', lat: 48.78, lon: 9.17, precision: 'exact', ...plus });
+  assert.ok(chezElle(b, s('Lehmann')) && chezElle(b, s('LEHMANN CLUB')) && chezElle(b, s('Lehmann', { lat: 48.776, lon: 9.183, precision: 'ville' })));
+  assert.ok(!chezElle(b, s('Climax Institutes')) && !chezElle(b, s('Lehmann', { ville: 'Berlin', lat: 52.5, lon: 13.4 })) && !chezElle(b, s('Club')) && !chezElle(b, s(null)));
+  assert.ok(chezElle({ nom: 'La BAM', ville: 'Metz' }, { lieu: 'LA BAM (Boîte à Musiques)', ville: 'Metz' }) && chezElle({ nom: 'Peacock', alias: ['Gotham'], ville: 'Luxembourg', pays: 'LU' }, { lieu: 'Gotham', ville: 'Luxembourg', pays: 'LU' }));
+  const l = ['01', '02', '03'].map(j => ({ lieu: 'Terminus Club', ville: 'Pantin', dep: '93', debut: `2030-01-${j}T23:00`, styles: ['techno', 'autre'], precision: 'ville' }));
+  assert.deepEqual(autresSalles(l, []).map(x => [x.nom, x.genre, x.l.length, x.classe.styles]), [['Terminus Club', 'soirees', 3, ['techno']]]);
+  assert.equal(autresSalles(l.slice(0, 2), []).length, 0);
+  assert.equal(autresSalles(l, [{ nom: 'Terminus', ville: 'Pantin' }]).length, 0, 'déjà dans l’annuaire');
+});
+
+test('programmes des boîtes : JSON-LD de la page, seulement les soirées électro, style de la maison dit comme tel', () => {
+  const html = `<script type="application/ld+json">{"@type":"ItemList","itemListElement":[{"item":{"@type":"MusicEvent","name":"Klubnacht w/ Surgeon &amp; Lena","startDate":"2030-01-19T22:00:00Z","endDate":"2030-01-20T07:00:00+01:00","url":"/events/klubnacht","performer":[{"name":"Surgeon"}],"offers":{"price":"18.50","priceCurrency":"EUR","availability":"https://schema.org/SoldOut","url":"https://shop.example/123"},"location":{"name":"Club X"}}},{"item":{"@type":"Event","name":"Flohmarkt","startDate":"2030-01-20"}},{"item":{"@type":"Event","name":"Indie Rock Night","startDate":"2030-01-21"}},{"item":{"@type":"Event","name":"Passé","startDate":"2020-01-21"}}]}</script>`;
+  const l = evenements(html, 'https://club.example/programm');
+  assert.deepEqual(l.map(e => [e.nom, e.debut, e.fin, e.url]), [['Klubnacht w/ Surgeon & Lena', '2030-01-19T23:00', '2030-01-20T07:00', 'https://club.example/events/klubnacht'], ['Flohmarkt', '2030-01-20', null, 'https://club.example/programm'], ['Indie Rock Night', '2030-01-21', null, 'https://club.example/programm']]);
+  const club = { nom: 'Club X', ville: 'Cologne', pays: 'DE', genre: 'club', styles: ['techno', 'house'] }, f = l.map(e => programme(e, club)).filter(Boolean);
+  assert.deepEqual(f.map(x => [x.nom, x.styles, x.deduit, x.statut, x.prix, x.lieu, x.billetterie]), [['Klubnacht w/ Surgeon & Lena', ['techno', 'autre'], 'le club', 'complet', 'À partir de 18,50 €', 'Club X', 'https://shop.example/123']]);
+  assert.equal(l.map(e => programme(e, { ...club, genre: 'soirees' })).filter(Boolean).length, 0, 'salle généraliste : il faut un style écrit');
+  assert.deepEqual([dateLocale('2030-07-19T21:00:00Z'), dateLocale('2030-07-19 23:00:00'), dateLocale('2030-07-19T00:00:00'), dateLocale('19.07.2030')], ['2030-07-19T23:00', '2030-07-19T23:00', '2030-07-19', null]);
 });
