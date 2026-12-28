@@ -373,6 +373,7 @@ const ECARTEES = [
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
   ['Le site de den Atelier (Luxembourg)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Ses dates arrivent par See Tickets, sitraka.lu et mes relevés à la main.'],
+  ['regioactive.de (Mannheim, Sarrebruck…)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['paytix.lu et la Kulturfabrik (Luxembourg)', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
 ];
 function rendSources() {

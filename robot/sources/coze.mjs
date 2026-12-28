@@ -5,6 +5,7 @@ import { telecharge, verifieRobots, propre, texteHtml, jsonLd, billetterie, heur
 import { cle, classe, stylesDansTexte } from '../../lib/styles.js';
 import { sortieElectro, genresDansTexte } from '../filtre.mjs';
 
+const V = 2;   // à augmenter quand la lecture des fiches change : tout est relu
 const SITE = 'https://www.coze.fr', RECENT = 270 * 864e5, BUDGET = 5 * 6e4, MAX = 170;
 // Les fiches qui ont une chance d'être de l'électro passent en premier, le reste suit au fil des passages.
 const PISTE = /techno|tekno|hard|trance|rave|electro|house|club|klub|kalt|saglio|camina|karmen|vault|kulture|dj|bounce|bass|acid|nye|nuit|night|soiree|party|dance|core|warehouse|laiterie|grillen|noumatrouff/;
@@ -22,11 +23,11 @@ export default {
     }
     if (!liens.length) throw new Error('le plan du site de Coze ne donne plus de fiches');
     const pages = {}, depart = Date.now();
-    let lues = 0, ratees = 0;
+    let lues = 0, ratees = 0, reste = 0;
     for (const { url, maj } of liens.sort((a, b) => PISTE.test(b.url) - PISTE.test(a.url) || b.maj.localeCompare(a.maj))) {
       const deja = cache[url];
-      if (deja && deja.maj === maj) { pages[url] = deja; continue; }
-      if (lues >= MAX || Date.now() - depart > BUDGET) { if (deja) pages[url] = deja; continue; }
+      if (deja && deja.maj === maj && deja.v === V) { pages[url] = deja; continue; }
+      if (lues >= MAX || Date.now() - depart > BUDGET) { reste++; if (deja) pages[url] = deja; continue; }
       let html;
       try { await verifieRobots(url); html = await telecharge(url, { type: 'texte', essais: 2, delai: 20000 }); }
       catch (e) { if (e.constructor.name === 'Refus') throw e; if (deja) pages[url] = deja; continue; }
@@ -34,8 +35,9 @@ export default {
       const fiche = lisFiche(html);
       if (!fiche) ratees++;
       const trouve = fiche && traduis(fiche, url);
-      pages[url] = trouve ? { maj, fiche: trouve } : { maj };
+      pages[url] = trouve ? { v: V, maj, fiche: trouve } : { v: V, maj };
     }
+    console.log(`· Coze : ${lues} fiches ouvertes, ${reste} à voir aux prochains passages`);
     if (lues > 10 && ratees > lues * 0.8) throw new Error('les fiches de Coze ont changé de format');
     return pages;
   },
@@ -48,7 +50,9 @@ const local = d => /Z$/.test(d) ? heureParis(Date.parse(d)) : d.slice(0, 16);
 
 export function lisFiche(html) {
   const h = String(html).split(/Ces (?:é|&eacute;|&#233;)v(?:é|&eacute;|&#232;|è|&egrave;)nements pourraient/i)[0];   // la suite de la page parle d'autres soirées
-  const nom = texteHtml(h.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]), ld = jsonLd(html).find(b => b.startDate) || {}, corps = h.slice(h.search(/<h1\b/));
+  // Le titre affiché est découpé lettre par lettre pour l'animation : on prend celui des données structurées ou de l'onglet.
+  const ld = jsonLd(html).find(b => b.startDate) || {}, onglet = propre(h.match(/<title\b[^>]*>([\s\S]*?)<\/title>/)?.[1])?.match(/^(.+?)\s+–\s+(?:du|le|les|jusqu|à partir|dès)\b.*\|\s*Coze$/i)?.[1];
+  const nom = propre(ld.name) || onglet || texteHtml(h.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<\/?(?:span|div|b|i|em|strong)\b[^>]*>/g, '')), corps = h.slice(h.search(/<h1\b/));
   const texte = texteHtml(corps), quand = texte.match(/(?:Du|Le|Dès le)\s+(\d{1,2}(?:er)? \p{L}+ 20\d\d)(?:\s+au\s+(\d{1,2}(?:er)? \p{L}+ 20\d\d))?(?:\s*(?:De|À|A|Dès|A partir de|À partir de)\s*(\d{1,2})\s?h(\d{2})?(?:\s*(?:à|-)\s*(\d{1,2})\s?h(\d{2})?)?)?/u);
   const jour = quand ? jourFr(quand[1]) : ld.startDate ? local(ld.startDate).slice(0, 10) : null;
   if (!nom || !jour) return null;
@@ -81,10 +85,12 @@ export function traduis(f, url) {
     lineup.push(...l.split(/\s*[,•|]\s*|\s+\/\s+/).map(n => n.replace(/\s*[[(].*$/, '').trim()).filter(n => n && n.length < 45));
   }
   const sommes = [...f.prix.matchAll(/(\d{1,3})(?:[.,](\d{1,2}))?(?=\s*(?:€|euros?\b|(?:à|-|–)\s*\d{1,3}(?:[.,]\d{1,2})?\s*(?:€|euros?\b)))/g)].map(m => +`${m[1]}.${m[2] || 0}`), mini = Math.min(...sommes);
+  // « De 23h à 0h » : l'heure de fin n'est pas la vraie, on la laisse de côté.
+  if (f.h1 >= '20:00' && f.h2 === '00:00') f = { ...f, h2: null };
   const lendemain = f.h2 && (f.dernier && f.dernier > f.jour ? f.dernier : f.h1 && f.h2 < f.h1 ? new Date(Date.parse(f.jour) + 864e5).toISOString().slice(0, 10) : f.jour);
   return {
     nom: f.nom, debut: f.h1 ? `${f.jour}T${f.h1}` : f.jour, fin: f.h2 && f.h1 ? `${lendemain}T${f.h2}` : f.dernier && f.dernier > f.jour ? f.dernier : null,
-    lieu: f.salle, adresse: f.rue && f.cp && f.ville ? `${f.rue}, ${f.cp} ${f.ville}` : null, ville: f.ville, dep: f.cp?.slice(0, 2) || null, pays: 'FR', lat: null, lon: null, precision: 'ville',
+    lieu: f.salle && f.ville ? f.salle.replace(new RegExp(`\\s+-\\s+${f.ville.replace(/[^\p{L}\p{N} -]/gu, '.')}$`, 'iu'), '') : f.salle, adresse: f.rue && f.cp && f.ville ? `${f.rue}, ${f.cp} ${f.ville}` : null, ville: f.ville, dep: f.cp?.slice(0, 2) || null, pays: 'FR', lat: null, lon: null, precision: 'ville',
     ...style, lineup: [...new Set(lineup)], orga: [], prix: sommes.length ? `${new Set(sommes).size > 1 ? 'À partir de ' : ''}${String(mini).replace('.', ',')} €` : /\b(gratuit|entr[ée]e libre|free)\b/i.test(f.prix) ? 'Gratuit' : null,
     billetterie: billetterie(propre(f.vente)), statut: /\b(annul[ée]e?)\b/i.test(f.nom) ? 'annule' : /\b(complet|sold out)\b/i.test(f.nom) ? 'complet' : null, source: { nom: 'Coze', url },
   };
