@@ -1,6 +1,6 @@
 // wou.lu : agenda des sorties du Luxembourg et de la Grande Région (Metz, Trèves, Sarrebruck), tenu à la main par une petite équipe.
 // robots.txt ouvert, aucune condition contre la lecture automatique. On lit la liste « Soirées », puis la fiche des soirées nouvelles ou modifiées.
-import { telecharge, verifieRobots, propre, texteHtml, lienOk, billetterie, decoupeLieu, paysVoisin, dansPays, heure24, instant } from '../outils.mjs';
+import { dors, telecharge, verifieRobots, propre, texteHtml, lienOk, billetterie, decoupeLieu, paysVoisin, dansPays, heure24, instant } from '../outils.mjs';
 import { cle } from '../../lib/styles.js';
 import { sortieElectro } from '../filtre.mjs';
 
@@ -14,7 +14,11 @@ export default {
     const cartes = new Map();
     for (let n = 1; n <= 8; n++) {
       const avant = cartes.size;
-      for (const c of lisListe(await telecharge(`${LISTE}&page=${n}`, { type: 'texte' }))) cartes.set(c.chemin, c);
+      // La première page revient parfois vide : on redemande deux fois avant de conclure.
+      for (let essai = 0; essai < (n === 1 ? 3 : 1) && cartes.size === avant; essai++) {
+        if (essai) await dors(8000);
+        for (const c of lisListe(await telecharge(`${LISTE}&page=${n}`, { type: 'texte' }))) cartes.set(c.chemin, c);
+      }
       if (cartes.size === avant) break;
     }
     if (!cartes.size) throw new Error('la liste de wou.lu a changé de format');

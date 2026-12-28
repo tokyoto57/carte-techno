@@ -27,7 +27,7 @@ export default {
 
 export function traduis(p) {
   const d = p.detail || {}, offre = [d.offers].flat()[0] || {}, a = d.location?.address || {}, pays = PAYS[p.isoCountry] ? p.isoCountry : 'FR';
-  const ville = propre(p.nameTown)?.replace(/, Universitätsstadt$/, '') || null, nom = propre(d.location?.name), adresseDansNom = /\b\d{4,5}\b/.test(nom || '');
+  const ville = propre(p.nameTown)?.replace(/, Universitätsstadt$/, '').replace(/^(tba|tbd|tbc|secret.*|geheim.*)$/i, '') || null, nom = propre(d.location?.name), adresseDansNom = /\b\d{4,5}\b/.test(nom || '');
   const lieu = nom && !adresseDansNom && nom !== 'Party Place' && nom !== ville ? nom : null;
   const adresse = adresseDansNom ? nom : a.streetAddress ? propre(`${a.streetAddress}, ${[a.postalCode, a.addressLocality].filter(Boolean).join(' ')}`) : null;
   const lat = +p.geoLat, lon = +p.geoLon;

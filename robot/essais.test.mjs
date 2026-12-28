@@ -411,6 +411,9 @@ test('doublons : même page lue par deux chemins, même nom au même endroit ; d
   const ailleurs = { lieu: 'Tresor', lat: 47.25, lon: -1.5, source: { nom: 'x', url: 'https://tresor.example/' } };
   assert.equal(fusionne([f('manuel', 'Klubnacht'), f('boites', 'Klubnacht', ailleurs)]).length, 2, 'deux « Klubnacht » le même soir');
   assert.equal(fusionne([f('manuel', 'NTO Live'), f('boites', 'NTO after-show', ailleurs)]).length, 2, 'le concert et son after');
+  const autre = { source: { nom: 'x', url: 'https://autre.example/' } };
+  assert.equal(fusionne([f('boites', 'RAVEINDUSTRY', { lieu: 'Stollen 134' }), f('boutiques', 'RAVE INDUSTRY', { lieu: 'Stollen134', debut: '2030-01-19T23:30', ...autre })]).length, 1, 'mêmes noms à un espace près');
+  assert.equal(fusionne([f('harderstylemap', 'NYE Rave FCK'), f('boutiques', 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk', autre)]).length, 1, 'un nom qui ne dit rien, même heure et même salle');
   const jardin = { lieu: 'Jugendpark', precision: 'ville', ...programme };
   assert.equal(fusionne([f('manuel', 'PollerWiesen Opening', jardin), f('boites', 'PollerWiesen Opening Day', { suppose: true, source: { nom: 'x', url: 'https://autre.example/' } })])[0].lieu, 'Jugendpark', 'la salle supposée par le robot ne l’emporte pas');
 });
@@ -456,6 +459,8 @@ test('Boutiques des orgas : ticket.io et stagedates, seulement les soirées tech
   assert.equal(s.debut, '2027-02-26T22:00'); assert.equal(s.ville, 'Mainz'); assert.deepEqual(s.styles, ['tekno']); assert.deepEqual(s.orga, ['Geballerrave']); assert.equal(s.prix, 'À partir de 23 €');
   assert.equal(traduis(e({}, { addressLocality: 'Lech', addressCountry: 'AT' }), { nom: 'KSOT' }), null);           // l'Autriche n'est pas sur la carte
   assert.equal(traduis(e({ name: 'Weinprobe', description: 'Riesling und Käse' }), { nom: 'Weingut' }), null);
+  assert.equal(traduis(e({ name: 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk / Tekk | 31.12.' }), { nom: 'Ellen Noir' }).nom, 'NYE RAVE');
+  assert.equal(traduis(e({ name: 'FORWARD #1/2027 | ROOF175 Mainz' }), {}).nom, 'FORWARD #1/2027'); assert.equal(traduis(e({ name: 'TEKK JAHRESTICKET 2027' }), {}), null);
   assert.equal(traduis(e({ name: '▬ DECLINE B-DAY ▬', description: 'Tekk' }), { nom: 'Ellen Noir' }).nom, 'DECLINE B-DAY');
 });
 

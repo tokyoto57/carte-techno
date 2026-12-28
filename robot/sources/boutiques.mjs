@@ -28,9 +28,10 @@ export default {
 async function ticketio(boutiques, cache, pages) {
   const depart = Date.now();
   let lues = 0, refus = 0;
-  for (const { boutique: url } of boutiques) {
+  // Les jamais lues d'abord, puis les plus anciennes ; une boutique vide n'est revue que tous les trois jours.
+  for (const { boutique: url } of [...boutiques].sort((a, b) => (cache[a.boutique]?.essai || 0) - (cache[b.boutique]?.essai || 0))) {
     const avant = cache[url];
-    if (avant?.v === V && Date.now() - avant.essai < 10 * HEURE || Date.now() - depart > BUDGET || refus > 2) { if (avant) pages[url] = avant; continue; }
+    if (avant?.v === V && Date.now() - avant.essai < (avant.evenements.length ? 10 : 70) * HEURE || Date.now() - depart > BUDGET || refus > 2) { if (avant) pages[url] = avant; continue; }
     await dors(1000);   // chaque boutique a son sous-domaine, mais c'est la même maison
     try {
       let robots = avant?.robots;
@@ -44,7 +45,7 @@ async function ticketio(boutiques, cache, pages) {
     }
   }
   const p = boutiques.map(b => pages[b.boutique]).filter(Boolean);
-  console.log(`· ticket.io : ${boutiques.length} boutiques, ${lues} lues cette fois, ${p.filter(x => x.evenements.length).length} avec des dates (${p.reduce((n, x) => n + x.evenements.length, 0)}), ${p.filter(x => x.souci).length} en panne${refus > 2 ? ` ; ${p.find(x => x.souci)?.souci}` : ''}`);
+  console.log(`· ticket.io : ${boutiques.length} boutiques, ${lues} lues cette fois, ${p.filter(x => x.evenements.length).length} avec des dates (${p.reduce((n, x) => n + x.evenements.length, 0)}), ${p.filter(x => x.souci).length} en panne, ${boutiques.length - p.length} pas encore lues${refus > 2 ? ` ; ${p.find(x => x.souci)?.souci}` : ''}`);
 }
 
 // « strezzkidz-pres-new-year-rave-sky-club-leipzig-sky-club-20270109-uyqDt » → { mots, jour }
@@ -107,6 +108,12 @@ async function stagedates(cache, pages) {
 }
 
 // « ▬ NAME ▬ 08.01.27 » : on retire les décorations et la date au bout du nom.
+// « NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk » → « NYE RAVE » ; « FORWARD #1/2027 | Tanzhaus West » → « FORWARD #1/2027 » : le reste est déjà écrit ailleurs.
+const RIEN = /^(?:(?:\d+|floors?|acts?|stages?|areas?|headliner|tekk?|tekno|hardtekk?|hardtechno|ab|p\d\d|mit|muttizettel|hard|techno|uptempo|schranz|hardstyle|hardcore|frenchcore|gabber|trance|house|bounce|groove|industrial|melodic|rave|party|und|and|more|mehr|am|den|jan|feb|januar|februar|marz|april|mai|juni|juli)\s?)+$/;
+export const court = (n, e, b) => {
+  const s = n.split(/\s+[|/•]\s+/), la = ` ${cle(`${e.lieu || ''} ${e.ville || ''} ${b?.nom || ''}`)} `;
+  return s.filter((x, i) => { const c = cle(x), mots = c.split(' ').filter(m => !/^\d+$/.test(m)); return !i || c && !RIEN.test(c) && !mots.every(m => la.includes(` ${m} `)); }).join(' | ');
+};
 const nu = n => n.replace(/^[^\p{L}\p{N}[("'“«#@*!]+/u, '').replace(/[\s▬■□▪●•◆★☆|–—~-]+$/u, '').replace(/\s*[|·•–—-]\s*(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\.\d{1,2}\.(?:20)?\d\d\s*$/u, '').trim() || n;
 let clubs = null;
 export function traduis(e, b) {
@@ -116,8 +123,8 @@ export function traduis(e, b) {
   const style = trie(e, chez ? { ...b, genre: 'club', styles: chez.styles } : { ...b, genre: b.styles?.length ? 'club' : 'soirees' }, chez ? 'le club' : 'l’orga'), pays = e.pays ? codePays(e.pays) : codePays(b.pays) || 'DE';
   if (!style || !pays || !e.ville && !b.ville && !e.lieu) return null;   // Autriche, Pologne… : hors de la carte
   return {
-    nom: nu(e.nom), debut: e.debut, fin: e.fin, lieu: e.lieu, adresse: e.adresse, ville: e.ville || b.ville || null, dep: null, pays, lat: null, lon: null, precision: 'ville',
-    ...style, lineup: e.lineup || [], orga: b.nom ? [b.nom] : [], prix: e.prix, billetterie: e.url, statut: e.statut,
+    nom: nu(court(nu(e.nom), e, b)), debut: e.debut, fin: e.fin, lieu: e.lieu, adresse: e.adresse, ville: (e.ville || b.ville || '').replace(/\s+OT\s+.*$/, '') || null, dep: null, pays, lat: null, lon: null, precision: 'ville',
+    ...style, lineup: e.lineup || [], orga: [b.nom || e.organise].filter(Boolean), prix: e.prix, billetterie: e.url, statut: e.statut,
     source: { nom: new URL(e.url).host.replace(/^www\./, ''), url: e.url },
   };
 }

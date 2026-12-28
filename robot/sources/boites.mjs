@@ -27,7 +27,7 @@ export default {
           await verifieRobots(url);
           const html = await telecharge(url, { type: 'texte', essais: 1, delai: 15000 });
           pages[url] = { essai: Date.now(), v: V, ...(await parCalendrier(url, html) || parPage(url, html) || await parFiches(url, html, avant?.v === V && avant.fiches || {}) || { moyen: null, evenements: [], indices: indices(html, url) }) };
-        } catch (e) { pages[url] = { evenements: [], ...avant, essai: Date.now(), v: V, souci: e.message }; }
+        } catch (e) { pages[url] = { evenements: [], ...avant, essai: Date.now(), souci: e.message }; }
       }
     };
     await Promise.all(Array.from({ length: ENSEMBLE }, ouvrier));
@@ -40,7 +40,7 @@ export default {
     const places = new Map(lis('../../data/boites.json').map(b => [`${b.nom}|${b.pays || 'FR'}`, b]));
     // Un orga peut remplir plusieurs salles avec une seule page : chaque soirée va dans la salle que la page nomme, sinon dans la première.
     const parPage = new Map(); for (const b of annuaire) if (pages[page(b)]?.moyen !== 'texte' || b.lecture === 'texte') parPage.set(page(b), [...(parPage.get(page(b)) || []), b]);
-    return [...parPage].flatMap(([url, salles]) => sansAttractions(droitHoraire(pages[url]?.evenements || [])).map(e => { const b = salles.find(b => nomme(e, b)) || salles[0]; return traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)); })).filter(Boolean);
+    return [...parPage].flatMap(([url, salles]) => sansAttractions(droitHoraire(pages[url]?.moyen === 'texte' && pages[url].fiches ? deFiches(pages[url].fiches) : pages[url]?.evenements || [])).map(e => { const b = salles.find(b => nomme(e, b)) || salles[0]; return traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)); })).filter(Boolean);
   },
 };
 
@@ -80,8 +80,13 @@ async function parFiches(url, html, avant) {
     } catch (e) { if (avant[u]) fiches[u] = avant[u]; else vides++; if (e.constructor.name === 'Refus') break; }
     if (vides >= 4 && !Object.keys(fiches).length) return { moyen: null, evenements: [], indices: { ...indices(html, url), fiche: indices(dernier, u) } };
   }
-  const sures = Object.values(fiches).filter(f => !f.texte), vus = new Set(), l = (sures.length ? sures.flatMap(f => f.l) : nettoieNoms(Object.values(fiches).flatMap(f => f.l))).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
-  return l.length ? { moyen: sures.length ? 'fiches' : 'texte', evenements: l, fiches } : null;
+  const l = deFiches(fiches);
+  return l.length ? { moyen: Object.values(fiches).some(f => !f.texte) ? 'fiches' : 'texte', evenements: l, fiches } : null;
+}
+// Des fiches lues une par une à la liste des soirées : les données structurées d'abord, sinon les textes, aux noms nettoyés entre eux.
+function deFiches(fiches) {
+  const sures = Object.values(fiches).filter(f => !f.texte), vus = new Set();
+  return (sures.length ? sures.flatMap(f => f.l) : nettoieNoms(Object.values(fiches).flatMap(f => f.l))).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
 }
 
 // Pour les sites que le robot ne sait pas lire : de quoi comprendre pourquoi, noté dans le cache.
@@ -126,7 +131,7 @@ export function evenement(x, url) {
     ville: propre(typeof a === 'object' ? a.addressLocality : null), pays: propre(typeof a === 'object' ? typeof a.addressCountry === 'object' ? a.addressCountry?.name : a.addressCountry : null),
     lineup: [x.performer, x.performers].flat().filter(Boolean).flatMap(p => (propre(typeof p === 'string' ? p : p.name) || '').split(/\s*[|•·]\s*/)).filter(n => n && n.length < 60),
     texte: propre([x.genre, x.keywords, texteHtml(x.description)].flat().filter(Boolean).join(' '))?.slice(0, 500) || '',
-    prix: cout, billetterie: vente && u && vente.split(/[?#]/)[0].replace(/\/$/, '') === u.replace(/\/$/, '') ? null : vente,
+    organise: propre([x.organizer].flat().map(o => typeof o === 'string' ? o : o?.name).find(Boolean)), prix: cout, billetterie: vente && u && vente.split(/[?#]/)[0].replace(/\/$/, '') === u.replace(/\/$/, '') ? null : vente,
     statut: /Cancel/.test(x.eventStatus) ? 'annule' : /Postpon/.test(x.eventStatus) ? 'reporte' : offres.length && offres.every(o => /SoldOut/.test(o.availability)) || /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(nom) ? 'complet' : null,
     url: u && new URL(u).host.replace(/^www\./, '') === new URL(url).host.replace(/^www\./, '') ? u : url,
   };
@@ -145,7 +150,7 @@ export function sansAttractions(l) {
 }
 
 // Un programme mélange tout : on ne garde que les soirées électro. Dans une boîte techno, une soirée sans style écrit prend celui de la maison, et l'appli le dit.
-const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
+const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|jahresticket|jahreskarte|saisonkarte|saisonticket|dauerkarte|season (?:ticket|pass)|ganzjahresticket|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
 // « 31/12 | NEW YEARS EVE — Club Vaag » : la date et le nom de la boîte sont déjà écrits ailleurs.
 const titre = (n, b) => {
   const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(/^\d{1,2}[./]\d{1,2}[./](?:20)?\d\d\s+/, '').replace(/\s+(?:\d{1,2}[./]\d{1,2}[./]|\d{1,2}\.? \p{L}{3,9} )(?:20)?2\d$/u, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();

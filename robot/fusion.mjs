@@ -9,7 +9,7 @@ export const PRIORITE = {
   nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'boutiques', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
   lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'boutiques', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
-const VIDES = new Set(('s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
+const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage stages line up lineup headliner s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
   + 'klubnacht clubnacht clubnight klubnight klub nacht nights all long afterhour afterhours open air silvester sylvester sylvestre saint reveillon neujahr oudjaar nieuwjaar im am mit und der die das nye new year years eve nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
@@ -45,6 +45,7 @@ export function memeSoiree(a, b) {
   // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
   if (memeVille && a.debut === b.debut && a.debut.length > 10 && memeSalle(a, b) && (sansNom(a) || sansNom(b))) return true;
   if (memeVille && A.nom === B.nom && memeSalle(a, b)) return true;
+  if (memeVille && !sansNom(a) && serre(A.nom) === serre(B.nom) && (memeSalle(a, b) || a.precision !== 'exact' || b.precision !== 'exact')) return true;   // « RAVEINDUSTRY » et « RAVE INDUSTRY »
   if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
     // Deux billetteries différentes pour le même lieu et le même soir : peut-être deux salles, on exige un nom proche.
     return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
@@ -59,9 +60,11 @@ export function memeSoiree(a, b) {
   return km < 40 && (a.precision !== 'exact' || b.precision !== 'exact') && a.debut === b.debut && r >= 0.6 && artistes >= 2;
 }
 
+const serre = t => t.replace(/ /g, '');
 const BANAL = new Set('club klub salle halle hall parc park expo expos exposition expositions theatre centre center zentrum arena stadion festival cafe studio grand grande open'.split(' '));
 const memeSalle = (a, b) => {
   if (!a.lieu || !b.lieu) return false;
+  if (serre(cle(a.lieu)) === serre(cle(b.lieu))) return true;   // « Stollen134 » et « Stollen 134 »
   const M = e => cle(e.lieu).split(' ').filter(m => !cle(a.ville).split(' ').includes(m)), A = M(a), B = M(b), x = ` ${A.join(' ')} `, y = ` ${B.join(' ')} `;
   return (x.length > 4 && y.length > 4 && (x.includes(y) || y.includes(x))) || A.some(m => m.length > 3 && !BANAL.has(m) && B.includes(m));
 };
