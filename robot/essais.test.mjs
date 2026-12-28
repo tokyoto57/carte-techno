@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { controle } from './controle.mjs';
 import { traduis as toxic } from './sources/toxicfamily.mjs';
 import { traduis as mergener } from './sources/mjctrier.mjs';
+import { lisFiche as ficheTaSoiree, traduis as taSoiree } from './sources/tasoiree.mjs';
 import { lisFiche as ficheCoze, traduis as coze } from './sources/coze.mjs';
 import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
 import { indexe, cherche, dates } from '../lib/recherche.js';
@@ -341,4 +342,18 @@ test('Coze (Alsace) : fiche lue, soirée électro gardée, concert de rock ou at
   assert.equal(ficheCoze('<h1>Sans date</h1>'), null);
   const anime = coze(page({ nom: 'VAULT-Club — Techno / Deep', lettres: true, quand: 'Du 31 décembre 2030 au 1er janvier 2031<br>De 23h00 à 00h00' }), 'x');
   assert.deepEqual([anime.nom, anime.debut, anime.fin], ['VAULT-Club — Techno / Deep', '2030-12-31T23:00', '2031-01-01']);
+});
+
+test('TaSoirée (Wallonie) : festival hard gardé avec sa place exacte, bal de village laissé de côté', () => {
+  const page = (nom, line, texte, quand = 'Le Samedi 27 Février 2030', heures = '21:00 → 06:00') => ficheTaSoiree(`<main><nav><a href="/agenda">Agenda</a></nav><h1><span>${nom.split(' ').join('</span> <span>')}</span></h1>
+    <div><span>${quand}</span> <span>${heures}</span></div><div><a href="/lieu-liege-expo-142">Liège Expo</a> <span>Place Louis de Geer 2, Liège</span></div><a href="https://www.google.com/maps/dir/?api=1&destination=50.6468,5.60915">Itinéraire</a>
+    <div><span>31.99€</span> <span>WAVE 1</span></div><h2>À propos</h2>${line.length ? `<h3><svg></svg>Line-up</h3><ul>${line.map(a => `<li><a href="/artiste-x-1">${a}</a></li>`).join('')}</ul>` : ''}<p>${texte}</p>
+    <a href="https://shotgun.live/fr/festivals/teknbass" class="b"><svg></svg> Billetterie en ligne</a><h3>Organisé par</h3><a href="/organisateur-teknbass-109"><img></a><h3>Ça pourrait te plaire</h3><a href="/event-x-1">techno</a></main>`);
+  const f = taSoiree(page('Teknbass Indoor Festival - 20th Edition', ['DYEN', 'SLVL', 'Teksa'], 'Une nuit Hard Techno et Hardcore, DJ toute la nuit.'), 'https://www.tasoiree.be/event-x-1263');
+  assert.deepEqual([f.nom, f.debut, f.fin, f.lieu, f.adresse, f.ville, f.lat, f.precision, f.prix, f.lineup, f.orga, f.billetterie], ['Teknbass Indoor Festival - 20th Edition', '2030-02-27T21:00', '2030-02-28T06:00', 'Liège Expo', 'Place Louis de Geer 2, Liège', 'Liège', 50.6468, 'exact', 'À partir de 31,99 €', ['DYEN', 'SLVL', 'Teksa'], ['teknbass'], 'https://shotgun.live/fr/festivals/teknbass']);
+  assert.ok(f.styles.includes('hard-techno') && f.styles.includes('hardcore'));
+  assert.deepEqual(taSoiree(page('Retro Addict', [], 'Les classiques des années 90'), 'x').autres, ['Retro']);
+  assert.equal(taSoiree(page("Bal de l'An Neuf à Rahier", [], 'Grand bal de la jeunesse avec DJ Seb, bar à cocktails.'), 'x'), null);
+  const deux = taSoiree(page('Energy Festival techno 2030', [], 'Techno', 'Du Vendredi 22 Janvier 2030 au Samedi 23 Janvier 2030', ''), 'x');
+  assert.deepEqual([deux.debut, deux.fin], ['2030-01-22', '2030-01-23']);
 });

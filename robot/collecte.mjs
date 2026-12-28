@@ -17,11 +17,12 @@ import wou from './sources/wou.mjs';
 import toxicfamily from './sources/toxicfamily.mjs';
 import mjctrier from './sources/mjctrier.mjs';
 import coze from './sources/coze.mjs';
+import tasoiree from './sources/tasoiree.mjs';
 import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, toxicfamily, kulturs, ticketmaster, instagram];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, tasoiree, toxicfamily, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.
