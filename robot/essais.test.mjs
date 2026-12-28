@@ -13,7 +13,10 @@ import { traduis as mauerpfeiffer, aVenir } from './sources/mauerpfeiffer.mjs';
 import { traduis as sitraka, candidate } from './sources/sitraka.mjs';
 import { traduis as kulturs, lisIcs } from './sources/kulturs.mjs';
 import { traduis as manuel, confirme } from './sources/manuel.mjs';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { controle } from './controle.mjs';
 import { fusionne, PRIORITE } from './fusion.mjs';
 
 test('variantes d’écriture regroupées, style inconnu gardé dans Autre', () => {
@@ -216,4 +219,18 @@ test('chaque source a son rang, et data/manuel.json est propre', async () => {
     if (pays !== 'FR') assert.ok(await centreVille(e.ville, null, pays), `${e.nom} : ville inconnue, ${e.ville}`);
     assert.ok(manuel(e).styles.length, e.nom);
   }
+});
+
+test('contrôle avant mise en ligne : un fichier mélangé, coupé ou vide bloque tout', () => {
+  const d = mkdtempSync(join(tmpdir(), 'site-')), pose = (f, t) => writeFileSync(join(d, f), t);
+  mkdirSync(join(d, 'data'));
+  pose('app.js', 'const a = 1;\n'); pose('data/soirees.json', '{"soirees":[{"nom":"x"}]}');
+  assert.deepEqual(controle(d), []);
+  pose('data/soirees.json', '{\n<<<<<<< HEAD\n"soirees":[]\n=======\n"soirees":[1]\n>>>>>>> 29df445\n}');
+  assert.match(controle(d).join(), /soirees\.json : deux versions mélangées/);
+  pose('data/soirees.json', '{"soirees":[');
+  assert.equal(controle(d).length, 1);
+  pose('data/soirees.json', '{"soirees":[]}'); pose('app.js', 'const a = ;\n');
+  assert.equal(controle(d).length, 2);
+  rmSync(d, { recursive: true });
 });
