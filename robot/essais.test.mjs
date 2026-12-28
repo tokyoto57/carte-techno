@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
-import { finCredible, lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
+import { finCredible, lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, dansPays, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
 import { traduis as raveparty } from './sources/raveparty.mjs';
 import { traduis as openagenda } from './sources/openagenda.mjs';
 import { traduis as billetteries } from './sources/billetteries.mjs';
@@ -235,7 +235,8 @@ test('chaque source a son rang, et data/manuel.json est propre', async () => {
     assert.ok(e.nom && /^https:/.test(e.lien) && Date.parse(e.vu), e.nom);
     assert.ok(!e.fin || instant(e.fin.length === 10 ? e.fin + 'T23:59' : e.fin) > instant(e.debut), `${e.nom} : fin avant le début`);
     const pays = codePays(e.pays) || 'FR';
-    if (pays !== 'FR') assert.ok(await centreVille(e.ville, null, pays), `${e.nom} : ville inconnue, ${e.ville}`);
+    if (e.lat != null) assert.ok(dansPays(e.lat, e.lon, pays), `${e.nom} : coordonnées hors du pays`);
+    else if (pays !== 'FR') assert.ok(await centreVille(e.ville, null, pays), `${e.nom} : ville inconnue, ${e.ville}`);
     assert.ok(manuel(e).styles.length, e.nom);
   }
 });
