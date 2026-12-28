@@ -5,7 +5,7 @@ import { telecharge, verifieRobots, propre, texteHtml, jsonLd, heureParis, lienO
 import { cle, stylesDansTexte } from '../../lib/styles.js';
 import { sortieElectro } from '../filtre.mjs';
 
-const SITE = 'https://sitraka.lu', PERIME = 10 * 864e5, MAX = 150;   // fiches ouvertes par passage, au plus
+const SITE = 'https://sitraka.lu', PERIME = 10 * 864e5, MAX = 150;   // fiches ouvertes par passage, au plus ; une fiche écartée n'est relue que si sa date ou son lieu change
 const PISTE = /\b(dj|djs|rave|raves|club|clubbing|party|soiree|soirees|night|nights|nuit|nacht|session|sessions|after|afterparty|electro\w*|elektro\w*|house|open air|beats?|bass|loa|festival)\b/;
 const LIEUX = /\b(den atelier|gudde wellen|buvette|rockhal|rotondes|kulturfabrik|ratelach|opderschmelz|encore|gotham|ground|lenox|melusina|rocas|black belval|bouneweger|schungfabrik|flying dutchman|luxexpo|mauerpfeiffer|silodom|sektor heimat|kufa|garage|studio 30|mergener hof|villa wuller|metropolis|entrepot|trinitaires|boite a musiques?|bam|nec|kammgarn)\b/;
 const HORS = /\b(kids?|enfants?|kinder|baby|bebe|famil\w*|workshop|cours|course|yoga|quiz|karaoke|opera|theat\w*|ballet|orchest\w*|orchester|philharmoni\w*|comedy|stand up|exhibition|expo\w*|market|marche|flohmarkt|brocante|run|lauf|trail|walk|marathon|brunch|dinner|gala|latin\w*|salsa|kizomba|bachata|reggaeton|afro\w*|80s|90s|80er|90er|2000er|ue30|u30|ue40|disco fox|schlager|karneval|carnival|cavalcade|fuesent|afterwork|after work|vs|handball|basket\w*|football)\b/;
@@ -21,7 +21,7 @@ export default {
     for (const e of events) {
       if (!candidate(e)) continue;
       const avant = cache[e.slug], signature = `${e.date}|${e.endDate || ''}|${e.location}`;
-      if (avant && avant.signature === signature && Date.now() - avant.lu < PERIME) { pages[e.slug] = avant; continue; }
+      if (avant && avant.signature === signature && (!avant.fiche || Date.now() - avant.lu < PERIME)) { pages[e.slug] = avant; continue; }
       if (ouvertes++ >= MAX) { if (avant) pages[e.slug] = avant; continue; }
       let texte = '';
       try {

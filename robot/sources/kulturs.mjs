@@ -43,7 +43,8 @@ export async function traduis(e) {
   if (!e.SUMMARY || !debut || !url) return null;
   // Quand la salle n'est pas saisie, le site met le lien de billetterie à la place du lieu.
   const lien = /^https?:/.test(e.LOCATION || '') ? billetterie(e.LOCATION) : null;
-  const place = lien || !e.LOCATION ? { lieu: null, adresse: null, ville: null, dep: null, pays: 'BE' } : await decoupeLieu(e.LOCATION, 'BE');
+  const place = lien || !e.LOCATION ? { lieu: null, adresse: null, ville: null, dep: null, pays: null } : await decoupeLieu(e.LOCATION, 'BE');
+  if (!place.ville) place.pays = null;                 // l'agenda est belge, mais annonce aussi Marseille ou Utrecht
   const { styles, autres } = classe((e.CATEGORIES || []).map(propre).filter(c => c && !/7kulturs/i.test(c)));
   const minuit = debut.endsWith('T00:00');   // heure pas saisie
   return {

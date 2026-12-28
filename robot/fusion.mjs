@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'sitraka', 'instagram'],
-  nom: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'instagram'],
-  lien: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'sitraka', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'sitraka', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'sitraka', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -36,6 +36,8 @@ export function memeSoiree(a, b) {
   const memeVille = !!a.ville && cle(a.ville) === cle(b.ville);
   const r = ressemblance(a, b);
   const artistes = artistesCommuns(a, b);
+  // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
+  if (memeVille && a.debut === b.debut && a.debut.length > 10 && memeSalle(a, b) && (sansNom(a) || sansNom(b))) return true;
   if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
     // Deux billetteries différentes pour le même lieu et le même soir : peut-être deux salles, on exige un nom proche.
     return r >= (billetA && billetB ? 0.6 : 0.3) || artistes >= 2 || nomDansLineup(a, b) || nomDansLineup(b, a);
@@ -47,6 +49,9 @@ export function memeSoiree(a, b) {
   // « Paris » sans adresse pour une salle de banlieue : même heure, même nom et au moins deux artistes en commun.
   return km < 40 && (a.precision !== 'exact' || b.precision !== 'exact') && a.debut === b.debut && r >= 0.6 && artistes >= 2;
 }
+
+const memeSalle = (a, b) => { const M = l => cle(l).split(' ').filter(m => m.length > 3 && !cle(a.ville).includes(m)); return M(a.lieu).some(m => M(b.lieu).includes(m)); };
+const sansNom = e => cle(e.nom).split(' ').every(m => VIDES.has(m) || cle(e.ville).split(' ').includes(m) || cle(e.lieu).split(' ').includes(m));
 
 // Une même source peut avoir saisi deux fois la même soirée : même heure, même salle, et les artistes ou le nom concordent.
 const jumelle = (a, b) => {
@@ -77,8 +82,11 @@ export function fusionne(fiches) {
   return groupes.filter(g => g.some(f => !f.incomplet)).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
-const VENDEURS = new Set(['atelier', 'openagenda', 'billetteries', 'ticketmaster']);
+const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
+
+// « FONCLAIR » d'un côté, « Fonclair » de l'autre : même nom, on prend celui qui ne crie pas.
+const nomme = (n, g) => (crie(n) && g.map(f => f.nom).find(x => cle(x) === cle(n) && !crie(x))) || n;
 
 function assemble(g) {
   const trie = (quoi, dernier) => [...g].sort((a, b) => PRIORITE[quoi].indexOf(a.src) - PRIORITE[quoi].indexOf(b.src) || dernier(a) - dernier(b));
@@ -106,8 +114,8 @@ function assemble(g) {
   }
   const e = {
     id: createHash('sha1').update(`${sources.map(s => s.url).sort()[0]}|${horaire.debut}`).digest('hex').slice(0, 10),   // une même page peut annoncer plusieurs dates
-    nom: premier(nom, 'nom'), debut: horaire.debut, fin,
-    lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'), pays: premier(heure, 'pays'),
+    nom: nomme(premier(nom, 'nom'), g), debut: horaire.debut, fin,
+    lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'), pays: (lieu.ville || lieu.lat != null ? lieu : heure.find(f => f.pays) || lieu).pays ?? null,
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
     lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,

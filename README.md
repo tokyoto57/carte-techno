@@ -11,7 +11,6 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 | Source | Accès | Clé |
 |---|---|---|
 | Pages officielles de clubs, salles et festivals (Luxembourg, Belgique, Allemagne) | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
-| den Atelier (Luxembourg) | API publique du site et page de chaque date | non |
 | De Gudde Wëllen (Luxembourg) | agenda public du site | non |
 | sitraka.lu (Luxembourg, Trèves, Sarrebruck, Arlon, Metz) | [données ouvertes](https://sitraka.lu/events-open.json), licence CC BY 4.0 | non |
 | Mauerpfeiffer (Sarrebruck) | programme public du club | non |

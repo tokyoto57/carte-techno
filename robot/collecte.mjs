@@ -4,7 +4,6 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { centreVille, finCalcul, instant, Refus } from './outils.mjs';
 import { fusionne } from './fusion.mjs';
 import { placeAdresses } from './adresses.mjs';
-import atelier from './sources/atelier.mjs';
 import guddewellen from './sources/guddewellen.mjs';
 import mauerpfeiffer from './sources/mauerpfeiffer.mjs';
 import openagenda from './sources/openagenda.mjs';
@@ -18,7 +17,7 @@ import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, atelier, guddewellen, mauerpfeiffer, sitraka, kulturs, ticketmaster, instagram];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, guddewellen, mauerpfeiffer, sitraka, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.

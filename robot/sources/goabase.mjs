@@ -36,7 +36,7 @@ export function traduis(p) {
   const mots = classe([d.keywords || []].flat().flatMap(k => String(k).split(',')));
   const { styles, autres } = mots.styles.some(s => s !== 'autre') ? mots : classe(['psytrance', ...mots.autres]);   // le site est dédié à ce style
   return {
-    nom: propre(p.nameParty), debut: heureParis(p.dateStart), fin: p.dateEnd ? heureParis(p.dateEnd) : null,
+    nom: propre(p.nameParty), debut: heureParis(p.dateStart).replace(/T00:00$/, ''), fin: p.dateEnd ? heureParis(p.dateEnd).replace(/T00:00$/, '') : null,   // minuit pile = heure pas saisie
     lieu, adresse, ville, dep: null, pays, lat: place ? lat : null, lon: place ? lon : null, precision: place && (lieu || adresse) ? 'exact' : 'ville',
     styles, autres, orga: [propre(p.nameOrganizer)].filter(Boolean),
     prix: offre.price > 0 ? `À partir de ${argent(offre.price, offre.priceCurrency)}` : null,

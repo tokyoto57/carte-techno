@@ -8,7 +8,6 @@ import { traduis as openagenda } from './sources/openagenda.mjs';
 import { traduis as billetteries } from './sources/billetteries.mjs';
 import { traduis as harderstylemap } from './sources/harderstylemap.mjs';
 import { traduis as instagram, datesDans } from './sources/instagram.mjs';
-import { traduis as atelier } from './sources/atelier.mjs';
 import { traduis as guddewellen, lisAgenda } from './sources/guddewellen.mjs';
 import { traduis as mauerpfeiffer, aVenir } from './sources/mauerpfeiffer.mjs';
 import { traduis as sitraka, candidate } from './sources/sitraka.mjs';
@@ -147,14 +146,6 @@ test('4 pays : frontières, noms de villes et adresses en une ligne', async () =
   assert.deepEqual([dateAnglaise('Saturday, March 20, 2027'), heure24('9:00 pm'), heure24('12:30 am'), heure24('23.00')], ['2027-03-20', '21:00', '00:30', '23:00']);
 });
 
-test('den Atelier : date, heure, salle et billetterie lues sur la page', async () => {
-  const page = (bio, h = '9:00 pm') => `<script>var d="January 1, 2020"</script><p>Saturday,</p><p>March 20, 2030</p><h2>Ogazón</h2><p>at <a>den Atelier</a> Doors: ${h}</p><a href="https://apps.ticketmatic.com/widgets/atelier/flow/web?event=975&#038;l=en">BUY NOW</a><h3><span>ARTIST</span> BIOGRAPHY</h3><p>${bio}</p><h3>ARTIST LINKS</h3><h3>PRACTICAL INFORMATION</h3><li><b>Venue:</b> <a>den Atelier</a></li><li><b>Where:</b> 54 rue de Hollerich, 1740 Luxembourg</li><li><b>Doors:</b> ${h}</li>`;
-  const f = await atelier(page('She moves between house, techno and everything in between.'), { nom: 'Ogaz&#243;n', url: 'https://www.atelier.lu/shows/ogazon/', genres: ['party'], etat: 'sold-out' });
-  assert.deepEqual([f.nom, f.debut, f.lieu, f.ville, f.pays, f.styles, f.statut, f.billetterie], ['Ogazón', '2030-03-20T21:00', 'den Atelier', 'Luxembourg', 'LU', ['techno'], 'complet', 'https://apps.ticketmatic.com/widgets/atelier/flow/web?event=975&l=en']);
-  assert.equal(await atelier(page('Les tubes des années 90'), { nom: '90s Party', url: 'u', genres: ['party'] }), null);
-  assert.deepEqual((await atelier(page('Danish producer.'), { nom: 'Trentemøller', url: 'u', genres: ['electronica'] })).autres, ['Électronique']);
-});
-
 test('De Gudde Wëllen : seulement les soirées électro, avec leur vraie heure', () => {
   const html = `<div class="w-dyn-items"><div role="listitem" class="w-dyn-item"><div class="agenda_event-date">January 16, 2030</div><div class="agenda_event-venue">De Gudde W&euml;llen</div><a href="/events/frequency"><div class="agenda_event-name x">Frequency</div></a><div class="agenda_event-genre">Clubbing</div></div></div>`;
   const [e] = lisAgenda(html);
@@ -203,6 +194,15 @@ test('style déduit : annoncé comme tel, et effacé dès qu’une page donne le
   const [un] = fusionne([f('manuel', { deduit: 'le club' }), f('openagenda', { styles: ['minimal'] })]);
   assert.deepEqual([un.deduit, un.styles, un.sources.length, un.sources[0].vu], [undefined, ['minimal'], 1, '2030-01-05'], 'même page lue deux fois : une seule ligne, la date la plus fraîche');
   assert.equal(fusionne([f('manuel', { statut: 'complet' })])[0].statut, 'complet');
+});
+
+test('doublons entre pays : le pays suit la fiche qui donne le lieu, un nom vide se rapproche par la salle', () => {
+  const f = (src, nom, plus = {}) => ({ src, vu: '2030-01-01', nom, debut: '2030-12-31T20:00', lieu: 'Hall du Ceva', ville: 'Ath', pays: 'BE', lat: 50.63, lon: 3.78, precision: 'exact', styles: ['hardcore'], autres: [], source: { nom: src, url: `https://${src}/${nom}` }, ...plus });
+  const ath = fusionne([f('harderstylemap', 'Nouvel An 2030 · Pat B'), f('kulturs', 'Nouvel an 2030 Ath', { lieu: 'Ath Hall Ceva' })]);
+  assert.deepEqual([ath.length, ath[0].nom, ath[0].pays], [1, 'Nouvel An 2030 · Pat B', 'BE']);
+  const [bourg] = fusionne([f('raveparty', 'Crazy Festival', { ville: 'Bourg-en-Bresse', pays: undefined, lat: 46.2, lon: 5.2, billetterie: 'https://shotgun.live/fr/festivals/crazy' }), f('kulturs', 'Crazy Festival', { lieu: null, ville: null, lat: null, lon: null, pays: null, incomplet: true, billetterie: 'https://shotgun.live/fr/festivals/crazy' })]);
+  assert.deepEqual([bourg.sources.length, 'pays' in bourg], [2, false]);
+  assert.equal(fusionne([f('guddewellen', 'FONCLAIR'), f('manuel', 'Fonclair')])[0].nom, 'Fonclair');
 });
 
 test('chaque source a son rang, et data/manuel.json est propre', async () => {

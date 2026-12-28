@@ -31,10 +31,10 @@ export function traduis(e, d) {
   const [lon, lat] = e.coordinates || [], ville = propre(e.city), lieu = propre(e.venue?.name);
   const pays = codePays(e.country) || 'FR', place = dansPays(lat, lon, pays) && String(e.coordinates) !== CENTRE_PAR_DEFAUT;
   const debut = heureParis(e.start), fin = e.end ? heureParis(e.end) : null;
-  const sansHeure = debut.endsWith('T00:00') && fin && Date.parse(e.end) - Date.parse(e.start) > 30 * 36e5;   // festival à l'heure pas annoncée
+  const sansHeure = debut.endsWith('T00:00');   // heure pas annoncée
   const { styles, autres } = classe(d.styles.map(s => s[0]));
   return {
-    nom: propre(e.name), debut: sansHeure ? debut.slice(0, 10) : debut, fin: sansHeure ? fin.slice(0, 10) : fin,
+    nom: propre(e.name), debut: sansHeure ? debut.slice(0, 10) : debut, fin: sansHeure && fin ? (fin.slice(0, 10) > debut.slice(0, 10) && Date.parse(e.end) - Date.parse(e.start) > 30 * 36e5 ? fin.slice(0, 10) : null) : fin,
     lieu, ville, dep: null, pays, lat: place ? lat : null, lon: place ? lon : null,
     precision: place && lieu && e.location_precision === 'exact' ? 'exact' : 'ville',
     styles, autres,
