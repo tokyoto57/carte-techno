@@ -11,6 +11,15 @@ export const dors = ms => new Promise(r => setTimeout(r, ms));
 // Le site a dit non (connexion, blocage, captcha) : on n'insiste pas et on ne contourne pas.
 export class Refus extends Error {}
 
+// Sites où le robot ne va jamais, même si leur robots.txt l'autorise : ils lui ont demandé de prouver qu'il est humain, ou leurs conditions
+// interdisent la lecture automatique sans leur accord. Leurs dates viennent de relevés à la main, avec le lien. À retirer d'ici seulement avec leur accord écrit.
+const SANS_ROBOT = {
+  'vérification anti-robot': ['ticket.io', 'regioactive.de', 'atelier.lu', 'ticketswap.com', 'ticketswap.fr', 'ticketswap.de', 'ticketswap.be', 'ticketswap.nl', 'eventim-light.com', 'tixforgigs.com'],
+  'pas de robot sans accord': ['ra.co', 'shotgun.live', 'oazis.app', 'partyflock.nl', 'harderdates.de', 'technoairlines.com', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
+};
+export const sansRobot = hote => Object.keys(SANS_ROBOT).find(r => SANS_ROBOT[r].some(h => hote === h || hote.endsWith('.' + h))) || null;
+const CONTROLE = /security check|sicherheits(?:ü|ue)?berpr(?:ü|ue)fung|sicherheitspr(?:ü|ue)fung|just a moment|attention required|verify (?:that )?you are human|are you (?:a )?(?:human|robot)|captcha|access denied|pardon our interruption|vérification de sécurité/i;
+
 const dernierAppel = new Map();
 export async function telecharge(url, { type = 'json', pause = 1000, essais = 3, delai = 30000, entetes = {} } = {}) {
   const hote = new URL(url).host;   // on ne cite jamais l'adresse complète : elle peut contenir une clé
@@ -37,7 +46,10 @@ export async function telecharge(url, { type = 'json', pause = 1000, essais = 3,
       continue;
     }
     if (!rep.ok) throw Object.assign(new Error(`${hote} répond ${rep.status}`), { code: rep.status });
-    return type === 'json' ? rep.json() : rep.text();
+    if (type === 'json') return rep.json();
+    const texte = await rep.text();
+    if (CONTROLE.test(texte.slice(0, 2e4).match(/<title\b[^>]*>([^<]*)/i)?.[1] || '')) throw new Refus(`${hote} demande une vérification anti-robot`);
+    return texte;
   }
 }
 
@@ -73,7 +85,8 @@ export function robotsPermet(regles, chemin) {
 
 const robotsLus = new Map();
 export async function verifieRobots(url) {
-  const { origin, host, pathname, search } = new URL(url);
+  const { origin, host, pathname, search } = new URL(url), non = sansRobot(host.replace(/^www\./, ''));
+  if (non) throw new Refus(`${host} : ${non}, le robot n'y va pas`);
   if (!robotsLus.has(origin)) {
     let regles;
     try {

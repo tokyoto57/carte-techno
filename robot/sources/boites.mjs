@@ -4,7 +4,7 @@
 // Certains sites n'ont que du texte : le titre de la page et la date écrite à côté (date-ecrite.mjs). Ils ne comptent que si l'annuaire le dit
 // (« lecture »: "texte"), donc après avoir été regardés un par un ; les autres restent en attente dans le cache.
 import { readFileSync } from 'node:fs';
-import { billetterie, codePays, heureParis, instant, jsonLd, lienOk, propre, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
+import { billetterie, codePays, heureParis, instant, jsonLd, lienOk, propre, sansRobot, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
 import { cle, classe, stylesDansTexte } from '../../lib/styles.js';
 import { sortieElectro } from '../filtre.mjs';
 import { lisCalendrier, faits } from '../calendrier-wp.mjs';
@@ -18,7 +18,7 @@ const page = b => b.programme || b.site;
 export default {
   id: 'boites', nom: 'Programmes officiels des boîtes', site: null, acces: 'JSON-LD ou calendrier public de chaque site', videOk: true, pages: true,
   async lis(cache = {}) {
-    const annuaire = lis('../../data/annuaire.json').filter(b => page(b) && b.auto !== false), pages = {}, depart = Date.now(), file = [...new Set(annuaire.map(page))];
+    const annuaire = lis('../../data/annuaire.json').filter(b => page(b) && b.auto !== false && !sansRobot(new URL(page(b)).host.replace(/^www\./, ''))), pages = {}, depart = Date.now(), file = [...new Set(annuaire.map(page))];
     const ouvrier = async () => {
       for (let url; (url = file.shift());) {
         const avant = cache[url], frais = avant && Date.now() - avant.essai < (avant.moyen ? 20 * HEURE : 156 * HEURE);

@@ -1,10 +1,9 @@
-// Les petits orgas n'ont pas de site : leur programme, c'est leur billetterie. Deux plateformes allemandes décrivent chaque soirée en JSON-LD
-// sur des pages publiques, et leurs conditions (relues le 28/12/2026) n'interdisent pas de les lire :
-// - ticket.io : une boutique par orga ou par club, la liste est dans data/boutiques.json ;
-// - stagedates : son plan du site donne toutes ses soirées, avec le nom, la salle et la date dans l'adresse. Tout est lu une fois, en plusieurs passages, celles qui parlent de techno d'abord.
-// robots.txt contrôlé partout, une page par seconde au plus par plateforme. Une page déjà lue n'est relue qu'au bout de quelques heures ou jours.
+// stagedates : la billetterie de beaucoup de clubs et de petits orgas allemands, qui n'ont pas toujours de site à eux.
+// Son plan du site donne toutes ses soirées, avec le nom, la salle et la date dans l'adresse, et chaque page décrit la soirée en JSON-LD.
+// Ses conditions (relues le 28/12/2026) n'interdisent pas la lecture. robots.txt contrôlé, une page par seconde au plus.
+// Tout est lu une fois, en plusieurs passages, les adresses qui parlent de techno d'abord ; ensuite, seules les soirées électro sont relues, tous les deux ou trois jours.
 import { readFileSync } from 'node:fs';
-import { codePays, dors, Refus, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
+import { codePays, Refus, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
 import { cle, stylesDansTexte } from '../../lib/styles.js';
 import { evenements, nomme, trie } from './boites.mjs';
 
@@ -12,41 +11,10 @@ const lis = p => { try { return JSON.parse(readFileSync(new URL(p, import.meta.u
 const HEURE = 36e5, BUDGET = 9 * 6e4, V = 1, MAX_FICHES = 420, STAGEDATES = 'https://stagedates.com';
 
 export default {
-  id: 'boutiques', nom: 'Billetteries des orgas (ticket.io, stagedates)', site: STAGEDATES, acces: 'JSON-LD des pages publiques', pages: true,
-  async lis(cache = {}) {
-    // Une boutique déjà lue comme programme d'une boîte de l'annuaire ne l'est pas une deuxième fois.
-    const deja = new Set(lis('../../data/annuaire.json').map(b => b.programme || b.site)), boutiques = lis('../../data/boutiques.json').filter(b => !deja.has(b.boutique)), pages = {};
-    await Promise.all([ticketio(boutiques, cache, pages), stagedates(cache, pages)]);
-    return { boutiques, pages };
-  },
-  traduis({ boutiques, pages }) {
-    const parPage = new Map(boutiques.map(b => [b.boutique, b]));
-    return Object.entries(pages).flatMap(([url, p]) => (p.evenements || []).map(e => traduis(e, parPage.get(url) || { nom: p.orga || null }))).filter(Boolean);
-  },
+  id: 'stagedates', nom: 'stagedates (clubs et orgas allemands)', site: STAGEDATES, acces: 'JSON-LD des pages publiques', pages: true,
+  async lis(cache = {}) { const pages = {}; await stagedates(cache, pages); return pages; },
+  traduis: pages => Object.values(pages).flatMap(p => (p.evenements || []).map(e => traduis(e, { nom: p.orga || null }))).filter(Boolean),
 };
-
-async function ticketio(boutiques, cache, pages) {
-  const depart = Date.now();
-  let lues = 0, refus = 0;
-  // Les jamais lues d'abord, puis les plus anciennes ; une boutique vide n'est revue que tous les trois jours.
-  for (const { boutique: url } of [...boutiques].sort((a, b) => (cache[a.boutique]?.essai || 0) - (cache[b.boutique]?.essai || 0))) {
-    const avant = cache[url];
-    if (avant?.v === V && Date.now() - avant.essai < (avant.evenements.length ? 10 : 70) * HEURE || Date.now() - depart > BUDGET || refus > 2) { if (avant) pages[url] = avant; continue; }
-    await dors(1000);   // chaque boutique a son sous-domaine, mais c'est la même maison
-    try {
-      let robots = avant?.robots;
-      if (!(robots > Date.now() - 7 * 24 * HEURE)) { await verifieRobots(url); robots = Date.now(); }
-      const html = await telecharge(url, { type: 'texte', essais: 1, delai: 15000 });
-      pages[url] = { essai: Date.now(), v: V, robots, evenements: evenements(html, url) };
-      lues++; refus = 0;
-    } catch (e) {
-      pages[url] = { evenements: [], ...avant, essai: Date.now(), v: V, souci: e.message };
-      if (e instanceof Refus) refus++;
-    }
-  }
-  const p = boutiques.map(b => pages[b.boutique]).filter(Boolean);
-  console.log(`· ticket.io : ${boutiques.length} boutiques, ${lues} lues cette fois, ${p.filter(x => x.evenements.length).length} avec des dates (${p.reduce((n, x) => n + x.evenements.length, 0)}), ${p.filter(x => x.souci).length} en panne, ${boutiques.length - p.length} pas encore lues${refus > 2 ? ` ; ${p.find(x => x.souci)?.souci}` : ''}`);
-}
 
 // « strezzkidz-pres-new-year-rave-sky-club-leipzig-sky-club-20270109-uyqDt » → { mots, jour }
 export const ficheStagedates = url => {
@@ -98,7 +66,7 @@ async function stagedates(cache, pages) {
         const html = await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), titre = texteHtml(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]) || '', e = evenements(html, u)[0];
         // Le style est souvent dans le sous-titre, qui n'est que dans le titre de la page.
         pages[u] = !e ? { essai: Date.now(), v: V, evenements: [], vide: true } : electrique(`${titre} ${e.texte}`)
-          ? { essai: Date.now(), v: V, orga: texteHtml(html.match(/The promoter is ([^<]{2,60})</i)?.[1]) || null, evenements: [{ ...e, texte: `${titre} ${e.texte}`.slice(0, 600) }] } : { essai: Date.now(), v: V, rien: true };
+          ? { essai: Date.now(), v: V, orga: texteHtml(html.match(/The promoter is ([^<]{2,60})</i)?.[1]) || null, evenements: [{ ...e, texte: `${titre} ${e.texte}`.slice(0, 600).replace(/[\ud800-\udbff]$/, '') }] } : { essai: Date.now(), v: V, rien: true };
         lues++;
       } catch (e) { pages[u] = { evenements: [], ...avant, essai: Date.now(), v: V, souci: e.message }; if (e instanceof Refus) throw e; }
     }

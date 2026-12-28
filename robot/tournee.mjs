@@ -53,7 +53,8 @@ for (const e of attente.slice(0, 40)) console.log(`- ${e.debut.slice(0, 10)} ${e
 
 console.log(`
 Où chercher ce qui manque encore (recherche web limitée à ces sites, une ville à la fois, puis la page de la soirée) :
-- ticket.io : petits clubs et orgas allemands. Sarrebruck, Sankt Ingbert, Sarrelouis, Trèves, Karlsruhe, Mannheim, Stuttgart, Francfort, Cologne. Le site bloque le robot : on n'ouvre pas ses pages en série.
+- ticket.io : petits clubs et orgas allemands. Sarrebruck, Sankt Ingbert, Sarrelouis, Trèves, Karlsruhe, Mannheim, Stuttgart, Francfort, Cologne. Le site contrôle les robots : jamais dans le code, seulement par la recherche web, avec le lien.
+- eventim-light.com et tixforgigs.com : pareil, petits orgas allemands, autrichiens et suisses. billetweb.fr, my.weezevent.com et helloasso.com : petits orgas français et romands.
 - ra.co et oazis.app : clubs sans programme en ligne (KALT à Strasbourg, Schrotty et Odonien à Cologne, Climax à Stuttgart).
 - eventfrog.ch : Bâle, Zurich, Berne. petzi.ch : salles de Suisse romande. Sites des clubs d'Amsterdam, Rotterdam, Utrecht, Eindhoven pour les Pays-Bas.
 - ticketswap.fr : par salle ou par artiste, de bonnes pistes pour les clubs allemands et belges. Le site refuse les robots.

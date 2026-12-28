@@ -18,6 +18,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 | wou.lu (clubs du Luxembourg, Metz, Trèves, Sarrebruck) | agenda public du site, robots.txt ouvert | non |
 | Mergener Hof (Trèves) | API publique du calendrier du club, robots.txt ouvert | non |
 | Coze (Strasbourg, Mulhouse, Colmar) | agenda public du magazine, robots.txt ouvert : le robot part du plan du site et n'ouvre que les fiches nouvelles ou modifiées, 300 par passage au plus | non |
+| stagedates (clubs et petits orgas allemands) | billetterie : le robot part du plan du site et ouvre chaque page une fois (JSON-LD), robots.txt contrôlé, 420 pages par passage au plus. Ses conditions n'interdisent pas la lecture | non |
 | Toxic Family (Francfort, Mayence, Darmstadt, Offenbach, Mannheim) | API publique du calendrier, robots.txt ouvert | non |
 | TaSoirée (Liège, Luxembourg belge, Namur, Hainaut) | agenda public, robots.txt ouvert : une cinquantaine de fiches, seules celles de l'électro sont gardées | non |
 | 7kulturs (Belgique) | calendrier public ICS | non |
@@ -35,6 +36,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 
 - `"genre":"club"` : boîte techno. Une soirée sans style écrit prend celui de la maison, et l'appli le dit. `"genre":"soirees"` : salle généraliste, on ne garde que les soirées dont le style est écrit.
 - `"programme"` : la page que le robot lit. `"auto":false` pour qu'il n'y aille pas.
+- `"sauf"` : les noms à écarter (cours, jeux…), `"seulement"` : ce que la page doit dire (« organisé par le Zoo »). Ce sont des expressions régulières, en minuscules et sans accents.
 - `"lecture":"texte"` : le site n'a pas de données structurées, le robot lit le titre et la date écrits sur chaque page. À mettre seulement après avoir vérifié ce que donne le site (le journal du robot dit « en attente », le détail est dans `robot/cache/boites-pages.json`).
 - Une salle absente de l'annuaire y entre toute seule quand elle a au moins 3 soirées techno à venir (`autresSalles` dans `robot/boites.mjs`).
 
@@ -52,7 +54,8 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 
 - Rien d'inventé : une info absente reste absente, l'appli affiche « non précisé ». Les prix et horaires estimés par un site ne sont pas repris.
 - Chaque soirée garde le lien vers ses pages d'origine et sa date de vérification.
-- Un refus (connexion, blocage, robots.txt) arrête la source. Pas de contournement.
+- Un refus (connexion, blocage, robots.txt) arrête la source. Pas de contournement. Une page « Security check » compte comme un refus, même si le site la sert comme une page normale.
+- Les sites qui ont dit non (contrôle anti-robot, ou conditions qui demandent un accord) sont listés dans `SANS_ROBOT` (`robot/outils.mjs`) : le robot ne leur envoie plus aucune demande, même si leur adresse traîne dans l'annuaire ou le relevé. Ne retirer un site de cette liste qu'avec son accord écrit.
 - Un style inconnu va dans « Autre » avec son nom d'origine.
 - L'identifiant d'une soirée ne change pas quand une source s'ajoute ou corrige l'heure (`gardeIds` dans `robot/fusion.mjs`) : les « J'y vais » restent accrochés.
 - Une soirée est un festival si son nom le dit ou si elle dure au moins deux jours (`estFestival`).

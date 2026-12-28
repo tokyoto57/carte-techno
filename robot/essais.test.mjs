@@ -412,8 +412,8 @@ test('doublons : même page lue par deux chemins, même nom au même endroit ; d
   assert.equal(fusionne([f('manuel', 'Klubnacht'), f('boites', 'Klubnacht', ailleurs)]).length, 2, 'deux « Klubnacht » le même soir');
   assert.equal(fusionne([f('manuel', 'NTO Live'), f('boites', 'NTO after-show', ailleurs)]).length, 2, 'le concert et son after');
   const autre = { source: { nom: 'x', url: 'https://autre.example/' } };
-  assert.equal(fusionne([f('boites', 'RAVEINDUSTRY', { lieu: 'Stollen 134' }), f('boutiques', 'RAVE INDUSTRY', { lieu: 'Stollen134', debut: '2030-01-19T23:30', ...autre })]).length, 1, 'mêmes noms à un espace près');
-  assert.equal(fusionne([f('harderstylemap', 'NYE Rave FCK'), f('boutiques', 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk', autre)]).length, 1, 'un nom qui ne dit rien, même heure et même salle');
+  assert.equal(fusionne([f('boites', 'RAVEINDUSTRY', { lieu: 'Stollen 134' }), f('stagedates', 'RAVE INDUSTRY', { lieu: 'Stollen134', debut: '2030-01-19T23:30', ...autre })]).length, 1, 'mêmes noms à un espace près');
+  assert.equal(fusionne([f('harderstylemap', 'NYE Rave FCK'), f('stagedates', 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk', autre)]).length, 1, 'un nom qui ne dit rien, même heure et même salle');
   const jardin = { lieu: 'Jugendpark', precision: 'ville', ...programme };
   assert.equal(fusionne([f('manuel', 'PollerWiesen Opening', jardin), f('boites', 'PollerWiesen Opening Day', { suppose: true, source: { nom: 'x', url: 'https://autre.example/' } })])[0].lieu, 'Jugendpark', 'la salle supposée par le robot ne l’emporte pas');
 });
@@ -449,19 +449,29 @@ test('Programmes en texte : heure étiquetée loin de la date, plage avant la da
   assert.deepEqual(nettoieNoms([{ nom: 'Sa 09/01', titre: 'Tanzhaus West', texte: 'Sa 09/01 RAWK tba. Ab 23 Uhr 09/01 Sa RAWK tba.' }, { nom: 'Sa 20/02', titre: 'Tanzhaus West', texte: 'Sa 20/02 COLOURS mit Mark Dekoda Ab 22 Uhr' }, { nom: 'Fr 29/01', titre: 'Tanzhaus West', texte: 'Fr 29/01 APEX tba. Ab 23 Uhr' }]).map(f => f.nom), ['RAWK', 'COLOURS mit Mark Dekoda', 'APEX']);
 });
 
-test('Boutiques des orgas : ticket.io et stagedates, seulement les soirées techno des pays de la carte', async () => {
-  const { ficheStagedates, parleTechno, traduis } = await import('./sources/boutiques.mjs'), { evenement } = await import('./sources/boites.mjs');
+test('stagedates : adresses, tri, noms raccourcis, seulement les soirées techno des pays de la carte', async () => {
+  const { ficheStagedates, parleTechno, traduis } = await import('./sources/stagedates.mjs'), { evenement } = await import('./sources/boites.mjs');
   assert.deepEqual(ficheStagedates('https://stagedates.com/events/strezzkidz-pres-new-year-rave-sky-club-leipzig-20270109-uyqDt'), { mots: 'strezzkidz pres new year rave sky club leipzig', jour: '2027-01-09', code: 'uyqDt' });
   assert.equal(ficheStagedates('https://stagedates.com/about'), null);
   assert.ok(parleTechno('strezzkidz pres new year rave')); assert.ok(parleTechno('hardtekk nacht')); assert.ok(!parleTechno('weinprobe im keller'));
-  const e = (x, p = {}) => evenement({ '@type': 'Event', name: 'TEKKOVER Vol.6', startDate: '2027-02-26T22:00:00+01:00', endDate: '2027-02-27T06:00:00+01:00', location: { name: 'ROOF175', address: { streetAddress: 'Rheinallee 175', postalCode: '55120', addressLocality: 'Mainz', addressCountry: 'DE', ...p } }, offers: { price: 23, priceCurrency: 'EUR' }, description: 'Hardtekk bis morgens', ...x }, 'https://hardevents.ticket.io/');
+  const e = (x, p = {}) => evenement({ '@type': 'Event', name: 'TEKKOVER Vol.6', startDate: '2027-02-26T21:00:00.000Z', endDate: '2027-02-27T05:00:00.000Z', location: { name: 'ROOF175', address: { streetAddress: 'Rheinallee 175', postalCode: '55120', addressLocality: 'Mainz', addressCountry: 'DE', ...p } }, offers: { price: 23, priceCurrency: 'EUR' }, description: 'Hardtekk bis morgens', ...x }, 'https://stagedates.com/events/x-20270226-AbCdE');
   const s = traduis(e({}), { nom: 'Geballerrave' });
   assert.equal(s.debut, '2027-02-26T22:00'); assert.equal(s.ville, 'Mainz'); assert.deepEqual(s.styles, ['tekno']); assert.deepEqual(s.orga, ['Geballerrave']); assert.equal(s.prix, 'À partir de 23 €');
-  assert.equal(traduis(e({}, { addressLocality: 'Lech', addressCountry: 'AT' }), { nom: 'KSOT' }), null);           // l'Autriche n'est pas sur la carte
-  assert.equal(traduis(e({ name: 'Weinprobe', description: 'Riesling und Käse' }), { nom: 'Weingut' }), null);
-  assert.equal(traduis(e({ name: 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk / Tekk | 31.12.' }), { nom: 'Ellen Noir' }).nom, 'NYE RAVE');
+  assert.equal(traduis(e({}, { addressLocality: 'Lech', addressCountry: 'AT' }), {}), null);           // l'Autriche n'est pas sur la carte
+  assert.equal(traduis(e({ name: 'Weinprobe', description: 'Riesling und Käse' }), {}), null);
+  assert.equal(traduis(e({ name: 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk / Tekk | 31.12.' }), {}).nom, 'NYE RAVE');
   assert.equal(traduis(e({ name: 'FORWARD #1/2027 | ROOF175 Mainz' }), {}).nom, 'FORWARD #1/2027'); assert.equal(traduis(e({ name: 'TEKK JAHRESTICKET 2027' }), {}), null);
-  assert.equal(traduis(e({ name: '▬ DECLINE B-DAY ▬', description: 'Tekk' }), { nom: 'Ellen Noir' }).nom, 'DECLINE B-DAY');
+  assert.equal(traduis(e({ name: '▬ DECLINE B-DAY ▬', description: 'Tekk' }), {}).nom, 'DECLINE B-DAY');
+});
+
+test('Sites qui ont dit non : le robot n’y va jamais, et une page de contrôle est un refus', async () => {
+  const { sansRobot, telecharge, verifieRobots, Refus } = await import('./outils.mjs'), vrai = globalThis.fetch;
+  assert.ok(sansRobot('ellennoir.ticket.io')); assert.ok(sansRobot('ra.co')); assert.equal(sansRobot('weticket.io'), null); assert.equal(sansRobot('stagedates.com'), null);
+  let appels = 0; globalThis.fetch = async () => { appels++; return new Response('<title>Security check</title>', { status: 200 }); };
+  try {
+    await assert.rejects(verifieRobots('https://ellennoir.ticket.io/'), Refus); assert.equal(appels, 0, 'aucune demande envoyée');
+    await assert.rejects(telecharge('https://controle.example/', { type: 'texte', essais: 1, pause: 0 }), Refus);
+  } finally { globalThis.fetch = vrai; }
 });
 
 test('Boîtes : noms à écarter (« sauf ») et ce que la page doit dire (« seulement »)', async () => {
