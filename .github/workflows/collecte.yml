@@ -36,6 +36,10 @@ jobs:
           TICKETMASTER_KEY: ${{ secrets.TICKETMASTER_KEY }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      - name: Garder l'agenda éveillé
+        # Supabase met en pause une base gratuite sans visite pendant 7 jours. Ce passage fait aussi le ménage des vieilles soirées.
+        run: for i in 1 2 3; do curl -fsS --max-time 20 https://pnmfvluyoljrhpkuiewr.supabase.co/functions/v1/amis; echo; sleep 2; done
+        continue-on-error: true
       - name: Enregistrer
         run: |
           git config user.name "robot-carte-techno"

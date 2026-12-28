@@ -30,7 +30,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 /* Barre du haut : où, quand, quoi */
 .barre{flex:none;background:var(--noir);padding-top:env(safe-area-inset-top)}
-.ou{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;font:700 23px/1.1 var(--titre)}
+.tete{display:flex}
+.loupe{flex:none;width:56px;display:grid;place-items:center}
+.loupe svg{width:26px;height:26px}
+.ou{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;font:700 23px/1.1 var(--titre)}
 .ou span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ou::after{content:"";width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);flex:none}
 
@@ -49,16 +52,15 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .filtres::-webkit-scrollbar{display:none}
 .filtres button{flex:none;min-height:40px;padding:0 13px;border:2px solid var(--joint);font-weight:500;white-space:nowrap}
 .filtres button[aria-pressed=true]{background:var(--craie);border-color:var(--craie);color:var(--noir);font-weight:600}
-.filtres .styles{order:-1}
 
 /* Zones */
 main{flex:1;min-height:0;position:relative}
-.liste,.insta{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;background:var(--beton);padding-bottom:24px;visibility:hidden}
+.liste,.insta,.agenda{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;background:var(--beton);padding-bottom:24px;visibility:hidden}
 .carte{position:absolute;inset:0;isolation:isolate}
 #carte{position:absolute;inset:0;background:var(--beton)}
-[data-vue=liste] .liste,[data-vue=insta] .insta{visibility:visible;z-index:2}
-.onglets{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--noir);padding-bottom:env(safe-area-inset-bottom)}
-.onglets button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;font-size:14px;font-weight:500;color:var(--poussiere)}
+[data-vue=liste] .liste,[data-vue=insta] .insta,[data-vue=agenda] .agenda{visibility:visible;z-index:2}
+.onglets{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--noir);padding-bottom:env(safe-area-inset-bottom)}
+.onglets button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;font-size:14px;font-weight:500;color:var(--poussiere)}
 .onglets button[aria-current=page]{color:var(--noir);background:var(--craie);font-weight:600}
 
 /* Sur la carte */
@@ -92,6 +94,39 @@ main{flex:1;min-height:0;position:relative}
 .liste footer{padding:22px 16px;color:var(--poussiere);display:grid;gap:8px;justify-items:start}
 .liste footer button{min-height:44px;color:var(--craie);font-weight:600;text-decoration:underline;text-underline-offset:4px}
 
+/* Qui y va : une étiquette blanche pour moi, noire pour les autres. Les mêmes, en petit, sur le mur de l'agenda. */
+.gens{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.gens span{background:var(--noir);color:var(--craie);padding:1px 8px 2px;font-weight:600;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gens .moi{background:var(--craie);color:var(--noir)}
+
+/* Agenda : le mur du mois. Chaque dalle est un jour, chaque sortie un papier collé dessus. */
+.agenda .entete button{display:flex;align-items:center;gap:8px;color:var(--craie);font-weight:600}
+.agenda .entete button span,.pastille{background:var(--craie);color:var(--noir);min-width:22px;padding:1px 6px;font:700 15px/20px var(--texte);text-align:center;text-decoration:none}
+.pastille{position:absolute;top:6px;left:calc(50% + 9px)}
+[aria-current=page] .pastille{background:var(--noir);color:var(--craie)}
+.sansPseudo{display:grid;gap:14px;padding:16px;background:var(--dalle)}
+.sansPseudo p{max-width:44ch}
+.agenda .filtres{padding:14px 16px 0}
+.mois{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:8px 4px 0;text-align:center}
+.mois button{height:48px;font:600 34px/1 var(--titre);text-align:center}
+.mois button:disabled{visibility:hidden}
+.jours,.mur{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 12px}
+.jours{color:var(--poussiere);font-size:15px;text-align:center;padding-bottom:5px}
+.mur{grid-auto-rows:minmax(60px,auto);padding-bottom:18px}
+.mur li{display:grid;background:var(--dalle)}
+.mur b{padding:6px 7px;font:800 22px/1 var(--pochoir)}
+.mur .passe{background:none}
+.mur .passe>b{color:#83888e}
+.mur .auj{box-shadow:inset 0 0 0 3px var(--craie)}
+.mur button{display:grid;align-content:space-between;background:var(--papier);color:var(--noir)}
+.mur .auj button{margin:3px}
+.mur button span{display:flex;flex-wrap:wrap;gap:2px;padding:0 4px 4px}
+.mur i{min-width:19px;padding:0 2px;font:600 14px/19px var(--texte);text-align:center;background:var(--noir);color:var(--craie)}
+.mur .moi{background:var(--craie);color:var(--noir);box-shadow:inset 0 0 0 2px var(--noir)}
+#sorties{border-top:2px solid var(--noir)}
+.titreMois{padding:24px 16px 8px;border-bottom:1px solid var(--joint)}
+.titreMois h3{font-size:24px}
+
 /* Insta */
 .insta>h1,.insta>h2,.insta>p{padding:16px 16px 0}
 .insta>h2{padding-top:30px;padding-bottom:6px;font-size:23px}
@@ -110,6 +145,7 @@ dialog::backdrop{background:rgb(0 0 0/.62)}
 dialog[open]{animation:monte .18s ease-out}
 @keyframes monte{from{transform:translateY(28px)}}
 .panneau{background:var(--noir);padding:0 16px calc(20px + env(safe-area-inset-bottom))}
+.haut h2:focus{outline:0}
 .haut{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--noir);min-height:64px}
 .fermer{width:48px;height:48px;margin-right:-10px;font:400 34px/1 var(--texte);text-align:center}
 .plein{display:block;width:100%;min-height:52px;background:var(--craie);color:var(--noir);font-weight:600;font-size:18px;text-align:center}
@@ -135,6 +171,44 @@ legend{font-weight:600;padding:0 0 8px}
 .bas{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--noir);padding:12px 0 calc(20px + env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom))}
 .bas button:first-child{padding:0 14px;font-weight:500;border:2px solid var(--joint)}
 #pileListe{margin:0 -16px}
+#pileNote{color:var(--poussiere);font-size:16px;padding-bottom:12px}
+#pileNote a{color:var(--craie);font-weight:600}
+#cherche{height:92dvh}
+#trouve section{margin-top:24px}
+#trouve h3{font-size:22px;padding-bottom:6px}
+#trouve ol{margin:0 -16px}
+#trouve .vide{padding:24px 0}
+.resultats button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;width:100%;padding:11px 0;border-bottom:1px solid var(--joint)}
+.resultats button:hover{background:var(--beton)}
+.resultats b{font:700 21px/1.15 var(--titre)}
+.resultats span{color:var(--poussiere);font-size:16px}
+.mot{font-weight:600}
+.mot:not(:empty){padding:12px 14px;background:var(--craie);color:var(--noir)}
+#amisCorps{padding-bottom:10px}
+#amisCorps section,#amisCorps details{margin-top:28px}
+#amisCorps h3{font-size:24px;padding-bottom:4px}
+#amisCorps h4{font:700 21px/1.15 var(--titre);margin:0}
+.ligneForm{display:grid;grid-template-columns:1fr auto;gap:8px}
+.ligneForm .plein{width:auto;padding:0 18px}
+.note{margin-top:12px;color:var(--poussiere);font-size:16px}
+.gensListe li{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--joint)}
+.gensListe b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gensListe button{min-height:44px;padding:0 10px;font-weight:500;color:var(--poussiere)}
+.gensListe .oui{background:var(--craie);color:var(--noir);font-weight:600}
+.choix .oui{background:var(--craie);border-color:var(--craie);color:var(--noir);font-weight:600}
+.large{width:100%;min-height:50px;margin-top:10px;border:2px solid var(--joint);font-weight:600;text-align:center}
+.groupe{padding:12px 14px 14px;margin-top:10px;background:var(--beton)}
+.groupe p{margin-top:2px;color:var(--poussiere)}
+.groupe .choix{margin-top:12px}
+.invite{padding:14px;margin-top:6px;background:var(--beton);font-weight:500}
+.invite .choix{margin-top:12px}
+.fait{margin-top:10px;font:700 24px/1.1 var(--titre)}
+.code{margin-top:14px;padding:14px;border:2px solid var(--craie)}
+.code b{display:block;margin:4px 0 8px;font:700 30px/1.1 var(--titre);letter-spacing:.02em}
+.code button{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#amisCorps summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#amisCorps summary::after{content:"";width:9px;height:9px;margin-left:12px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg)}
+#amisCorps details .choix{margin-top:20px}
 #sourcesListe{display:grid;gap:6px;padding-bottom:10px}
 #sourcesListe h3{font-size:22px;margin-top:20px}
 #sourcesListe li{padding:10px 0;border-bottom:1px solid var(--joint)}
@@ -154,28 +228,39 @@ legend{font-weight:600;padding:0 0 8px}
 .flyer dl{display:grid;gap:12px;margin:18px 0;padding-top:16px;border-top:3px solid var(--noir)}
 .flyer dt{font-weight:600}
 .flyer dd{margin:0;overflow-wrap:anywhere}
+.flyer dd .lien{display:inline;min-height:0;font-weight:500;text-decoration-thickness:2px}
 .flyer dd small{display:block;font-size:15px}
 .billet{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--noir);color:var(--papier);padding:14px 16px;font:700 27px/1.1 var(--titre);text-decoration:none}
 .billet small{font:500 16px var(--texte)}
+.jyvais{display:grid;gap:8px;margin-top:10px}
+.jyvais>p{font-weight:600}
+.jyvais>button{min-height:54px;border:3px solid var(--noir);font:700 24px/1.1 var(--titre);text-align:center}
+.jyvais>.dedans{font:600 17px var(--texte);min-height:46px}
+.lien{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .actions>*{min-height:50px;border:3px solid var(--noir);display:grid;place-items:center;font-weight:600;text-decoration:none}
 .origine{margin-top:20px;font-size:16px;line-height:1.5}
 .origine a{font-weight:600}
 
+/* Petit écran : l'agenda ne dépend ni du lieu ni des filtres, il prend toute la hauteur */
+@media(max-width:899px){
+  [data-vue=agenda] .barre{display:none}
+  .agenda .entete{background:var(--noir);padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px}
+}
 /* Grand écran : la liste à gauche, la carte tout le temps visible */
 @media(min-width:900px){
   body{display:grid;grid-template:auto auto 1fr/440px 1fr}
   .barre{grid-area:1/1}
-  .onglets{grid-area:2/1;grid-template-columns:1fr 1fr;padding:0}
+  .onglets{grid-area:2/1;grid-template-columns:repeat(3,1fr);padding:0}
   .onglets button{flex-direction:row;gap:8px;min-height:48px;font-size:16px}
   .onglets [data-vers=carte]{display:none}
   main{display:contents}
-  .liste,.insta{grid-area:3/1;position:relative;inset:auto}
+  .liste,.insta,.agenda{grid-area:3/1;position:relative;inset:auto}
   .liste{visibility:visible}
-  [data-vue=insta] .liste{visibility:hidden}
+  [data-vue=insta] .liste,[data-vue=agenda] .liste{visibility:hidden}
+  .pastille{position:static}
   .carte{grid-area:1/2/4/3;position:relative;inset:auto}
   .filtres{flex-wrap:wrap}
-  .filtres .styles{order:0}
   dialog{margin:auto;width:480px;max-height:88dvh}
   .flyer{padding:22px 28px 28px;margin:24px auto auto 464px;max-height:calc(100dvh - 48px)}
   .jour{font-size:104px}

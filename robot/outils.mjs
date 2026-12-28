@@ -178,6 +178,14 @@ export function finCalcul(e) {
   return e.debut.length === 10 ? instant(e.debut + 'T23:59') + 8 * 36e5 : instant(e.debut) + 10 * 36e5;
 }
 
+// Une « soirée » de onze mois, c'est une faute de frappe sur la page d'origine : la fin redevient « non précisée ».
+// « Jusqu'au lendemain 23:59 » veut dire que l'heure n'a pas été saisie : on ne garde que le jour.
+export function finCredible(f) {
+  if (!f.fin) return f;
+  if (instant(f.fin) - instant(f.debut) > 12 * 864e5) return { ...f, fin: null };
+  return /T23:59$/.test(f.fin) && f.fin.slice(0, 10) > f.debut.slice(0, 10) ? { ...f, fin: f.fin.slice(0, 10) } : f;
+}
+
 // « Saturday, March 20, 2027 » → 2027-03-20 ; « 9:00 pm » → 21:00
 const MOIS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 export function dateAnglaise(texte) {

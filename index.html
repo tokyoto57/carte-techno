@@ -6,6 +6,9 @@
 <title>Carte techno</title>
 <meta name="description" content="Les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique et en Allemagne, autour de toi ou d'une ville.">
 <meta name="robots" content="noindex">
+<meta property="og:title" content="Carte techno">
+<meta property="og:description" content="Les soirées techno, tekno, hard et trance autour de toi, et qui de tes potes y va.">
+<meta property="og:image" content="https://tokyoto57.github.io/carte-techno/icons/icon-512.png">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png">
@@ -21,18 +24,22 @@
 <body data-vue="carte">
 
 <header class="barre">
-  <button class="ou" id="ouvreOu" aria-haspopup="dialog">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
-    <span id="ouTexte">Partout</span>
-  </button>
+  <div class="tete">
+    <button class="ou" id="ouvreOu" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
+      <span id="ouTexte">Partout</span>
+    </button>
+    <button class="loupe" id="ouvreCherche" aria-haspopup="dialog" aria-label="Chercher un artiste, une boîte ou une soirée"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button>
+  </div>
   <div class="portee" id="portee" hidden></div>
   <div class="filtres" role="group" aria-label="Filtres">
-    <button data-periode="tout">Toutes les dates</button>
-    <button data-periode="weekend" id="puceWeekend">Ce week-end</button>
+    <button id="ouvreStyles" aria-haspopup="dialog">Styles</button>
+    <button data-genre="festival">Festivals</button>
+    <button data-genre="soiree">Soirées</button>
+    <button data-periode="weekend" id="puceWeekend">Week-end</button>
     <button data-periode="7">7 jours</button>
     <button data-periode="30">30 jours</button>
-    <button data-periode="dates" id="puceDates">Choisir les dates</button>
-    <button id="ouvreStyles" class="styles" aria-haspopup="dialog">Tous les styles</button>
+    <button data-periode="dates" id="puceDates" aria-haspopup="dialog">Dates</button>
   </div>
 </header>
 
@@ -47,6 +54,19 @@
       <p id="fraicheur"></p>
       <button id="ouvreSources">Sources et vérifications</button>
     </footer>
+  </section>
+
+  <section class="agenda" id="vueAgenda" aria-label="Agenda">
+    <div class="entete">
+      <h1>Qui va où</h1>
+      <button id="ouvreAmis" aria-haspopup="dialog" hidden>Amis et groupes</button>
+    </div>
+    <div class="sansPseudo" id="sansPseudo" hidden></div>
+    <div class="filtres" id="cercles" role="group" aria-label="Voir l'agenda de" hidden></div>
+    <div class="mois"><button id="moisAvant" aria-label="Mois d'avant">‹</button><h2 id="moisNom" aria-live="polite"></h2><button id="moisApres" aria-label="Mois d'après">›</button></div>
+    <p class="jours" aria-hidden="true"><span>lun</span><span>mar</span><span>mer</span><span>jeu</span><span>ven</span><span>sam</span><span>dim</span></p>
+    <ol class="mur" id="mur"></ol>
+    <ol id="sorties"></ol>
   </section>
 
   <section class="insta" id="vueInsta" aria-label="Comptes Instagram">
@@ -67,13 +87,14 @@
 <nav class="onglets" aria-label="Navigation">
   <button data-vers="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7zM9 4v13M15 7v13"/></svg>Carte</button>
   <button data-vers="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9"/></svg>Liste</button>
+  <button data-vers="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg>Agenda<i class="pastille" id="pastille" hidden></i></button>
   <button data-vers="insta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3l8 4V5L7 9zM18.500 9.500a4 4 0 0 1 0 5"/></svg>Insta</button>
 </nav>
 
 <dialog id="flyer" class="flyer" aria-labelledby="flyerNom"></dialog>
 
 <dialog id="ou" class="panneau" aria-labelledby="ouTitre">
-  <div class="haut"><h2 id="ouTitre">Autour d'où ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="haut"><h2 id="ouTitre" tabindex="-1" autofocus>Autour d'où ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
   <button class="plein" id="maPosition">Autour de moi</button>
   <p id="ouErreur" class="erreur" role="alert" hidden></p>
   <label for="ville">Ou une ville</label>
@@ -84,24 +105,37 @@
 </dialog>
 
 <dialog id="dates" class="panneau" aria-labelledby="datesTitre">
-  <div class="haut"><h2 id="datesTitre">Entre quelles dates ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="haut"><h2 id="datesTitre" tabindex="-1" autofocus>Entre quelles dates ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
   <div class="deux"><label>Du<input type="date" id="du"></label><label>Au<input type="date" id="au"></label></div>
-  <button class="plein" id="okDates">Voir les soirées</button>
+  <div class="bas"><button id="toutesDates">Toutes les dates</button><button class="plein" id="okDates">Voir</button></div>
+</dialog>
+
+<dialog id="cherche" class="panneau" aria-labelledby="chercheTitre">
+  <div class="haut"><h2 id="chercheTitre">Chercher</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <input id="quoi" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Artiste, boîte, soirée, orga" aria-label="Artiste, boîte, soirée ou orga" enterkeyhint="search" autofocus>
+  <div id="trouve"></div>
 </dialog>
 
 <dialog id="styles" class="panneau" aria-labelledby="stylesTitre">
-  <div class="haut"><h2 id="stylesTitre">Quels styles ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="haut"><h2 id="stylesTitre" tabindex="-1" autofocus>Quels styles ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
   <div id="stylesListe"></div>
   <div class="bas"><button id="stylesTous">Tout remettre</button><button class="plein" id="okStyles">Voir</button></div>
 </dialog>
 
 <dialog id="pile" class="panneau" aria-labelledby="pileTitre">
-  <div class="haut"><h2 id="pileTitre"></h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="haut"><h2 id="pileTitre" tabindex="-1" autofocus></h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <p id="pileNote" hidden></p>
   <ol id="pileListe"></ol>
 </dialog>
 
+<dialog id="amis" class="panneau" aria-labelledby="amisTitre">
+  <div class="haut"><h2 id="amisTitre" tabindex="-1" autofocus>Amis et groupes</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <p class="mot" id="amisMot" role="alert"></p>
+  <div id="amisCorps"></div>
+</dialog>
+
 <dialog id="sources" class="panneau" aria-labelledby="sourcesTitre">
-  <div class="haut"><h2 id="sourcesTitre">D'où viennent les soirées</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <div class="haut"><h2 id="sourcesTitre" tabindex="-1" autofocus>D'où viennent les soirées</h2><button class="fermer" aria-label="Fermer">×</button></div>
   <div id="sourcesListe"></div>
 </dialog>
 

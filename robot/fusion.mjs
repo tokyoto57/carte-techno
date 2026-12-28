@@ -82,6 +82,37 @@ export function fusionne(fiches) {
   return groupes.filter(g => g.some(f => !f.incomplet)).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
+// Une soirée garde son identifiant une fois sur la carte, même si une source s'ajoute ou si l'horaire bouge : les « j'y vais » de l'agenda y sont accrochés.
+export function gardeIds(soirees, anciennes) {
+  const range = l => { const m = new Map(); for (const s of l) for (const { url } of s.sources) m.set(url, [...(m.get(url) || []), s]); return m; };
+  const avant = range(anciennes), apres = range(soirees), paires = [];
+  for (const s of soirees) {
+    const vus = new Set(s.sources.flatMap(({ url }) => avant.get(url) || []));
+    for (const a of vus) {
+      const jour = a.debut.slice(0, 10) === s.debut.slice(0, 10);
+      // Une même page peut annoncer plusieurs dates : pour suivre un report, il faut qu'elle n'annonce que cette soirée-là, avant comme après.
+      if (!jour && !s.sources.some(({ url }) => avant.get(url)?.length === 1 && avant.get(url)[0] === a && apres.get(url).length === 1)) continue;
+      paires.push([(jour ? 8 : 0) + (a.debut === s.debut ? 4 : 0) + (cle(a.nom) === cle(s.nom) ? 2 : 0) + (a.id === s.id ? 1 : 0), s, a]);
+    }
+  }
+  const servis = new Map(), pris = new Set();
+  for (const [, s, a] of paires.sort((x, y) => y[0] - x[0])) if (!servis.has(s) && !pris.has(a.id)) { servis.set(s, a.id); pris.add(a.id); }
+  return soirees.map(s => {
+    let id = servis.get(s) || s.id;
+    if (!servis.has(s)) { while (pris.has(id)) id = createHash('sha1').update(id).digest('hex').slice(0, 10); pris.add(id); }
+    return { ...s, id };
+  });
+}
+
+// Festival ou soirée ? La page le dit, le nom le dit, ou ça dure plus d'une nuit (sauf au Nouvel An : là, c'est un club qui ne ferme pas).
+export function estFestival(nom, debut, fin, dit) {
+  const n = cle(nom);
+  if (/\b(after ?show|after ?party|pre ?party|warm ?up|pack \d)\b/.test(n)) return false;
+  if (/\b(festival|festivals|teknival|weekender|open ?air)\b/.test(n)) return true;
+  const long = fin && instant(fin.length === 10 ? fin + 'T23:59' : fin) - instant(debut) > (debut.length === 10 ? 36 : 30) * 36e5;
+  return !!long && !/-(12-3\d|01-01)/.test(debut) || !!dit && !/\s(à|au|aux)\s/i.test(nom);   // « Nina Kraviz au Poney Club » : un concert, même rangé avec les festivals
+}
+
 const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
 
@@ -118,6 +149,7 @@ function assemble(g) {
     lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'), pays: (lieu.ville || lieu.lat != null ? lieu : heure.find(f => f.pays) || lieu).pays ?? null,
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
+    festival: estFestival(nomme(premier(nom, 'nom'), g), horaire.debut, fin, g.some(f => /raveparty\.fr\/festival\//.test(f.source.url) || f.festival)) || null,
     lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli

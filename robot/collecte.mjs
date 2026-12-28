@@ -1,8 +1,8 @@
 // Le robot : interroge chaque source, réunit les doublons, écrit data/soirees.json et data/etat.json.
 // Une source en panne ne casse rien : ses dernières soirées connues restent, avec leur ancienne date de vérification.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { centreVille, finCalcul, instant, Refus } from './outils.mjs';
-import { fusionne } from './fusion.mjs';
+import { centreVille, finCalcul, finCredible, instant, Refus } from './outils.mjs';
+import { fusionne, gardeIds } from './fusion.mjs';
 import { placeAdresses } from './adresses.mjs';
 import guddewellen from './sources/guddewellen.mjs';
 import mauerpfeiffer from './sources/mauerpfeiffer.mjs';
@@ -54,9 +54,9 @@ async function passe(src) {
 }
 
 const passages = await Promise.all(SOURCES.map(passe));
-const fiches = passages.flatMap(p => p.fiches).filter(f => finCalcul(f) > Date.now() && instant(f.debut) < Date.now() + 3 * 365 * 864e5);
+const fiches = passages.flatMap(p => p.fiches).map(finCredible).filter(f => finCalcul(f) > Date.now() && instant(f.debut) < Date.now() + 3 * 365 * 864e5);
 await placeAdresses(fiches);
-const soirees = fusionne(fiches);
+const soirees = gardeIds(fusionne(fiches), lis('../data/soirees.json', {}).soirees || []);
 for (const p of passages) {
   p.etat.nb = fiches.filter(f => f.src === p.etat.id).length;
   console.log(`${p.etat.etat === 'ok' ? '✓' : '·'} ${p.etat.nom} : ${p.etat.nb} soirées${p.etat.message ? ` (${p.etat.message})` : ''}`);

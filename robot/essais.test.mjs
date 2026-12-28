@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
-import { lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
+import { finCredible, lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
 import { traduis as raveparty } from './sources/raveparty.mjs';
 import { traduis as openagenda } from './sources/openagenda.mjs';
 import { traduis as billetteries } from './sources/billetteries.mjs';
@@ -18,7 +18,8 @@ import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { controle } from './controle.mjs';
-import { fusionne, PRIORITE } from './fusion.mjs';
+import { estFestival, gardeIds, fusionne, PRIORITE } from './fusion.mjs';
+import { indexe, cherche, dates } from '../lib/recherche.js';
 
 test('variantes d’écriture regroupées, style inconnu gardé dans Autre', () => {
   for (const v of ['hardtek', 'Hard Tek', 'hard-tek', 'HARDTEKK', 'tekno', 'free tekno']) assert.deepEqual(classe([v]).styles, ['tekno'], v);
@@ -248,4 +249,45 @@ test('contrôle avant mise en ligne : un fichier mélangé, coupé ou vide bloqu
   pose('data/soirees.json', '{"soirees":[]}'); pose('app.js', 'const a = ;\n');
   assert.equal(controle(d).length, 2);
   rmSync(d, { recursive: true });
+});
+
+test('identifiants stables : une source en plus, une heure corrigée, un report, une page à plusieurs dates', () => {
+  const s = (id, nom, debut, ...urls) => ({ id, nom, debut, sources: urls.map(url => ({ url })) });
+  const ids = (apres, avant) => gardeIds(apres, avant).map(x => x.id);
+  assert.deepEqual(ids([s('bb', 'Hard', '2030-01-10T23:00', 'https://a', 'https://z')], [s('aa', 'Hard', '2030-01-10T22:00', 'https://z')]), ['aa']);
+  assert.deepEqual(ids([s('bb', 'Hard', '2030-03-10T23:00', 'https://z')], [s('aa', 'Hard', '2030-01-10T23:00', 'https://z')]), ['aa']);
+  // La page d'un club : janvier est passé, février reste février, mars est nouveau.
+  const club = [s('j', 'Club', '2030-01-10', 'https://c'), s('f', 'Club', '2030-02-10', 'https://c')];
+  assert.deepEqual(ids([s('f2', 'Club', '2030-02-10T23:00', 'https://c'), s('m', 'Club', '2030-03-10', 'https://c')], club), ['f', 'm']);
+  // Jour et nuit sur la même page : chacun garde le sien, et un nouvel identifiant n'écrase jamais un ancien.
+  const dn = [s('d', 'Day', '2030-01-10T14:00', 'https://b'), s('n', 'Night', '2030-01-10T23:00', 'https://b')];
+  assert.deepEqual(ids([s('x', 'Night', '2030-01-10T22:00', 'https://b'), s('y', 'Day', '2030-01-10T14:00', 'https://b')], dn), ['n', 'd']);
+  const r = ids([s('aa', 'Autre', '2030-05-01', 'https://q'), s('bb', 'Hard', '2030-01-10', 'https://z')], [s('aa', 'Hard', '2030-01-10', 'https://z')]);
+  assert.equal(r[1], 'aa'); assert.equal(new Set(r).size, 2);
+});
+
+test('fins douteuses : onze mois de soirée, ou « lendemain 23:59 »', () => {
+  assert.equal(finCredible({ debut: '2026-12-31T22:00', fin: '2027-01-01T23:59' }).fin, '2027-01-01');
+  assert.equal(finCredible({ debut: '2027-01-21T20:00', fin: '2027-01-21T23:59' }).fin, '2027-01-21T23:59');
+  assert.equal(finCredible({ debut: '2026-12-31T20:00', fin: '2027-12-01T04:00' }).fin, null);
+  assert.equal(finCredible({ debut: '2027-04-24', fin: '2027-05-02' }).fin, '2027-05-02');
+});
+
+test('festival ou soirée', () => {
+  const f = (...a) => estFestival(...a);
+  assert.deepEqual([f('Nibirii Festival 2030', '2030-08-09'), f('NATURE ONE 2030', '2030-08-01T19:00', '2030-08-03T08:00'), f('Garosnow', '2030-01-08', null, true), f('Ucami Open Air', '2030-08-14')], [true, true, true, true]);
+  assert.deepEqual([f('Kodz', '2030-12-31T22:00', '2031-01-02T07:00'), f('Nina Kraviz au Poney Club', '2030-06-26', null, true), f('Hasardeur Festival – Aftershow', '2030-05-29'), f('Hard Bunker', '2030-01-10T23:00', '2030-01-11T07:00'), f('Festive Rave', '2030-12-20')], [false, false, false, false, false]);
+});
+
+test('recherche : artiste (même en b2b, en live ou dans le titre), salle, ville, orga', () => {
+  const s = (nom, debut, plus = {}) => ({ nom, debut, lieu: 'Studio Saglio', ville: 'Strasbourg', lat: 48.557, lon: 7.736, ...plus });
+  const I = indexe([
+    s('Hard', '2030-03-01', { lineup: ['ANGERFIST', 'Charlie Sparks B2B Lola Cerise', 'TBA'] }), s('Raw', '2030-01-01', { lineup: ['Angerfist (live)', 'Dr. Peacock'], orga: ['Distrikt'] }),
+    s('Lola Cerise à la Laiterie', '2030-02-01', { lieu: 'La Laiterie' }), s('Ailleurs', '2030-02-01', { lieu: 'Studio Saglio', ville: 'Lyon', lat: 45.7, lon: 4.8 })]);
+  const noms = (q, quoi) => cherche(I, q)[quoi].map(x => x.nom);
+  assert.deepEqual([noms('anger', 'artistes'), noms('peacock', 'artistes'), noms('tba', 'artistes')], [['Angerfist'], ['Dr. Peacock'], []]);
+  assert.deepEqual(dates(cherche(I, 'angerfist').artistes[0]).map(x => x.nom), ['Raw', 'Hard']);
+  assert.deepEqual(dates(cherche(I, 'lola').artistes[0]).map(x => x.nom), ['Lola Cerise à la Laiterie', 'Hard']);
+  assert.equal(cherche(I, 'saglio').salles.length, 2); assert.equal(cherche(I, 'strasbourg').salles.length, 2);
+  assert.deepEqual(noms('distrikt', 'soirees'), ['Raw']); assert.equal(cherche(I, 'x'), null);
 });
