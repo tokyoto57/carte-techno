@@ -2,13 +2,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classe, stylesDansTexte, familleDe } from '../lib/styles.js';
-import { lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales } from './outils.mjs';
+import { lisRobots, robotsPermet, cleBillet, billetterie, heureParis, instant, nuit, finCalcul, capitales, codePays, paysVoisin, centreVille, decoupeLieu, dateAnglaise, heure24 } from './outils.mjs';
 import { traduis as raveparty } from './sources/raveparty.mjs';
 import { traduis as openagenda } from './sources/openagenda.mjs';
 import { traduis as billetteries } from './sources/billetteries.mjs';
 import { traduis as harderstylemap } from './sources/harderstylemap.mjs';
 import { traduis as instagram, datesDans } from './sources/instagram.mjs';
-import { fusionne } from './fusion.mjs';
+import { traduis as atelier } from './sources/atelier.mjs';
+import { traduis as guddewellen, lisAgenda } from './sources/guddewellen.mjs';
+import { traduis as mauerpfeiffer, aVenir } from './sources/mauerpfeiffer.mjs';
+import { traduis as sitraka, candidate } from './sources/sitraka.mjs';
+import { traduis as kulturs, lisIcs } from './sources/kulturs.mjs';
+import { traduis as manuel, confirme } from './sources/manuel.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fusionne, PRIORITE } from './fusion.mjs';
 
 test('variantes d’écriture regroupées, style inconnu gardé dans Autre', () => {
   for (const v of ['hardtek', 'Hard Tek', 'hard-tek', 'HARDTEKK', 'tekno', 'free tekno']) assert.deepEqual(classe([v]).styles, ['tekno'], v);
@@ -129,4 +136,84 @@ test('doublons réunis, deux salles le même soir séparées', () => {
   assert.equal(fusionne([nye[0], { ...nye[1], nom: 'After Illusion Rave' }]).length, 2);
   // la même source l'a saisie deux fois sous deux noms, avec les mêmes artistes
   assert.equal(fusionne([f('harderstylemap', 'The Duel', { lineup: ['Sickmode', 'T78', 'Marnik'] }), f('harderstylemap', 'Kodz present Sickmode, T78, Marnik', { source: { nom: 'x', url: 'https://x/2' } })]).length, 1);
+});
+
+test('4 pays : frontières, noms de villes et adresses en une ligne', async () => {
+  assert.deepEqual([codePays('Germany'), codePays('LU'), codePays('België'), codePays('Pays-Bas')], ['DE', 'LU', 'BE', null]);
+  assert.deepEqual([paysVoisin(49.5995, 6.1165), paysVoisin(49.234, 6.99), paysVoisin(50.63, 5.57), paysVoisin(49.119, 6.176)], ['LU', 'DE', 'BE', null], 'Metz n’est dans aucun des trois voisins');
+  for (const [nom, pays, attendu] of [['Trier', 'DE', 'Trèves'], ['50667 Köln', 'DE', 'Cologne'], ['L-1475 Luxembourg City', 'LU', 'Luxembourg'], ['Gent', 'BE', 'Gand'], ['Bergen', 'BE', 'Mons']]) assert.equal((await centreVille(nom, null, pays))?.nom, attendu, nom);
+  assert.deepEqual(await decoupeLieu('den Atelier, 54 rue de Hollerich, L-1740 Luxembourg-Hollerich, Luxembourg', 'LU'), { lieu: 'den Atelier', adresse: '54 rue de Hollerich, L-1740 Luxembourg-Hollerich', ville: 'Luxembourg', dep: null, pays: 'LU' });
+  assert.deepEqual(await decoupeLieu('Tanzloft Trier, Castelforte-Straße 2, Trier, Rhineland-Palatinate, Germany', 'LU'), { lieu: 'Tanzloft Trier', adresse: 'Castelforte-Straße 2, Trier', ville: 'Trèves', dep: null, pays: 'DE' });
+  assert.deepEqual([dateAnglaise('Saturday, March 20, 2027'), heure24('9:00 pm'), heure24('12:30 am'), heure24('23.00')], ['2027-03-20', '21:00', '00:30', '23:00']);
+});
+
+test('den Atelier : date, heure, salle et billetterie lues sur la page', async () => {
+  const page = (bio, h = '9:00 pm') => `<script>var d="January 1, 2020"</script><p>Saturday,</p><p>March 20, 2030</p><h2>Ogazón</h2><p>at <a>den Atelier</a> Doors: ${h}</p><a href="https://apps.ticketmatic.com/widgets/atelier/flow/web?event=975&#038;l=en">BUY NOW</a><h3><span>ARTIST</span> BIOGRAPHY</h3><p>${bio}</p><h3>ARTIST LINKS</h3><h3>PRACTICAL INFORMATION</h3><li><b>Venue:</b> <a>den Atelier</a></li><li><b>Where:</b> 54 rue de Hollerich, 1740 Luxembourg</li><li><b>Doors:</b> ${h}</li>`;
+  const f = await atelier(page('She moves between house, techno and everything in between.'), { nom: 'Ogaz&#243;n', url: 'https://www.atelier.lu/shows/ogazon/', genres: ['party'], etat: 'sold-out' });
+  assert.deepEqual([f.nom, f.debut, f.lieu, f.ville, f.pays, f.styles, f.statut, f.billetterie], ['Ogazón', '2030-03-20T21:00', 'den Atelier', 'Luxembourg', 'LU', ['techno'], 'complet', 'https://apps.ticketmatic.com/widgets/atelier/flow/web?event=975&l=en']);
+  assert.equal(await atelier(page('Les tubes des années 90'), { nom: '90s Party', url: 'u', genres: ['party'] }), null);
+  assert.deepEqual((await atelier(page('Danish producer.'), { nom: 'Trentemøller', url: 'u', genres: ['electronica'] })).autres, ['Électronique']);
+});
+
+test('De Gudde Wëllen : seulement les soirées électro, avec leur vraie heure', () => {
+  const html = `<div class="w-dyn-items"><div role="listitem" class="w-dyn-item"><div class="agenda_event-date">January 16, 2030</div><div class="agenda_event-venue">De Gudde W&euml;llen</div><a href="/events/frequency"><div class="agenda_event-name x">Frequency</div></a><div class="agenda_event-genre">Clubbing</div></div></div>`;
+  const [e] = lisAgenda(html);
+  assert.deepEqual(e, { url: 'https://deguddewellen.lu/events/frequency', jour: '2030-01-16', nom: 'Frequency', salle: 'De Gudde Wëllen', genre: 'clubbing' });
+  const f = guddewellen('<div>DOORS:</div><div>20:00</div><div>SHOW:</div><div>23:00</div><p>16.01.2030 | 23.00-03.00 | 10€</p><p>SB77 (live Modular Techno)</p>', e);
+  assert.deepEqual([f.debut, f.fin, f.prix, f.styles], ['2030-01-16T23:00', '2030-01-17T03:00', '10 €', ['techno']]);
+  assert.equal(guddewellen('<div>SHOW:</div><div>22:00</div><p>Funk and soul on vinyl with DJ X</p>', e), null);
+});
+
+test('Mauerpfeiffer : styles du club, portes ouvertes après minuit, soirées passées ignorées', () => {
+  const u = 'https://mauerpfeiffer.de/events/raketenparty/';
+  assert.deepEqual(aVenir(`<a href="${u}">x</a><a href="${u}">+</a><h3>Vergangene Events</h3><a href="https://mauerpfeiffer.de/events/vieux/">y</a>`), [u]);
+  const f = mauerpfeiffer('<li>Menu</li><h1>RAKETENPARTY</h1><span>31.12.2029</span> <span>23:59</span><ul><li>Mauerpfeiffer</li><li>Schranz</li><li>Techhouse</li><li>Techno</li><li><a href="https://www.eventim-light.com/x">Ticket kaufen</a></li></ul><h4>T</h4><p>OPEN DOORS 0:30</p><p>LineUp</p><p>AKA AKA 4h Extended Set<br>????? ????<br/>Tim Grothe</p>', u);
+  assert.deepEqual([f.debut, f.styles, f.autres, f.lineup, f.billetterie], ['2030-01-01T00:30', ['techno', 'schranz', 'autre'], ['Tech house'], ['AKA AKA', 'Tim Grothe'], 'https://www.eventim-light.com/x']);
+});
+
+test('sitraka.lu : on ne garde que l’électro, sans inventer d’heure de fin', async () => {
+  const e = (title, plus = {}) => ({ title, slug: 'x', date: '2030-02-12T21:00:00+01:00', location: 'Ratelach, Kulturfabrik, 116 rue de Luxembourg, Esch-sur-Alzette, Luxembourg', category: 'Culture', url: 'https://www.kulturfabrik.lu/event/x', detail: 'https://sitraka.lu/events/x/', ...plus });
+  assert.deepEqual([candidate(e('DJ set: Alisiva')), candidate(e('Kids disco party')), candidate(e('Silvesterlauf', { category: 'Sport' })), candidate(e('Expo', { endDate: '2030-06-01' }))], [true, false, false, false]);
+  const f = await sitraka(e('DJ set: Alisiva at Ratelach 2030', { endDate: '2030-02-13' }), 'An acid techno set at the bar.');
+  assert.deepEqual([f.nom, f.debut, f.fin, f.styles, f.ville, f.site, f.source.url], ['DJ set: Alisiva', '2030-02-12T21:00', null, ['acid-techno'], 'Esch-sur-Alzette', 'https://www.kulturfabrik.lu/event/x', 'https://sitraka.lu/events/x/']);
+  assert.equal(await sitraka(e('MPL at Ratelach'), 'French electro-pop band'), null);
+  assert.equal((await sitraka(e('LOA Festival', { date: '2030-05-21T00:00:00+02:00', endDate: '2030-05-22' }), 'Two days of techno')).debut, '2030-05-21');
+});
+
+test('7kulturs : calendrier lu, une fiche sans lieu ne crée pas de soirée', async () => {
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART;TZID=Europe/Brussels:20300206T220000', 'SUMMARY:Alchemy', 'LOCATION:Palais des Congrès\\, Esplanade de l’Europe 2\\, Liège\\, 4020\\, Belgique', 'CATEGORIES:Hardcore,Sélection 7kulturs', 'URL:https://www.7kulturs.com/events/', ' alchemy', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20300213T230000', 'SUMMARY:Ailleurs', 'LOCATION:https://weticket.io/x', 'CATEGORIES:Tekno', 'URL:https://www.7kulturs.com/events/y', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const [a, b] = await Promise.all(lisIcs(ics).map(kulturs));
+  assert.deepEqual([a.debut, a.lieu, a.ville, a.styles, a.source.url], ['2030-02-06T22:00', 'Palais des Congrès', 'Liège', ['hardcore'], 'https://www.7kulturs.com/events/alchemy']);
+  assert.deepEqual([b.incomplet, b.billetterie], [true, 'https://weticket.io/x']);
+  assert.equal(fusionne([a, b].map(f => ({ ...f, src: 'kulturs', vu: 'z' }))).length, 1);
+});
+
+test('pages officielles : revérifiées seulement si le nom et la date y sont encore', () => {
+  const e = { nom: 'Ogazón', debut: '2027-03-20T21:00' };
+  for (const d of ['20/03/2027', '20.03.27', 'March 20, 2027', '20 mars', 'Sa 20.03.', '20. März 2027', '20 maart', '2027-03-20']) assert.ok(confirme(`<h1>Ogazón</h1><p>${d}</p>`, e), d);
+  assert.equal(confirme('<h1>Ogazón</h1><p>21/03/2027</p>', e), null);
+  assert.equal(confirme('<h1>Autre soirée</h1><p>20/03/2027</p>', e), null);
+  assert.equal(confirme('<script type="application/ld+json">{"@type":"Event","name":"Ogazón","startDate":"2027-03-20T21:00","eventStatus":"https://schema.org/EventCancelled"}</script>', e).statut, 'annule');
+});
+
+test('style déduit : annoncé comme tel, et effacé dès qu’une page donne le vrai style', () => {
+  const f = (src, plus) => ({ src, vu: src === 'manuel' ? '2030-01-01' : '2030-01-05', nom: 'Ben Klock', debut: '2030-02-13T23:00', ville: 'Bruxelles', pays: 'BE', lat: 50.84, lon: 4.35, precision: 'exact', styles: ['techno'], autres: [], source: { nom: src, url: 'https://www.fuse.be/x' + (src === 'manuel' ? '/' : '') }, ...plus });
+  assert.equal(fusionne([f('manuel', { deduit: 'le club' })])[0].deduit, 'le club');
+  const [un] = fusionne([f('manuel', { deduit: 'le club' }), f('openagenda', { styles: ['minimal'] })]);
+  assert.deepEqual([un.deduit, un.styles, un.sources.length, un.sources[0].vu], [undefined, ['minimal'], 1, '2030-01-05'], 'même page lue deux fois : une seule ligne, la date la plus fraîche');
+  assert.equal(fusionne([f('manuel', { statut: 'complet' })])[0].statut, 'complet');
+});
+
+test('chaque source a son rang, et data/manuel.json est propre', async () => {
+  const ids = await Promise.all(readdirSync(new URL('sources/', import.meta.url)).map(async n => (await import(`./sources/${n}`)).default.id));
+  for (const [quoi, l] of Object.entries(PRIORITE)) assert.deepEqual([...l].sort(), [...ids].sort(), quoi);
+  for (const e of JSON.parse(readFileSync(new URL('../data/manuel.json', import.meta.url)))) {
+    assert.match(e.debut, /^20\d\d-\d\d-\d\d(T\d\d:\d\d)?$/, e.nom);
+    assert.ok(e.nom && /^https:/.test(e.lien) && Date.parse(e.vu), e.nom);
+    assert.ok(!e.fin || instant(e.fin.length === 10 ? e.fin + 'T23:59' : e.fin) > instant(e.debut), `${e.nom} : fin avant le début`);
+    const pays = codePays(e.pays) || 'FR';
+    if (pays !== 'FR') assert.ok(await centreVille(e.ville, null, pays), `${e.nom} : ville inconnue, ${e.ville}`);
+    assert.ok(manuel(e).styles.length, e.nom);
+  }
 });

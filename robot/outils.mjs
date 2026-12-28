@@ -12,7 +12,7 @@ export const dors = ms => new Promise(r => setTimeout(r, ms));
 export class Refus extends Error {}
 
 const dernierAppel = new Map();
-export async function telecharge(url, { type = 'json', pause = 1000, essais = 3, entetes = {} } = {}) {
+export async function telecharge(url, { type = 'json', pause = 1000, essais = 3, delai = 30000, entetes = {} } = {}) {
   const hote = new URL(url).host;   // on ne cite jamais l'adresse complète : elle peut contenir une clé
   for (let n = 1; ; n++) {
     const attente = (dernierAppel.get(hote) || 0) + pause - Date.now();
@@ -22,7 +22,7 @@ export async function telecharge(url, { type = 'json', pause = 1000, essais = 3,
     try {
       rep = await fetch(url, {
         headers: { 'user-agent': UA, accept: type === 'json' ? 'application/json' : '*/*', 'accept-language': 'fr', ...entetes },
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(delai),
       });
     } catch (e) {
       if (n >= essais) throw new Error(`${hote} ne répond pas (${e.name})`);
@@ -88,14 +88,24 @@ export async function verifieRobots(url) {
 }
 
 // ---------- Texte ----------
-const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', eacute: 'é', egrave: 'è', agrave: 'à', ccedil: 'ç', rsquo: '’', ndash: '–', mdash: '—', hellip: '…' };
+const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', szlig: 'ß', oslash: 'ø', aring: 'å', aelig: 'æ', oelig: 'œ', ccedil: 'ç', euro: '€',
+  rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•' };
+const ACCENTS = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', tilde: '\u0303' };
+const entite = (m, n) => {
+  const a = n.match(/^([a-z])(acute|grave|circ|uml|tilde)$/i);
+  if (a) return (a[1] + ACCENTS[a[2].toLowerCase()]).normalize('NFC');
+  const c = ENTITES[n.toLowerCase()];
+  return c === undefined ? m : /^[A-Z]/.test(n) ? c.toUpperCase() : c;
+};
 export const propre = s => {
   const t = String(s ?? '')
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&([a-z]+);/gi, (m, n) => ENTITES[n.toLowerCase()] ?? m)
-    .normalize('NFKC').replace(/\s+/g, ' ').trim();
+    .replace(/&([a-z]+);/gi, entite)
+    .normalize('NFKC').replace(/[\s\u200b-\u200d\ufeff]+/g, ' ').trim();
   return t || null;
 };
+// Texte visible d'une page ou d'un morceau de page
+export const texteHtml = html => propre(String(html || '').replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')) || '';
 
 // « AIX-EN-PROVENCE » → « Aix-en-Provence »
 const PETITS = new Set('sur sous en de du des la le les lès et aux d l près'.split(' '));
@@ -168,6 +178,19 @@ export function finCalcul(e) {
   return e.debut.length === 10 ? instant(e.debut + 'T23:59') + 8 * 36e5 : instant(e.debut) + 10 * 36e5;
 }
 
+// « Saturday, March 20, 2027 » → 2027-03-20 ; « 9:00 pm » → 21:00
+const MOIS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+export function dateAnglaise(texte) {
+  const m = String(texte || '').match(new RegExp(`\\b(${MOIS_EN.join('|')})\\s+(\\d{1,2}),?\\s+(20\\d\\d)\\b`, 'i'));
+  return m ? `${m[3]}-${String(MOIS_EN.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;
+}
+export function heure24(texte) {
+  const m = String(texte || '').match(/\b(\d{1,2})[:.h](\d{2})\s*(am|pm)?\b/i);
+  if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  const h = m[3] ? +m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0) : +m[1];
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
 // La « nuit » d'une soirée : 23 h 59 le 15 et 0 h 30 le 16 tombent le même soir.
 export const nuit = e => e.debut.length === 10 ? e.debut : heureParis(instant(e.debut) - 8 * 36e5).slice(0, 10);
 
@@ -178,19 +201,51 @@ export function distanceKm(a, b) {
   return 12742 * Math.asin(Math.sqrt(s));
 }
 
-// Position valable en France (métropole, Corse, outre-mer) ; 0,0 = position absente
-const ZONES = [[41.2, 51.3, -5.6, 9.8], [15.7, 16.6, -61.9, -60.9], [14.3, 14.95, -61.3, -60.7], [2, 6, -54.7, -51.5], [-21.5, -20.7, 55.1, 55.9], [-13.1, -12.5, 44.9, 45.4]];
-export const enFrance = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && ZONES.some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
+// Les 4 pays de la carte. Chaque zone sert à écarter une position absurde (0,0, ou un autre continent).
+export const PAYS = { FR: 'France', LU: 'Luxembourg', BE: 'Belgique', DE: 'Allemagne' };
+const ZONES = {
+  FR: [[41.2, 51.3, -5.6, 9.8], [15.7, 16.6, -61.9, -60.9], [14.3, 14.95, -61.3, -60.7], [2, 6, -54.7, -51.5], [-21.5, -20.7, 55.1, 55.9], [-13.1, -12.5, 44.9, 45.4]],
+  LU: [[49.42, 50.2, 5.7, 6.55]], BE: [[49.47, 51.53, 2.5, 6.45]], DE: [[47.2, 55.1, 5.8, 15.1]],
+};
+export const dansPays = (lat, lon, pays = 'FR') => Number.isFinite(lat) && Number.isFinite(lon) && (ZONES[pays] || []).some(([a, b, c, d]) => lat >= a && lat <= b && lon >= c && lon <= d);
+const NOMS_PAYS = { FR: 'france fr', LU: 'luxembourg luxemburg letzebuerg lu', BE: 'belgique belgium belgie belgien be', DE: 'allemagne germany deutschland de' };
+export const codePays = nom => Object.keys(NOMS_PAYS).find(c => NOMS_PAYS[c].split(' ').includes(cle(nom))) || null;
 
-const villes = JSON.parse(readFileSync(new URL('../data/villes.json', import.meta.url)));
-export const VILLES = villes.map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cle: cle(nom).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte') }));
+// Pays d'une position d'après les frontières (Natural Earth, précision d'environ 1 km) : LU, BE, DE ou null.
+const FRONTIERES = JSON.parse(readFileSync(new URL('../lib/pays.json', import.meta.url))).features
+  .map(f => [f.properties.pays, f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates]);
+const dedans = ([x, y], anneau) => {
+  let ok = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i], [xj, yj] = anneau[j];
+    if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ok = !ok;
+  }
+  return ok;
+};
+export const paysVoisin = (lat, lon) => FRONTIERES.find(([code, formes]) => dansPays(lat, lon, code) && formes.some(f => dedans([lon, lat], f[0]) && !f.slice(1).some(t => dedans([lon, lat], t))))?.[0] || null;
+
+const lisVilles = f => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
+const cleVille = nom => cle(nom).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte');
+export const VILLES = lisVilles('villes.json').map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cle: cleVille(nom) }));
 const parCle = new Map();
 for (const v of VILLES) if (!parCle.has(v.cle)) parCle.set(v.cle, v);
+// Villes de Belgique, d'Allemagne et du Luxembourg, avec leurs noms locaux : « Trier » → Trèves
+const VOISINES = new Map();
+for (const [nom, pays, lat, lon, hab, autres] of lisVilles('villes-voisins.json'))
+  for (const n of [nom, ...(autres || '').split('|')].filter(Boolean)) { const k = pays + cleVille(n); if (!VOISINES.has(k)) VOISINES.set(k, { nom, pays, dep: null, lat, lon, hab, cle: cleVille(nom) }); }
+// « L-1475 Luxembourg City », « 50667 Köln », « Köln-Kalk », « Halle (Saale) »
+function villeVoisine(nom, pays) {
+  const c = cleVille(nom).replace(/^(?:(?:l|b|d) )?\d{4,5} /, '');
+  const mots = c.split(' ');
+  for (let n = mots.length; n > 0; n--) { const v = VOISINES.get(pays + mots.slice(0, n).join(' ')); if (v) return v; }
+  return null;
+}
 
 const demandees = new Map();
 // Centre d'une commune. Petites communes : API officielle geo.api.gouv.fr (gratuite, sans clé).
-export async function centreVille(nom, dep) {
-  const c = cle(nom).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte').replace(/ (cedex|\d+).*$/, '');
+export async function centreVille(nom, dep, pays = 'FR') {
+  if (pays !== 'FR') return villeVoisine(nom, pays);
+  const c = cleVille(nom).replace(/ (cedex|\d+).*$/, '');
   if (!c) return null;
   const locale = dep ? VILLES.find(v => v.cle === c && v.dep === dep) : parCle.get(c);
   if (locale) return locale;
@@ -204,4 +259,19 @@ export async function centreVille(nom, dep) {
     } catch { return null; }
   })());
   return demandees.get(k);
+}
+
+// « den Atelier, 54 rue de Hollerich, L-1740 Luxembourg-Hollerich, Luxembourg » → salle, adresse, ville, pays
+export async function decoupeLieu(texte, paysParDefaut = 'FR') {
+  const bouts = (propre(texte) || '').split(/\s*,\s*/).filter(Boolean), dernier = bouts.length > 1 && codePays(bouts.at(-1));
+  const pays = dernier || paysParDefaut;
+  if (dernier) bouts.pop();
+  for (let i = bouts.length - 1; i >= 0; i--) {
+    if (/^(rue|route|avenue|av|place|quai|chemin|allee|boulevard)\b/.test(cle(bouts[i]))) continue;
+    const v = await centreVille(bouts[i].replace(/^[A-Z]{1,2}[- ]?(?=\d{4})/, ''), null, pays);
+    if (!v) continue;
+    const milieu = bouts.slice(1, i), rue = milieu.filter(b => /\d/.test(b) || /(rue|route|avenue|place|quai|chemin|all[ée]e|boulevard|stra(ss|ß)e|straat|laan|plein|platz|weg)\b/i.test(b));
+    return { lieu: i ? bouts[0] : null, adresse: rue.length ? [...rue, bouts[i]].join(', ') : null, ville: v.nom, dep: v.dep || null, pays };
+  }
+  return { lieu: bouts[0] || null, adresse: null, ville: null, dep: null, pays };
 }

@@ -19,11 +19,20 @@ const remplis = (n, ...enfants) => n.replaceChildren(...enfants.flat().filter(x 
 const lien = (texte, href, attrs = {}) => el('a', { href, target: '_blank', rel: 'noopener', ...attrs }, texte);
 
 // ---------- Réglages gardés sur l'appareil ----------
-const DEFAUT = { centre: null, rayon: 100, periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
+const DEFAUT = { centre: null, rayon: 100, pays: '', periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
 const etat = { ...DEFAUT, ...(() => { try { return JSON.parse(localStorage.getItem('carte-techno')) || {}; } catch { return {}; } })() };
 const garde = () => { try { localStorage.setItem('carte-techno', JSON.stringify(etat)); } catch { /* navigation privée */ } };
 
 let soirees = [], suivi = null, comptes = [], villes = [], affichees = [];
+
+// ---------- Pays ----------
+// [nom, « en France », cadre de la carte] ; une soirée sans pays est en France.
+const PAYS = {
+  FR: ['France', 'en France', [[-5.2, 41.3], [9.6, 51.1]]], LU: ['Luxembourg', 'au Luxembourg', [[5.65, 49.42], [6.6, 50.2]]],
+  BE: ['Belgique', 'en Belgique', [[2.5, 49.47], [6.45, 51.53]]], DE: ['Allemagne', 'en Allemagne', [[5.8, 47.2], [15.1, 55.1]]],
+};
+const PARTOUT = [[-5.2, 41.3], [15.1, 55.1]];
+const autour = () => !!(etat.centre && etat.rayon);   // sinon : tout un pays, ou partout
 
 // ---------- Dates ----------
 const JOUR = 864e5;
@@ -63,7 +72,7 @@ const distance = s => etat.centre && s.lat != null ? km(etat.centre, s) : null;
 // ---------- Filtres ----------
 const passe = {
   temps: (s, [d, f]) => finDe(s) > d && debutDe(s) < f && finDe(s) > new Date(),
-  lieu: s => !etat.centre || !etat.rayon || (s.lat != null && distance(s) <= etat.rayon),
+  lieu: s => autour() ? s.lat != null && distance(s) <= etat.rayon : !etat.pays || (s.pays || 'FR') === etat.pays,
   style: s => !etat.styles.length || s.styles.some(x => etat.styles.includes(x)),
 };
 function filtre() {
@@ -76,8 +85,9 @@ function filtre() {
 // ---------- Morceaux d'affichage ----------
 const couleur = s => FAMILLES[familleDe(s.styles)].couleur;
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const nomsStyles = s => s.styles.filter(x => x !== 'autre').sort((a, b) => (INFOS[b].famille === familleDe(s.styles)) - (INFOS[a].famille === familleDe(s.styles))).map(x => INFOS[x].nom).concat(s.autres?.length ? s.autres : s.styles.length === 1 && s.styles[0] === 'autre' ? ['Style non précisé'] : []);
-const endroit = s => [s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].filter(Boolean).join(', ') || 'Lieu non précisé';
+const nomsStyles = s => s.styles.filter(x => x !== 'autre').sort((a, b) => (INFOS[b].famille === familleDe(s.styles)) - (INFOS[a].famille === familleDe(s.styles))).map(x => INFOS[x].nom).concat(s.autres?.length ? s.autres.map(x => x[0].toUpperCase() + x.slice(1)) : s.styles.length === 1 && s.styles[0] === 'autre' ? ['Style non précisé'] : []);
+const aLetranger = s => s.pays && s.ville !== PAYS[s.pays][0] ? ` (${PAYS[s.pays][0]})` : '';
+const endroit = s => ([s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].filter(Boolean).join(', ') || 'Lieu non précisé') + aLetranger(s);
 const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
 const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };
 
@@ -99,8 +109,8 @@ function ligne(s) {
 function maj({ recadre = false } = {}) {
   garde();
   affichees = filtre();
-  const c = etat.centre, zone = c && etat.rayon ? `à moins de ${etat.rayon} km` : 'en France';
-  $('#ouTexte').textContent = c ? (etat.rayon ? `${c.nom}, ${etat.rayon} km autour` : `Toute la France, depuis ${c.nom}`) : 'Toute la France';
+  const c = etat.centre, zone = autour() ? `à moins de ${etat.rayon} km` : etat.pays ? PAYS[etat.pays][1] : 'sur la carte';
+  $('#ouTexte').textContent = autour() ? `${c.nom}, ${etat.rayon} km autour` : (etat.pays ? PAYS[etat.pays][0] : 'Partout') + (c ? `, depuis ${c.nom}` : '');
   for (const b of document.querySelectorAll('[data-periode]')) b.setAttribute('aria-pressed', b.dataset.periode === etat.periode);
   const [v, l] = weekend(), dim = new Date(+l - JOUR);
   $('#puceWeekend').textContent = `Week-end ${v.getMonth() === dim.getMonth() ? v.getDate() : jourMois(v)}–${jourMois(dim)}`;
@@ -127,11 +137,12 @@ function videListe() {
   const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0];
   return el('li', { class: 'vide' },
     el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${endroit(proche)}.` : 'Élargis les dates ou les styles.'),
-    proche && el('button', { class: 'plein', onclick: () => { etat.rayon = [50, 100, 200, 0].find(r => !r || r >= distance(proche)); maj({ recadre: true }); } }, 'Élargir la zone'));
+    proche && el('button', { class: 'plein', onclick: () => { etat.rayon = [50, 100, 200, 0].find(r => !r || r >= distance(proche)); etat.pays = ''; maj({ recadre: true }); } }, 'Élargir la zone'));
 }
 
 // ---------- Le flyer ----------
-const VENDEURS = [[/harderstylemap/, 'via HarderstyleMap'], [/awin1\.com/, 'Fnac Spectacles'], [/seetickets/, 'See Tickets']];
+const VENDEURS = [[/harderstylemap/, 'via HarderstyleMap'], [/awin1\.com/, 'Fnac Spectacles'], [/seetickets/, 'See Tickets'], [/ticketmatic/, 'Ticketmatic'], [/eventim-light/, 'Eventim'], [/^ra\.co/, 'Resident Advisor']];
+const memeLien = (a, b) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
 const domaine = u => { const h = new URL(u).host.replace(/^www\./, ''); return VENDEURS.find(([r]) => r.test(h))?.[1] || h; };
 function ouvreFlyer(s) {
   const d = debutDe(s), f = s.fin && moment(s.fin), plusieurs = f && f - d > 30 * 36e5;
@@ -141,7 +152,8 @@ function ouvreFlyer(s) {
   const insta = s.insta || s.sources.find(x => /instagram\.com/.test(x.url))?.url;
   const verif = s.sources.map(x => +new Date(x.vu)).sort().at(-1);
   const texte = `${s.nom}, ${dateLongue(d)} ${d.getFullYear()}, ${endroit(s)}`;
-  const partage = s.billetterie || s.sources[0].url;
+  const partage = s.billetterie || s.site || s.sources[0].url;
+  const pages = [...s.sources, ...(s.site && !s.sources.some(x => memeLien(x.url, s.site)) ? [{ nom: domaine(s.site), url: s.site }] : [])];
 
   $('#flyer').style.setProperty('--papier', couleur(s));
   remplis($('#flyer'),
@@ -155,7 +167,7 @@ function ouvreFlyer(s) {
     s.adresse && el('p', {}, s.adresse),
     etat.centre && loin(s) && el('p', {}, `${loin(s)}${loin(s) === 'à côté' ? '' : etat.centre.moi ? ' de toi' : ` de ${etat.centre.nom}`}${s.precision === 'ville' ? ', position approximative' : ''}`),
     el('dl', {},
-      el('div', {}, el('dt', {}, 'Styles'), el('dd', {}, nomsStyles(s).join(', '))),
+      el('div', {}, el('dt', {}, 'Styles'), el('dd', {}, nomsStyles(s).join(', '), s.deduit && el('small', {}, `D’après ${s.deduit}, pas écrit sur la page.`))),
       el('div', {}, el('dt', {}, 'Line-up'), el('dd', {}, s.lineup?.join(', ') || 'non précisé')),
       el('div', {}, el('dt', {}, 'Entrée'), el('dd', {}, s.prix || 'non précisé')),
       s.orga && el('div', {}, el('dt', {}, 'Orga'), el('dd', {}, s.orga.join(', ')))),
@@ -163,15 +175,17 @@ function ouvreFlyer(s) {
       ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
       : insta
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
-        : el('p', { class: 'billet sans' }, 'Billetterie', el('small', {}, 'non précisé')),
+        : s.site
+          ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, pas de billetterie trouvée`))
+          : el('p', { class: 'billet sans' }, 'Billetterie', el('small', {}, 'non précisé')),
     el('div', { class: 'actions' },
       trajet ? lien('Itinéraire', trajet) : el('span', {}, 'Lieu à venir'),
       el('button', { onclick: async e => {
         const b = e.currentTarget;
         try { if (navigator.share) await navigator.share({ title: s.nom, text: texte, url: partage }); else { await navigator.clipboard.writeText(`${texte} ${partage}`); b.textContent = 'Copié'; } } catch { /* partage annulé */ }
       } }, 'Partager')),
-    el('p', { class: 'origine' }, s.sources.length > 1 ? 'Pages d’origine : ' : 'Page d’origine : ',
-      s.sources.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), Date.now() - verif > 7 * JOUR ? el('b', {}, `Pas revérifiée depuis le ${dateHeure(verif)}. Contrôle avant de prendre la route.`) : `Vérifié le ${dateHeure(verif)}`));
+    el('p', { class: 'origine' }, pages.length > 1 ? 'Pages d’origine : ' : 'Page d’origine : ',
+      pages.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), Date.now() - verif > 7 * JOUR ? el('b', {}, `Pas revérifiée depuis le ${dateHeure(verif)}. Contrôle avant de prendre la route.`) : `Vérifié le ${dateHeure(verif)}`));
   ouvre('flyer');
   if (carte && large.matches && s.lat != null) carte.easeTo({ center: [s.lon, s.lat], zoom: Math.max(carte.getZoom(), 9), offset: [250, 0] });   // le flyer couvre la gauche de la carte
 }
@@ -194,13 +208,18 @@ for (const d of document.querySelectorAll('dialog')) {
 }
 
 // ---------- Où ----------
-const RAYONS = [[25, '25 km'], [50, '50 km'], [100, '100 km'], [200, '200 km'], [0, 'Toute la France']];
-function rendRayons() {
-  $('#rayons').replaceChildren(...RAYONS.map(([v, t]) => el('button', { 'aria-pressed': String(etat.rayon === v), onclick: () => { etat.rayon = v; rendRayons(); maj({ recadre: true }); } }, t)));
+const RAYONS = [25, 50, 100, 200];
+function rendZones() {
+  const choix = (texte, actif, suite) => el('button', { 'aria-pressed': String(!!actif), onclick: () => { Object.assign(etat, suite); rendZones(); maj({ recadre: true }); } }, texte);
+  $('#distance').hidden = !etat.centre;
+  $('#rayons').replaceChildren(...RAYONS.map(v => choix(`${v} km`, etat.rayon === v, { rayon: v, pays: '' })));
+  $('#pays').replaceChildren(...[['', 'Partout'], ...Object.entries(PAYS).map(([c, p]) => [c, p[0]])].map(([c, t]) => choix(t, !autour() && etat.pays === c, { rayon: 0, pays: c })));
 }
-function choisitCentre(c) {
+// `expres` : la personne vient de choisir ce point, on repasse donc en « autour de ». Au démarrage, son choix de pays reste.
+function choisitCentre(c, expres = true) {
   etat.centre = c;
-  rendRayons(); maj({ recadre: true });
+  if (expres && !etat.rayon) Object.assign(etat, { rayon: 100, pays: '' });
+  rendZones(); maj({ recadre: true });
 }
 function localise(silencieux) {
   const rate = m => { if (!silencieux) { $('#ouErreur').textContent = m; $('#ouErreur').hidden = false; } };
@@ -210,9 +229,10 @@ function localise(silencieux) {
   navigator.geolocation.getCurrentPosition(async p => {
     const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
     let nom = 'Ma position';
-    try { nom = (await (await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom`)).json())[0]?.nom || nom; } catch { /* hors ligne */ }
+    const voisine = villes.filter(v => v.pays).map(v => [km({ lat, lon }, v), v.nom]).sort((a, b) => a[0] - b[0])[0];
+    try { nom = (await (await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom`)).json())[0]?.nom || (voisine?.[0] < 8 ? voisine[1] : nom); } catch { /* hors ligne */ }
     $('#maPosition').textContent = 'Autour de moi';
-    choisitCentre({ nom, lat, lon, moi: true });
+    choisitCentre({ nom, lat, lon, moi: true }, !silencieux);
     if ($('#ou').open) ferme();
   }, e => {
     $('#maPosition').textContent = 'Autour de moi';
@@ -223,14 +243,16 @@ let demande = 0;
 async function chercheVille() {
   const q = cle($('#ville').value).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte'), n = ++demande;
   if (q.length < 2) return $('#villes').replaceChildren();
-  const montre = l => $('#villes').replaceChildren(...l.map(v => el('li', {}, el('button', { onclick: () => { choisitCentre({ nom: v.nom, lat: v.lat, lon: v.lon }); $('#ville').value = ''; $('#villes').replaceChildren(); ferme(); } }, v.nom, el('span', {}, v.dep)))));
-  const locales = villes.filter(v => v.cle.startsWith(q)).slice(0, 6);
+  const montre = l => $('#villes').replaceChildren(...l.map(v => el('li', {}, el('button', { onclick: () => { choisitCentre({ nom: v.nom, lat: v.lat, lon: v.lon }); $('#ville').value = ''; $('#villes').replaceChildren(); ferme(); } }, v.nom, el('span', {}, v.dep || PAYS[v.pays][0])))));
+  // « Trier » trouve Trèves, « Köln » trouve Cologne ; le nom exact d'abord, puis la plus grande ville.
+  const exacte = v => v.cles.includes(q);
+  const locales = villes.filter(v => v.cles.some(c => c.startsWith(q))).sort((a, b) => exacte(b) - exacte(a) || b.hab - a.hab).slice(0, 6);
   montre(locales);
   if (locales.length >= 6) return;
   try {   // petites communes : API officielle, gratuite et sans clé
     const r = await (await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&fields=nom,centre,codeDepartement&boost=population&limit=6`)).json();
-    const deja = new Set(locales.map(v => v.cle + v.dep));
-    if (n === demande) montre([...locales, ...r.map(c => ({ nom: c.nom, dep: c.codeDepartement, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], cle: cle(c.nom) })).filter(v => !deja.has(v.cle + v.dep))].slice(0, 6));
+    const deja = new Set(locales.map(v => v.cles[0] + v.dep));
+    if (n === demande) montre([...locales, ...r.map(c => ({ nom: c.nom, dep: c.codeDepartement, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], cles: [cle(c.nom)] })).filter(v => !deja.has(v.cles[0] + v.dep))].slice(0, 6));
   } catch { /* hors ligne : les villes embarquées suffisent */ }
 }
 
@@ -266,6 +288,7 @@ const ECARTEES = [
   ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda.'],
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
+  ['paytix.lu et la Kulturfabrik (Luxembourg)', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
 ];
 function rendSources() {
   const etats = { ok: s => `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
@@ -285,11 +308,14 @@ const FOND = {
   sources: {
     ofm: { type: 'vector', url: `${OFM}/planet` },
     dep: { type: 'geojson', data: 'lib/departements.json', attribution: 'Départements IGN' },
+    voisins: { type: 'geojson', data: 'lib/pays.json' },
     zone: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     soirees: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
-    { id: 'fond', type: 'background', paint: { 'background-color': '#2d2f32' } },
+    // De loin, les 4 pays de la carte ressortent ; de près, tout le sol prend la même teinte.
+    { id: 'fond', type: 'background', paint: { 'background-color': ['interpolate', ['linear'], ['zoom'], 6.5, '#2d2f32', 8, '#3f4246'] } },
+    { id: 'voisins', type: 'fill', source: 'voisins', maxzoom: 8, paint: { 'fill-color': '#3f4246' } },
     { id: 'france', type: 'fill', source: 'dep', paint: { 'fill-color': '#3f4246' } },
     { id: 'bois', type: 'fill', source: 'ofm', 'source-layer': 'landcover', minzoom: 8, filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#373b3b', 'fill-opacity': .7 } },
     { id: 'eau', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#1f2124' } },
@@ -324,12 +350,11 @@ function cercle({ lat, lon }, r) {
   return p;
 }
 const boite = pts => pts.reduce(([a, b], [x, y]) => [[Math.min(a[0], x), Math.min(a[1], y)], [Math.max(b[0], x), Math.max(b[1], y)]], [[180, 90], [-180, -90]]);
-const FRANCE = [[-5.2, 41.3], [9.6, 51.1]];
 
 function creeCarte() {
   if (typeof maplibregl === 'undefined') return panneCarte();
   try {
-    carte = new maplibregl.Map({ container: 'carte', style: FOND, bounds: FRANCE, fitBoundsOptions: { padding: 12 }, minZoom: 3.5, maxZoom: 17, dragRotate: false, pitchWithRotate: false, attributionControl: false });
+    carte = new maplibregl.Map({ container: 'carte', style: FOND, bounds: PARTOUT, fitBoundsOptions: { padding: 12 }, minZoom: 3.5, maxZoom: 17, dragRotate: false, pitchWithRotate: false, attributionControl: false });
   } catch { return panneCarte(); }   // appareil sans WebGL
   carte.touchZoomRotate.disableRotation();
   carte.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -364,9 +389,9 @@ function poseCarte(recadre) {
   }
   carte.getSource('soirees').setData({ type: 'FeatureCollection', features: [...lieux.values()].map(l => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [l[0].lon, l[0].lat] },
     properties: { ids: l.map(s => s.id).join(','), n: l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville') } })) });
-  const c = etat.centre, zone = c && etat.rayon ? cercle(c, etat.rayon) : null;
+  const c = etat.centre, zone = autour() ? cercle(c, etat.rayon) : null;
   carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
-  if (recadre) carte.fitBounds(zone ? boite(zone) : FRANCE, { padding: { top: 26, bottom: 48, left: 16, right: 16 }, duration: 600 });
+  if (recadre) carte.fitBounds(zone ? boite(zone) : etat.pays ? PAYS[etat.pays][2] : PARTOUT, { padding: { top: 26, bottom: 48, left: 16, right: 16 }, duration: 600 });
 }
 
 // ---------- Navigation ----------
@@ -386,7 +411,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.periode === 'dates') { $('#du').min = $('#au').min = iso(new Date()); $('#du').value = etat.du; $('#au').value = etat.au; ouvre('dates'); }
   else if (b.dataset.periode) { etat.periode = b.dataset.periode; maj(); }
 });
-$('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendRayons(); ouvre('ou'); };
+$('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendZones(); ouvre('ou'); };
 $('#maPosition').onclick = () => localise(false);
 $('#ville').oninput = chercheVille;
 $('#ville').onkeydown = e => { if (e.key === 'Enter') $('#villes button')?.click(); };
@@ -413,9 +438,10 @@ function rendLegende() {
 // ---------- Démarrage ----------
 const lis = async (f, defaut) => { try { const r = await fetch(f, { cache: 'no-cache' }); return r.ok ? await r.json() : defaut; } catch { return defaut; } };
 async function charge() {
-  const [s, e, c, v] = await Promise.all([lis('data/soirees.json'), lis('data/etat.json'), lis('data/comptes-insta.json', []), lis('data/villes.json', [])]);
+  const [s, e, c, v, w] = await Promise.all([lis('data/soirees.json'), lis('data/etat.json'), lis('data/comptes-insta.json', []), lis('data/villes.json', []), lis('data/villes-voisins.json', [])]);
   suivi = e; comptes = c;
-  villes = v.map(([nom, dep, lat, lon]) => ({ nom, dep, lat, lon, cle: cle(nom) }));
+  villes = [...v.map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cles: [cle(nom)] })),
+    ...w.map(([nom, pays, lat, lon, hab, autres]) => ({ nom, pays, lat, lon, hab, cles: [nom, ...(autres || '').split('|')].filter(Boolean).map(cle) }))];
   soirees = s?.soirees || [];
   if (!soirees.length) {
     $('#titre').textContent = $('#compteur').textContent = s ? 'Première collecte en cours' : 'Pas de connexion';

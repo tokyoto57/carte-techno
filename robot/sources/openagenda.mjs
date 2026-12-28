@@ -2,13 +2,13 @@
 // Shotgun y publie lui-même une partie de ses soirées, avec les styles et le lien de billetterie.
 // L'agenda officiel de Shotgun est lu en entier : certaines soirées techno n'y ont pas d'étiquette de style.
 // Doc : https://help.opendatasoft.com/apis/ods-explore-v2/
-import { telecharge, propre, billetterie, heureParis, enFrance } from '../outils.mjs';
+import { telecharge, propre, billetterie, heureParis, dansPays, codePays } from '../outils.mjs';
 import { classe, cle } from '../../lib/styles.js';
 import { electro } from '../filtre.mjs';
 
 export const API = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda/records';
 const SHOTGUN = '9969608';
-const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,keywords_fr,firstdate_begin,lastdate_end,timings,status,location_name,location_address,location_city,location_department,location_postalcode,location_coordinates,registration,originagenda_title';
+const CHAMPS = 'uid,title_fr,longdescription_fr,canonicalurl,conditions_fr,keywords_fr,firstdate_begin,lastdate_end,timings,status,location_name,location_address,location_city,location_department,location_postalcode,location_coordinates,location_countrycode,registration,originagenda_title';
 const MOTS = ['techno', 'tekno', 'hardtek', 'tribe', 'acidcore', 'mentalcore', 'hardcore', 'gabber', 'frenchcore', 'uptempo', 'hardstyle',
   'rawstyle', 'raw', 'industrial', 'schranz', 'hard bounce', 'hard groove', 'neorave', 'trance', 'psytrance', 'minimal'];
 // « hardcore » ou « industrial » à côté de ces mots = concert de metal ou de punk, pas une soirée techno
@@ -29,7 +29,7 @@ export async function interroge(where, champs) {
 
 export default {
   id: 'openagenda', nom: 'OpenAgenda (dont Shotgun)', site: 'https://openagenda.com', acces: 'API ouverte, Licence Ouverte',
-  lis: () => interroge(`location_countrycode="FR" and (originagenda_uid="${SHOTGUN}" or ${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`, CHAMPS),
+  lis: () => interroge(`location_countrycode in ("FR","LU","BE","DE") and (originagenda_uid="${SHOTGUN}" or ${MOTS.map(m => `search(keywords_fr,"${m}")`).join(' or ')})`, CHAMPS),
   traduis: lignes => lignes.map(traduis).filter(Boolean),
 };
 
@@ -49,13 +49,13 @@ export function traduis(r) {
   const seance = prochaineSeance(r);
   const ville = propre(r.location_city), nomLieu = propre(r.location_name), adresse = propre(r.location_address);
   const vague = !nomLieu || ['lieu', 'france', 'secret', 'lieu secret'].includes(cle(nomLieu)) || cle(nomLieu) === cle(ville);
-  const c = r.location_coordinates || {};
+  const c = r.location_coordinates || {}, pays = codePays(r.location_countrycode) || 'FR', place = dansPays(c.lat, c.lon, pays);
   const precise = /\d+.*\p{L}+.*\d{5}/u.test(adresse || '');
   const liens = JSON.parse(r.registration || '[]').filter(x => x.type === 'link').map(x => x.value);
   return {
     nom: propre(r.title_fr), ...seance,
-    lieu: vague ? null : nomLieu, adresse: precise ? adresse : null, ville, dep: (r.location_postalcode || '').slice(0, 2) || null,
-    lat: enFrance(c.lat, c.lon) ? c.lat : null, lon: enFrance(c.lat, c.lon) ? c.lon : null,
+    lieu: vague ? null : nomLieu, adresse: precise ? adresse : null, ville, dep: pays === 'FR' ? (r.location_postalcode || '').slice(0, 2) || null : null, pays,
+    lat: place ? c.lat : null, lon: place ? c.lon : null,
     precision: precise || !vague ? 'exact' : 'ville',
     styles, autres, prix: propre(r.conditions_fr)?.replace(/(\d+)(?:[.,](\d{1,2}))? ?€/g, (_, e, c) => `${e}${c ? ',' + c.padEnd(2, '0') : ''} €`) || null, billetterie: liens.map(billetterie).find(Boolean) || null,
     statut: { 2: 'reporte', 4: 'reporte', 5: 'complet', 6: 'annule' }[etat] || null,

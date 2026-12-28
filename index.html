@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Carte techno</title>
-<meta name="description" content="Les soirées techno, tekno, hard et trance en France, autour de toi ou d'une ville.">
+<meta name="description" content="Les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique et en Allemagne, autour de toi ou d'une ville.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +23,7 @@
 <header class="barre">
   <button class="ou" id="ouvreOu" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>
-    <span id="ouTexte">Toute la France</span>
+    <span id="ouTexte">Partout</span>
   </button>
   <div class="filtres" role="group" aria-label="Filtres">
     <button data-periode="tout">Toutes les dates</button>
@@ -76,9 +76,10 @@
   <button class="plein" id="maPosition">Autour de moi</button>
   <p id="ouErreur" class="erreur" role="alert" hidden></p>
   <label for="ville">Ou une ville</label>
-  <input id="ville" type="search" autocomplete="off" placeholder="Metz, Nancy, Lyon…" enterkeyhint="search">
+  <input id="ville" type="search" autocomplete="off" placeholder="Metz, Luxembourg, Trèves…" enterkeyhint="search">
   <ul id="villes" class="villes"></ul>
-  <fieldset><legend>Jusqu'à quelle distance ?</legend><div class="choix" id="rayons"></div></fieldset>
+  <fieldset id="distance"><legend>Jusqu'à quelle distance ?</legend><div class="choix" id="rayons"></div></fieldset>
+  <fieldset><legend>Ou tout un pays</legend><div class="choix" id="pays"></div></fieldset>
 </dialog>
 
 <dialog id="dates" class="panneau" aria-labelledby="datesTitre">

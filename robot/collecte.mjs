@@ -3,16 +3,22 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { centreVille, finCalcul, instant, Refus } from './outils.mjs';
 import { fusionne } from './fusion.mjs';
+import { placeAdresses } from './adresses.mjs';
+import atelier from './sources/atelier.mjs';
+import guddewellen from './sources/guddewellen.mjs';
+import mauerpfeiffer from './sources/mauerpfeiffer.mjs';
 import openagenda from './sources/openagenda.mjs';
 import billetteries from './sources/billetteries.mjs';
 import harderstylemap from './sources/harderstylemap.mjs';
 import raveparty from './sources/raveparty.mjs';
 import goabase from './sources/goabase.mjs';
+import kulturs from './sources/kulturs.mjs';
+import sitraka from './sources/sitraka.mjs';
 import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, ticketmaster, instagram, manuel];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, atelier, guddewellen, mauerpfeiffer, sitraka, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.
@@ -29,13 +35,17 @@ async function passe(src) {
     const fiches = (await src.traduis(brut)).filter(f => f.nom && f.debut).map(f => ({ ...f, src: src.id, vu: f.vu || maintenant }));
     const avenir = memoire.fiches.filter(f => finCalcul(f) > Date.now()).length;
     if (!src.videOk && (!fiches.length && avenir || fiches.length < avenir / 4)) throw new Error(`réponse suspecte : ${fiches.length} soirées au lieu d'environ ${avenir}`);
-    for (const f of fiches) if (f.lat == null && f.ville) {
-      const v = await centreVille(f.ville, f.dep);
-      if (v) Object.assign(f, { lat: v.lat, lon: v.lon, precision: 'ville' });
+    for (const f of fiches) {
+      if (f.pays === 'FR') delete f.pays;                                // absent = France
+      if (!f.ville || (!f.pays && f.lat != null)) continue;
+      const v = await centreVille(f.ville, f.dep, f.pays);
+      if (!v) continue;
+      if (f.pays) f.ville = v.nom;                                       // Trier, Köln, Gent… → le nom français
+      if (f.lat == null) Object.assign(f, { lat: v.lat, lon: v.lon, precision: 'ville' });
     }
     mkdirSync(ici('cache'), { recursive: true });
     writeFileSync(ici(`cache/${src.id}.json`), `{"ok":"${maintenant}","fiches":${lignes(fiches)}}\n`);
-    if (src.id === 'raveparty') writeFileSync(ici('cache/raveparty-pages.json'), '{\n' + Object.entries(brut).map(([u, p]) => `${JSON.stringify(u)}:${JSON.stringify(p)}`).join(',\n') + '\n}\n');
+    if (src.pages) writeFileSync(ici(`cache/${src.id}-pages.json`), '{\n' + Object.entries(brut.pages || brut).map(([u, p]) => `${JSON.stringify(u)}:${JSON.stringify(p)}`).join(',\n') + '\n}\n');
     return { etat: { ...etat, etat: 'ok', ok: maintenant }, fiches };
   } catch (e) {
     console.error(`✗ ${src.nom} : ${e.message}`);
@@ -45,6 +55,7 @@ async function passe(src) {
 
 const passages = await Promise.all(SOURCES.map(passe));
 const fiches = passages.flatMap(p => p.fiches).filter(f => finCalcul(f) > Date.now() && instant(f.debut) < Date.now() + 3 * 365 * 864e5);
+await placeAdresses(fiches);
 const soirees = fusionne(fiches);
 for (const p of passages) {
   p.etat.nb = fiches.filter(f => f.src === p.etat.id).length;

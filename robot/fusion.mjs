@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { cle, STYLES } from '../lib/styles.js';
 import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
-// Qui croire en premier quand deux sources diffèrent (la billetterie d'abord pour l'heure et le prix).
-const PRIORITE = {
-  heure: ['manuel', 'openagenda', 'billetteries', 'ticketmaster', 'harderstylemap', 'goabase', 'raveparty', 'instagram'],
-  nom: ['manuel', 'harderstylemap', 'raveparty', 'goabase', 'openagenda', 'billetteries', 'ticketmaster', 'instagram'],
-  lien: ['manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'harderstylemap', 'instagram'],
+// Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
+export const PRIORITE = {
+  heure: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'sitraka', 'instagram'],
+  nom: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'instagram'],
+  lien: ['atelier', 'guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'sitraka', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -73,10 +73,11 @@ export function fusionne(fiches) {
     const g = groupes.find(g => g.every(x => x.src !== f.src || x.sous !== f.sous || jumelle(x, f)) && g.some(x => memeSoiree(x, f)));
     if (g) g.push(f); else groupes.push([f]);
   }
-  return groupes.map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
+  // Une fiche sans lieu (7kulturs, parfois) sert à compléter une autre source, pas à créer une soirée.
+  return groupes.filter(g => g.some(f => !f.incomplet)).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
-const VENDEURS = new Set(['openagenda', 'billetteries', 'ticketmaster']);
+const VENDEURS = new Set(['atelier', 'openagenda', 'billetteries', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
 
 function assemble(g) {
@@ -84,26 +85,32 @@ function assemble(g) {
   const premier = (liste, champ) => liste.map(f => f[champ]).find(v => v != null && v !== '') ?? null;
   const heure = trie('heure', f => crie(f.lieu)), nom = trie('nom', f => crie(f.nom)), lien = trie('lien', f => !f.prix);
   // Complet chez un vendeur mais pas chez l'autre : pas « complet », et le lien part vers celui qui a encore des places.
-  const vendeurs = lien.filter(f => VENDEURS.has(f.src)), vides = vendeurs.filter(f => f.statut === 'complet');
+  const vendeurs = lien.filter(f => VENDEURS.has(f.src) || f.statut === 'complet'), vides = vendeurs.filter(f => f.statut === 'complet');
   const vente = vides.length < vendeurs.length ? [...lien.filter(f => !vides.includes(f)), ...vides] : lien;
   const statut = premier(lien.filter(f => f.statut !== 'complet'), 'statut') || (vides.length && vides.length === vendeurs.length ? 'complet' : null);
   const horaire = heure.find(f => f.debut.length > 10) || heure[0];
   const fin = horaire.fin || heure.map(f => f.fin).find(x => x && x.length > 10 && instant(x) > instant(horaire.debut) && instant(x) - instant(horaire.debut) < 5 * 864e5) || null;
   const placees = [...heure].filter(f => f.lat != null).sort((a, b) => (b.precision === 'exact') - (a.precision === 'exact') || !!b.adresse - !!a.adresse);
   const lieu = placees[0] || heure[0];
-  const ids = new Set(g.flatMap(f => f.styles)), connus = STYLES.map(s => s[0]).filter(s => ids.has(s));
+  // Un style déduit (du club, des artistes) ne sert que si aucune page ne dit le style.
+  const dits = g.filter(f => !f.deduit && f.styles.some(s => s !== 'autre')), parStyle = dits.length ? g.filter(f => !f.deduit) : g;
+  const ids = new Set(parStyle.flatMap(f => f.styles)), connus = STYLES.map(s => s[0]).filter(s => ids.has(s));
   const vus = new Set(), uniques = l => l.filter(x => x && !vus.has(cle(x)) && vus.add(cle(x)));
-  const autres = uniques(g.flatMap(f => f.autres || []));
+  const autres = uniques(parStyle.flatMap(f => f.autres || []));
   vus.clear(); const lineup = uniques(nom.flatMap(f => f.lineup || []));
   vus.clear(); const orga = uniques(nom.flatMap(f => f.orga || []));
-  const sources = lien.map(f => ({ nom: f.source.nom, url: f.source.url, vu: f.vu }));
+  const sources = [];                                             // la même page lue par le robot et relevée à la main ne compte qu'une fois
+  for (const f of lien) {
+    const deja = sources.find(x => x.url.replace(/\/$/, '') === f.source.url.replace(/\/$/, ''));
+    if (!deja) sources.push({ nom: f.source.nom, url: f.source.url, vu: f.vu }); else if (f.vu > deja.vu) deja.vu = f.vu;
+  }
   const e = {
-    id: createHash('sha1').update(sources.map(s => s.url).sort()[0]).digest('hex').slice(0, 10),
+    id: createHash('sha1').update(`${sources.map(s => s.url).sort()[0]}|${horaire.debut}`).digest('hex').slice(0, 10),   // une même page peut annoncer plusieurs dates
     nom: premier(nom, 'nom'), debut: horaire.debut, fin,
-    lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'),
+    lieu: lieu.lieu || premier(heure, 'lieu'), adresse: lieu.adresse || premier(heure, 'adresse'), ville: lieu.ville || premier(heure, 'ville'), dep: premier(heure, 'dep'), pays: premier(heure, 'pays'),
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
-    styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres,
-    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), insta: premier(lien, 'insta'), statut, sources,
+    styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;

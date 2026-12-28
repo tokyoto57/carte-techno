@@ -1,32 +1,43 @@
 // Goabase : API officielle sans clé, dédiée à la psytrance. Seule condition : garder le lien vers goabase.net.
 // Doc : https://www.goabase.net/api/party/
-import { telecharge, propre, billetterie, heureParis, enFrance } from '../outils.mjs';
+import { telecharge, propre, billetterie, heureParis, dansPays, PAYS } from '../outils.mjs';
 import { classe } from '../../lib/styles.js';
 import { argent } from './raveparty.mjs';
 
 const API = 'https://www.goabase.net/api/party';
 
 export default {
-  id: 'goabase', nom: 'Goabase', site: 'https://www.goabase.net', acces: 'API officielle',
-  async lis() {
-    const { partylist } = await telecharge(`${API}/json/?country=FR`);
-    const tout = [];
-    for (const p of partylist || []) tout.push({ ...p, detail: await telecharge(`${API}/jsonld/${p.id}`).catch(() => null) });
-    return tout;
+  id: 'goabase', nom: 'Goabase', site: 'https://www.goabase.net', acces: 'API officielle', pages: true,
+  // `cache` garde les fiches déjà lues : seules celles modifiées depuis sont redemandées.
+  async lis(cache = {}) {
+    const pages = {};
+    for (const pays of Object.keys(PAYS)) {
+      const { partylist } = await telecharge(`${API}/json/?country=${pays}`);
+      for (const p of partylist || []) {
+        const avant = cache[p.id];
+        if (avant && avant.modif === p.dateModified) { pages[p.id] = avant; continue; }
+        const detail = await telecharge(`${API}/jsonld/${p.id}`).catch(() => null);
+        pages[p.id] = { modif: detail ? p.dateModified : null, fiche: traduis({ ...p, detail }) };
+      }
+    }
+    return pages;
   },
-  traduis: liste => liste.map(traduis),
+  traduis: pages => Object.values(pages).map(p => p.fiche),
 };
 
 export function traduis(p) {
-  const d = p.detail || {}, offre = [d.offers].flat()[0] || {}, nom = propre(d.location?.name), ville = propre(p.nameTown);
-  const adresse = /\b\d{5}\b/.test(nom || '') ? nom : null, lieu = adresse ? null : nom;
-  const place = enFrance(+p.geoLat, +p.geoLon);
-  const mots = [d.keywords || []].flat().flatMap(k => String(k).split(','));
-  const { styles, autres } = classe(['psytrance', ...mots]);          // le site ne référence que ce style
+  const d = p.detail || {}, offre = [d.offers].flat()[0] || {}, a = d.location?.address || {}, pays = PAYS[p.isoCountry] ? p.isoCountry : 'FR';
+  const ville = propre(p.nameTown)?.replace(/, Universitätsstadt$/, '') || null, nom = propre(d.location?.name), adresseDansNom = /\b\d{4,5}\b/.test(nom || '');
+  const lieu = nom && !adresseDansNom && nom !== 'Party Place' && nom !== ville ? nom : null;
+  const adresse = adresseDansNom ? nom : a.streetAddress ? propre(`${a.streetAddress}, ${[a.postalCode, a.addressLocality].filter(Boolean).join(' ')}`) : null;
+  const lat = +p.geoLat, lon = +p.geoLon;
+  // « 52.5, 13.4 » : une position arrondie n'est que le centre de la ville
+  const place = dansPays(lat, lon, pays) && (String(p.geoLat).split('.')[1] || '').length > 1;
+  const mots = classe([d.keywords || []].flat().flatMap(k => String(k).split(',')));
+  const { styles, autres } = mots.styles.some(s => s !== 'autre') ? mots : classe(['psytrance', ...mots.autres]);   // le site est dédié à ce style
   return {
     nom: propre(p.nameParty), debut: heureParis(p.dateStart), fin: p.dateEnd ? heureParis(p.dateEnd) : null,
-    lieu: lieu && lieu !== 'Party Place' && lieu !== ville ? lieu : null, adresse, ville, dep: null,
-    lat: place ? +p.geoLat : null, lon: place ? +p.geoLon : null, precision: place ? 'exact' : 'ville',
+    lieu, adresse, ville, dep: null, pays, lat: place ? lat : null, lon: place ? lon : null, precision: place && (lieu || adresse) ? 'exact' : 'ville',
     styles, autres, orga: [propre(p.nameOrganizer)].filter(Boolean),
     prix: offre.price > 0 ? `À partir de ${argent(offre.price, offre.priceCurrency)}` : null,
     billetterie: offre.url && !/goabase\.net/.test(offre.url) ? billetterie(offre.url) : null,

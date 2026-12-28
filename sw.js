@@ -1,11 +1,11 @@
 // Hors ligne : l'appli et les données viennent du réseau d'abord (toujours à jour), du cache sinon.
 // Les tuiles de la carte viennent du cache d'abord, avec un plafond.
-const VERSION = 'carte-techno-1';
+const VERSION = 'carte-techno-2';
 const TUILES = 'carte-techno-tuiles', MAX_TUILES = 600;
-const COQUE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'lib/styles.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'lib/departements.json',
+const COQUE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'lib/styles.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'lib/departements.json', 'lib/pays.json',
   'lib/polices/barlow-latin-400-normal.woff2', 'lib/polices/barlow-latin-500-normal.woff2', 'lib/polices/barlow-latin-600-normal.woff2',
   'lib/polices/barlow-condensed-latin-600-normal.woff2', 'lib/polices/barlow-condensed-latin-700-normal.woff2', 'lib/polices/big-shoulders-stencil-latin-wght-normal.woff2',
-  'data/soirees.json', 'data/etat.json', 'data/comptes-insta.json', 'data/villes.json', 'icons/icon-192.png'];
+  'data/soirees.json', 'data/etat.json', 'data/comptes-insta.json', 'data/villes.json', 'data/villes-voisins.json', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

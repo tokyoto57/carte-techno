@@ -1,6 +1,6 @@
 # Carte techno
 
-Appli perso : les soirées techno, tekno, hard et trance en France, sur une carte, autour de moi ou d'une ville.
+Appli perso : les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique et en Allemagne, sur une carte, autour de moi ou d'une ville.
 
 En ligne : https://tokyoto57.github.io/carte-techno/
 
@@ -10,6 +10,12 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 
 | Source | Accès | Clé |
 |---|---|---|
+| Pages officielles de clubs, salles et festivals (Luxembourg, Belgique, Allemagne) | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
+| den Atelier (Luxembourg) | API publique du site et page de chaque date | non |
+| De Gudde Wëllen (Luxembourg) | agenda public du site | non |
+| sitraka.lu (Luxembourg, Trèves, Sarrebruck, Arlon, Metz) | [données ouvertes](https://sitraka.lu/events-open.json), licence CC BY 4.0 | non |
+| Mauerpfeiffer (Sarrebruck) | programme public du club | non |
+| 7kulturs (Belgique) | calendrier public ICS | non |
 | OpenAgenda, dont l'agenda officiel de Shotgun | API ouverte, Licence Ouverte | non |
 | Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes techno connus, liste `robot/artistes.json`) | non |
 | HarderstyleMap | API publique | non |
@@ -24,6 +30,8 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 - Chaque soirée garde le lien vers ses pages d'origine et sa date de vérification.
 - Un refus (connexion, blocage, robots.txt) arrête la source. Pas de contournement.
 - Un style inconnu va dans « Autre » avec son nom d'origine.
+- Un style absent de la page mais évident (club techno, artiste connu) est marqué `deduit` dans `data/manuel.json`, et l'appli l'affiche comme tel.
+- Une adresse est placée sur la carte par Nominatim (une demande par seconde, réponses gardées dans `robot/cache/adresses.json`). Sinon, la soirée est posée au centre de la ville et marquée « position approximative ».
 
 ## Modifier
 
@@ -31,9 +39,10 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 - Ajouter un compte Insta : `data/comptes-insta.json`.
 - Ajouter une soirée à la main : `data/manuel.json`, par exemple
   `{"nom":"…","debut":"2027-02-13T23:00","ville":"Metz","lieu":"…","styles":["hardtek"],"lien":"https://www.instagram.com/p/…","vu":"2027-01-20T20:00:00Z"}`
+  Hors de France, ajouter `"pays":"LU"`, `"BE"` ou `"DE"`. `"relire":false` si le site ne veut pas de robot.
 - Relancer le robot : onglet Actions, « Collecte et mise en ligne », Run workflow.
 - Ranger une clé : Settings, Secrets and variables, Actions, New repository secret.
 
 ## Crédits
 
-Carte : [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org), données [OpenStreetMap](https://www.openstreetmap.org/copyright), affichage [MapLibre](https://maplibre.org). Départements : IGN, via [france-geojson](https://github.com/gregoiredavid/france-geojson). Villes : [geo.api.gouv.fr](https://geo.api.gouv.fr). Polices Barlow et Big Shoulders Stencil (OFL). Psytrance : [Goabase](https://www.goabase.net).
+Carte : [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org), données [OpenStreetMap](https://www.openstreetmap.org/copyright), affichage [MapLibre](https://maplibre.org). Départements : IGN, via [france-geojson](https://github.com/gregoiredavid/france-geojson). Villes : [geo.api.gouv.fr](https://geo.api.gouv.fr), et [GeoNames](https://www.geonames.org) (CC BY 4.0) pour les pays voisins. Contours des pays : [Natural Earth](https://www.naturalearthdata.com). Adresses : [Nominatim](https://nominatim.org), données OpenStreetMap (ODbL). Agenda du Luxembourg : [sitraka.lu](https://sitraka.lu/events/) (CC BY 4.0). Polices Barlow et Big Shoulders Stencil (OFL). Psytrance : [Goabase](https://www.goabase.net).
