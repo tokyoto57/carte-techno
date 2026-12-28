@@ -292,7 +292,7 @@ const ECARTEES = [
   ['paytix.lu et la Kulturfabrik (Luxembourg)', 'Pas de reprise automatique sans leur accord écrit.', 'Quelques dates sont relevées à la main, avec le lien vers leur page.'],
 ];
 function rendSources() {
-  const etats = { ok: s => `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
+  const etats = { ok: s => s.id === 'manuel' ? `${pluriel(s.nb, 'soirée')}, la date de vérification est sur chaque flyer` : `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
     refus: s => `Bloquée : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}`, panne: s => `En panne : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}` };
   $('#sourcesListe').replaceChildren(
     el('ul', {}, (suivi?.sources || []).filter(s => s.id !== 'manuel' || s.nb).map(s => el('li', {}, s.site ? lien(el('b', {}, s.nom), s.site) : el('b', {}, s.nom), ` (${s.acces})`, el('p', {}, etats[s.etat](s))))),
