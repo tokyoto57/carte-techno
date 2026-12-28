@@ -197,6 +197,7 @@ legend{font-weight:600;padding:0 0 8px}
 .gensListe .oui{background:var(--craie);color:var(--noir);font-weight:600}
 .choix .oui{background:var(--craie);border-color:var(--craie);color:var(--noir);font-weight:600}
 .large{width:100%;min-height:50px;margin-top:10px;border:2px solid var(--joint);font-weight:600;text-align:center}
+.plusTard{margin-top:28px}
 .groupe{padding:12px 14px 14px;margin-top:10px;background:var(--beton)}
 .groupe p{margin-top:2px;color:var(--poussiere)}
 .groupe .choix{margin-top:12px}

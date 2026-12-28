@@ -305,9 +305,9 @@ function choisitCentre(c, expres = true) {
   if (expres) Object.assign(etat, { entier: false, pays: '' });
   rendZones(); maj({ recadre: true });
 }
-function localise(silencieux) {
+const localise = silencieux => new Promise(suite => {   // la suite attend la réponse, même refusée
   const rate = m => { if (!silencieux) { $('#ouErreur').textContent = m; $('#ouErreur').hidden = false; } };
-  if (!navigator.geolocation) return rate('Cet appareil ne donne pas sa position. Tape une ville.');
+  if (!navigator.geolocation) { rate('Cet appareil ne donne pas sa position. Tape une ville.'); return suite(); }
   $('#ouErreur').hidden = true;
   if (!silencieux) $('#maPosition').textContent = 'Recherche de ta position…';
   navigator.geolocation.getCurrentPosition(async p => {
@@ -318,11 +318,13 @@ function localise(silencieux) {
     $('#maPosition').textContent = 'Autour de moi';
     choisitCentre({ nom, lat, lon, moi: true }, !silencieux);
     if ($('#ou').open) ferme();
+    suite();
   }, e => {
     $('#maPosition').textContent = 'Autour de moi';
     rate(e.code === 1 ? 'La position est bloquée pour cette appli. Autorise-la dans les réglages du navigateur, ou tape une ville.' : 'Position introuvable. Tape une ville.');
+    suite();
   }, { timeout: 12000, maximumAge: 6e5 });
-}
+});
 let demande = 0;
 async function chercheVille() {
   const q = cle($('#ville').value).replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte'), n = ++demande;
@@ -550,8 +552,7 @@ async function charge() {
 vue(etat.vue);
 creeCarte();
 await charge();
-if (!etat.centre || etat.centre.moi) localise(true);
-agenda.demarre();
+agenda.demarre(!etat.centre || etat.centre.moi ? localise(true) : null);
 // L'appli reste souvent ouverte en fond : on recharge les données au retour si elles ont plus d'une heure.
 let charge0 = Date.now();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - charge0 > 36e5) { charge0 = Date.now(); charge(); } });
