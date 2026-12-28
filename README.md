@@ -6,14 +6,15 @@ En ligne : https://tokyoto57.github.io/carte-techno/
 
 ## Comment ça marche
 
-Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources, réunit les doublons et écrit `data/soirees.json`. L'appli lit ce fichier. Aucun serveur, aucune clé dans le code.
+Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les sources, réunit les doublons et écrit `data/soirees.json`. L'appli lit ce fichier. Aucun serveur, aucune clé dans le code.
 
 | Source | Accès | Clé |
 |---|---|---|
-| Pages officielles de clubs, salles et festivals (Luxembourg, Belgique, Allemagne) | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
+| Pages officielles de clubs, salles et festivals (Luxembourg, Belgique, Allemagne, Lorraine, Alsace) | relevées une par une dans `data/manuel.json`, puis rouvertes par le robot tous les deux jours : nom et date retrouvés = soirée revérifiée | non |
 | De Gudde Wëllen (Luxembourg) | agenda public du site | non |
 | sitraka.lu (Luxembourg, Trèves, Sarrebruck, Arlon, Metz) | [données ouvertes](https://sitraka.lu/events-open.json), licence CC BY 4.0 | non |
 | Mauerpfeiffer (Sarrebruck) | programme public du club | non |
+| wou.lu (clubs du Luxembourg, Metz, Trèves, Sarrebruck) | agenda public du site, robots.txt ouvert | non |
 | 7kulturs (Belgique) | calendrier public ICS | non |
 | OpenAgenda, dont l'agenda officiel de Shotgun | API ouverte, Licence Ouverte | non |
 | Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes techno connus, liste `robot/artistes.json`) | non |
@@ -44,4 +45,4 @@ Un robot GitHub (`robot/collecte.mjs`) passe deux fois par jour sur les sources,
 
 ## Crédits
 
-Carte : [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org), données [OpenStreetMap](https://www.openstreetmap.org/copyright), affichage [MapLibre](https://maplibre.org). Départements : IGN, via [france-geojson](https://github.com/gregoiredavid/france-geojson). Villes : [geo.api.gouv.fr](https://geo.api.gouv.fr), et [GeoNames](https://www.geonames.org) (CC BY 4.0) pour les pays voisins. Contours des pays : [Natural Earth](https://www.naturalearthdata.com). Adresses : [Nominatim](https://nominatim.org), données OpenStreetMap (ODbL). Agenda du Luxembourg : [sitraka.lu](https://sitraka.lu/events/) (CC BY 4.0). Polices Barlow et Big Shoulders Stencil (OFL). Psytrance : [Goabase](https://www.goabase.net).
+Carte : [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org), données [OpenStreetMap](https://www.openstreetmap.org/copyright), affichage [MapLibre](https://maplibre.org). Départements : IGN, via [france-geojson](https://github.com/gregoiredavid/france-geojson). Villes : [geo.api.gouv.fr](https://geo.api.gouv.fr), et [GeoNames](https://www.geonames.org) (CC BY 4.0) pour les pays voisins. Contours des pays : [Natural Earth](https://www.naturalearthdata.com). Adresses : [Nominatim](https://nominatim.org), données OpenStreetMap (ODbL). Agenda du Luxembourg : [sitraka.lu](https://sitraka.lu/events/) (CC BY 4.0) et [wou.lu](https://wou.lu/fr/). Polices Barlow et Big Shoulders Stencil (OFL). Psytrance : [Goabase](https://www.goabase.net).

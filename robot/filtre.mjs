@@ -9,7 +9,7 @@ const noms = l => new Set(l.map(cle).filter(n => n.length > 2));
 // Artistes relevés dans les line-ups : ceux qui jouent surtout en soirée techno, tekno, hard ou trance, et les autres (house, EDM…).
 const liste = lis('artistes.json', { techno: [], electro: [] });
 const TECHNO = noms([...liste.techno, ...lis('cache/harderstylemap.json', { fiches: [] }).fiches.flatMap(f => f.lineup || [])]), ELECTRO = noms(liste.electro);
-const PARLE = /\b(techno|tekno|psytrance|trance|rave|electro|electronique|electronica|electronics?|elektro|elektronische[nrs]?|house|edm|drum bass)\b/;
+const PARLE = /\b(techno|tekno|psytrance|trance|rave|electro|electronique|electronica|electronics?|elektro|elektronische[mnrs]?|house|edm|drum bass)\b/;
 const AILLEURS = /\b(pop|rap|rock|metal|punk|metalcore|hip hop|reggae|folk|chanson|jazz|r b|soul|funk|shatta|classical|afro|variete)\b/;
 
 const morceaux = titre => [cle(titre), ...titre.split(/[+@:|,/•]|\s[-–—]\s|\s(?:x|w\/|feat\.?|ft\.?|avec|invite|pr[ée]sente?s?|et|&)\s/i).map(cle)];
@@ -32,7 +32,7 @@ export function electro(titre, description, etiquettes) {
 
 // Autres genres électro, écrits dans un texte libre : affichés tels quels dans « Autre ».
 const GENRES = [[/\btech ?house\b/, 'Tech house'], [/\b(deep|progressive|afro|acid|funky|electro) house\b/, 'House'], [/\bhouse\b(?! of\b)/, 'House'], [/\b(electro|elektro)\b/, 'Electro'],
-  [/\b(electronic|electronics|electronique|electroniques|elektronische[nrs]?|electronica)\b/, 'Électronique'], [/\b(drum bass|drum and bass|drum n bass|dnb|jungle)\b/, 'Drum & bass'],
+  [/\b(electronic|electronics|electronique|electroniques|elektronische[mnrs]?|electronica)\b/, 'Électronique'], [/\b(drum bass|drum and bass|drum n bass|dnb|jungle)\b/, 'Drum & bass'],
   [/\b(breakbeat|breaks)\b/, 'Breakbeat'], [/\bdubstep\b/, 'Dubstep'], [/\b(uk garage|ukg)\b/, 'UK garage'], [/\bebm\b/, 'EBM'], [/\bedm\b/, 'EDM'], [/\brave\b/, 'Rave']];
 export function genresDansTexte(texte) {
   let t = ` ${cle(texte)} `;
@@ -43,12 +43,14 @@ export function genresDansTexte(texte) {
 
 // Agenda généraliste d'un petit pays : une soirée DJ ou un live électro suffit, même sans style de la liste (elle va dans « Autre »).
 // Un concert de rock ou de pop qui parle d'électro au passage ne compte pas.
-export function sortieElectro(titre, texte) {
+// club : la source ne liste que des nuits en club, donc inutile d'y chercher « DJ », et une nuit house compte aussi.
+export function sortieElectro(titre, texte, { club = false } = {}) {
   const t = cle(`${titre} ${texte}`), duTitre = stylesDansTexte(titre).filter(s => !['hardcore', 'trance'].includes(s));
   if (AILLEURS.test(t) && !duTitre.length) return null;
   const precis = electro(titre, texte, []);
   if (precis) return precis;
   const genres = genresDansTexte(t);
+  if (club) return genres.length ? { styles: ['autre'], autres: genres } : null;
   if (!genres.some(g => ['Electro', 'Électronique', 'Rave', 'EDM', 'Tech house'].includes(g))) return null;   // house, disco ou drum & bass seules : pas le sujet
   return /\b(dj|djs|dj set|club|clubbing|clubnight|rave|dancefloor|tanzflache)\b/.test(t) ? { styles: ['autre'], autres: genres } : null;
 }

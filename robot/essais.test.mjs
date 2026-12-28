@@ -11,6 +11,7 @@ import { traduis as instagram, datesDans } from './sources/instagram.mjs';
 import { traduis as guddewellen, lisAgenda } from './sources/guddewellen.mjs';
 import { traduis as mauerpfeiffer, aVenir } from './sources/mauerpfeiffer.mjs';
 import { traduis as sitraka, candidate } from './sources/sitraka.mjs';
+import { traduis as wou, lisFiche, lisListe } from './sources/wou.mjs';
 import { traduis as kulturs, lisIcs } from './sources/kulturs.mjs';
 import { traduis as manuel, confirme } from './sources/manuel.mjs';
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -189,6 +190,20 @@ test('pages officielles : revérifiées seulement si le nom et la date y sont en
   assert.equal(confirme('<h1>Ogazón</h1><p>21/03/2027</p>', e), null);
   assert.equal(confirme('<h1>Autre soirée</h1><p>20/03/2027</p>', e), null);
   assert.equal(confirme('<script type="application/ld+json">{"@type":"Event","name":"Ogazón","startDate":"2027-03-20T21:00","eventStatus":"https://schema.org/EventCancelled"}</script>', e).statut, 'annule');
+});
+
+test('wou.lu : date, fin, prix, adresse et lien de l’orga ; une nuit house compte, une nuit sans style électro non', async () => {
+  const page = (nom, texte, geo = 'Centre+Culturel') => `<h1 class="t">${nom}</h1><dl><div><dt><span><svg></svg></span>Date de début</dt><dd><time>2 janvier 2027</time> – 3 janvier 2027</dd></div><div><dt>Heure</dt><dd><time>23:59</time></dd></div>
+    <div><dt>Prix</dt><dd>Dès 17 €</dd></div></dl><a href="https://www.google.com/maps/dir/?api=1&amp;destination=${geo}">Voir l’itinéraire</a><section><h2>Description</h2><p>${texte}</p></section><dl><div><dt>Line-up</dt><dd>Anya, Nico Beiler</dd></div>
+    <div><dt>Fin</dt><dd><time>3 janvier 2027 · 06:00</time></dd></div></dl><section aria-label="Accès et contact"><h2><span>Accès et contact</span></h2><div><strong>Gotham</strong><p>14, avenue de la Faïencerie, L-1510 Luxembourg</p></div></section>
+    <p>Données événementielles adaptées de <a href="https://shotgun.live/fr/events/gln-invites-2">Gotham · Shotgun</a></p>`;
+  const e = await wou(lisFiche(page('GLN invites Anya', 'House und Acid House mit Anya im Gotham.', '49.616831%2C6.121155')), 'https://wou.lu/fr/event/92184/gln-invites-anya', 'GLN invites Anya 23:59 Complet');
+  assert.deepEqual([e.debut, e.fin, e.lieu, e.ville, e.pays, e.precision, e.autres, e.lineup, e.prix, e.statut], ['2027-01-02T23:59', '2027-01-03T06:00', 'Gotham', 'Luxembourg', 'LU', 'exact', ['House'], ['Anya', 'Nico Beiler'], 'À partir de 17 €', 'complet']);
+  assert.equal(e.billetterie, 'https://shotgun.live/fr/events/gln-invites-2');
+  assert.equal((await wou(lisFiche(page('Winter Clubbing', 'Tech House auf zwei Bühnen.')), 'https://wou.lu/fr/event/1/x')).lat, null);
+  assert.equal(await wou(lisFiche(page('NYE 2027', 'Silvesternacht mit DJ Ben Leo.')), 'https://wou.lu/fr/event/1/x'), null);
+  assert.equal(lisFiche('<h1>Maintenance</h1>'), null);
+  assert.deepEqual(lisListe('<a class="c" href="/fr/event/1/x-y"><h4>X &amp; Y</h4><time>22:00</time></a><a href="/fr/clubs/gotham">Gotham</a>'), [{ chemin: '/fr/event/1/x-y', carte: 'X & Y 22:00' }]);
 });
 
 test('style déduit : annoncé comme tel, et effacé dès qu’une page donne le vrai style', () => {

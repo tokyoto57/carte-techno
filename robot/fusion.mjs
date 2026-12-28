@@ -5,13 +5,13 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'sitraka', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'sitraka', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'manuel', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'manuel', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'instagram'],
 };
 const VIDES = new Set(('w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
-  + 'nye new year nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
+  + 'silvester neujahr im am mit und der die das nye new year nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
 function mots(e) {
   const hors = new Set([...cle(e.lieu).split(' '), ...cle(e.ville).split(' ')]);
