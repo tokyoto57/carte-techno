@@ -93,14 +93,15 @@
 <dialog id="flyer" class="flyer" aria-labelledby="flyerNom"></dialog>
 
 <dialog id="ou" class="panneau" aria-labelledby="ouTitre">
-  <div class="haut"><h2 id="ouTitre" tabindex="-1" autofocus>Autour d'où ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
-  <button class="plein" id="maPosition">Autour de moi</button>
+  <div class="haut"><h2 id="ouTitre" tabindex="-1" autofocus>Où ?</h2><button class="fermer" aria-label="Fermer">×</button></div>
+  <button class="contour" id="maPosition">Autour de moi</button>
   <p id="ouErreur" class="erreur" role="alert" hidden></p>
   <label for="ville">Ou une ville</label>
   <input id="ville" type="search" autocomplete="off" placeholder="Metz, Luxembourg, Amsterdam…" enterkeyhint="search">
   <ul id="villes" class="villes"></ul>
   <fieldset id="distance"><legend>Jusqu'à quelle distance ?</legend><div class="portee" id="porteeOu"></div></fieldset>
-  <fieldset><legend>Ou tout un pays</legend><div class="choix" id="pays"></div></fieldset>
+  <fieldset><legend>Ou des pays entiers, un ou plusieurs</legend><div class="choix" id="pays"></div></fieldset>
+  <div class="bas"><button class="plein" id="okOu">Voir</button></div>
 </dialog>
 
 <dialog id="dates" class="panneau" aria-labelledby="datesTitre">

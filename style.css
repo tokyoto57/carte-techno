@@ -33,8 +33,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .tete{display:flex}
 .loupe{flex:none;width:56px;display:grid;place-items:center}
 .loupe svg{width:26px;height:26px}
-.ou{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;font:700 23px/1.1 var(--titre)}
-.ou span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ou{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 4px 0 16px;font:700 23px/1.1 var(--titre)}
+.ou.long{font-size:20px}   /* deux ou trois pays */
+.ou span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 0}   /* sans ça, le bas des « g » est coupé */
 .ou::after{content:"";width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);flex:none}
 
 /* La distance : un point blanc qui glisse sur un rail, le même que celui qui marque le centre sur la carte */
@@ -60,6 +61,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .quand.actif:focus-within{outline-color:var(--noir)}
 .quand option{background:var(--noir);color:var(--craie)}
 
+@media (max-width:374px){.ou.long{font-size:18.5px}}
 @media (max-width:430px){.filtres{gap:5px;padding:2px 10px 12px}.barre .filtres button,.quand{padding:0 7px;font-size:15.5px}.quand{gap:7px}}
 
 /* Zones */
@@ -160,6 +162,7 @@ dialog[open]{animation:monte .18s ease-out}
 .haut{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--noir);min-height:64px}
 .fermer{width:48px;height:48px;margin-right:-10px;font:400 34px/1 var(--texte);text-align:center}
 .plein{display:block;width:100%;min-height:52px;background:var(--craie);color:var(--noir);font-weight:600;font-size:18px;text-align:center}
+.contour{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;border:2px solid var(--craie);font-weight:600;font-size:18px}
 .panneau label{display:block;margin:20px 0 6px;font-weight:600}
 .panneau input{width:100%;min-height:52px;background:var(--beton);border:2px solid var(--joint);padding:0 14px;font-size:18px;border-radius:0;appearance:none}
 .panneau input:focus{outline:0;border-color:var(--craie)}
@@ -180,7 +183,8 @@ legend{font-weight:600;padding:0 0 8px}
 #stylesListe h3 span{background:var(--papier);color:var(--noir);padding:3px 10px}
 #stylesListe h3 button{font:500 16px var(--texte);min-height:40px;text-decoration:underline;text-underline-offset:4px;color:var(--poussiere)}
 .bas{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--noir);padding:12px 0 calc(20px + env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom))}
-.bas button:first-child{padding:0 14px;font-weight:500;border:2px solid var(--joint)}
+.bas button:first-child:not(.plein){padding:0 14px;font-weight:500;border:2px solid var(--joint)}
+.bas .plein:only-child{grid-column:1/-1}
 #pileListe{margin:0 -16px}
 #pileNote{color:var(--poussiere);font-size:16px;padding-bottom:12px;display:grid;gap:6px}
 #pileNote .actions{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));margin:8px 0 6px}

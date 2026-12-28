@@ -22,7 +22,7 @@ const lien = (texte, href, attrs = {}) => el('a', { href, target: '_blank', rel:
 
 // ---------- Réglages gardés sur l'appareil ----------
 const PORTEE = 200;   // bout de la barre de distance, en km
-const DEFAUT = { centre: null, rayon: 100, entier: false, pays: '', genre: '', periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
+const DEFAUT = { centre: null, rayon: 100, entier: false, pays: [], genre: '', periode: 'tout', du: '', au: '', styles: [], tri: 'date', vue: 'carte' };
 const repris = (() => { try { return JSON.parse(localStorage.getItem('carte-techno')) || {}; } catch { return {}; } })();
 if (repris.rayon === 0 && !('entier' in repris)) Object.assign(repris, { rayon: 100, entier: true });   // avant la barre, 0 voulait dire « tout un pays »
 const etat = { ...DEFAUT, ...repris };
@@ -38,7 +38,8 @@ const PAYS = {
   NL: ['Pays-Bas', 'aux Pays-Bas', [[3.3, 50.7], [7.3, 53.6]]], CH: ['Suisse', 'en Suisse', [[5.9, 45.8], [10.55, 47.85]]],
 };
 const PARTOUT = [[-5.2, 41.3], [15.1, 55.1]];
-const autour = () => !!etat.centre && !etat.entier;   // sinon : tout un pays, ou partout
+etat.pays = Object.keys(PAYS).filter(p => [etat.pays].flat().includes(p));   // autant de pays qu'on veut, aucun = partout ; avant, un seul à la fois (« FR »)
+const autour = () => !!etat.centre && !etat.entier;   // sinon : des pays entiers, ou partout
 
 // ---------- Dates ----------
 const JOUR = 864e5;
@@ -82,7 +83,7 @@ const distance = s => etat.centre && s.lat != null ? km(etat.centre, s) : null;
 // ---------- Filtres ----------
 const passe = {
   temps: (s, [d, f]) => finDe(s) > d && debutDe(s) < f && finDe(s) > new Date(),
-  lieu: s => autour() ? s.lat != null && distance(s) <= etat.rayon : !etat.pays || (s.pays || 'FR') === etat.pays,
+  lieu: s => autour() ? s.lat != null && distance(s) <= etat.rayon : !etat.pays.length || etat.pays.includes(s.pays || 'FR'),
   genre: s => !etat.genre || (etat.genre === 'festival') === !!s.festival,
   style: s => !etat.styles.length || s.styles.some(x => etat.styles.includes(x)),
 };
@@ -152,8 +153,10 @@ function ligne(s) {
 function maj({ recadre = false, vif = false, surPlace = false } = {}) {
   if (!vif) garde();
   affichees = filtre();
-  const c = etat.centre, zone = autour() ? etat.rayon ? `à moins de ${etat.rayon} km` : 'à 0 km' : etat.pays ? PAYS[etat.pays][1] : 'sur la carte';
-  $('#ouTexte').textContent = autour() ? `${c.nom}, ${etat.rayon} km autour` : (etat.pays ? PAYS[etat.pays][0] : 'Partout') + (c ? `, depuis ${c.nom}` : '');
+  const c = etat.centre, np = autour() ? 0 : etat.pays.length;
+  const zone = autour() ? etat.rayon ? `à moins de ${etat.rayon} km` : 'à 0 km' : !np ? 'sur la carte' : np > 2 ? `dans ces ${np} pays` : etat.pays.map(p => PAYS[p][1]).join(' et ');
+  $('#ouTexte').textContent = autour() ? `${c.nom}, ${etat.rayon} km autour` : np > 3 ? `${np} pays` : (etat.pays.map(p => PAYS[p][0]).join(', ') || 'Partout') + (c && np < 2 ? `, depuis ${c.nom}` : '');
+  $('#ouvreOu').classList.toggle('long', np === 2 || np === 3);
   $('#portee').hidden = !autour();
   $('#distance legend').textContent = autour() ? `Jusqu'à ${etat.rayon} km` : "Jusqu'à quelle distance ?";
   for (const p of points) {
@@ -174,7 +177,8 @@ function maj({ recadre = false, vif = false, surPlace = false } = {}) {
   $('#ouvreStyles').textContent = !n ? 'Styles' : n === 1 ? INFOS[etat.styles[0]].nom : `${n} styles`;
   $('#ouvreStyles').setAttribute('aria-pressed', !!n);
 
-  const texte = affichees.length ? `${pluriel(affichees.length, { festival: 'festival', boite: 'boîte' }[etat.genre] || 'soirée')} ${zone}` : `Rien ${zone}`;
+  const combien = pluriel(affichees.length, { festival: 'festival', boite: 'boîte' }[etat.genre] || 'soirée'), texte = affichees.length ? `${combien} ${zone}` : `Rien ${zone}`;
+  $('#okOu').textContent = `Voir ${combien}`;
   $('#titre').textContent = texte;
   $('#compteur').textContent = texte;
   $('#tri').hidden = !c || enBoites();
@@ -192,7 +196,7 @@ function videListe() {
   const proche = etat.centre && candidates.sort((a, b) => distance(a) - distance(b))[0], assez = proche && Math.ceil(distance(proche));
   return el('li', { class: 'vide' },
     el('p', {}, proche ? `La plus proche est à ${Math.round(distance(proche))} km : ${proche.nom}, ${enBoites() ? villeBoite(proche) : endroit(proche)}.` : 'Élargis les dates ou les styles.'),
-    proche && el('button', { class: 'plein', onclick: () => { Object.assign(etat, assez > PORTEE ? { entier: true, pays: '' } : { rayon: assez, entier: false, pays: '' }); maj({ recadre: true }); } }, assez > PORTEE ? 'Voir partout' : `Élargir à ${assez} km`));
+    proche && el('button', { class: 'plein', onclick: () => { Object.assign(etat, assez > PORTEE ? { entier: true, pays: [] } : { rayon: assez, entier: false, pays: [] }); maj({ recadre: true }); } }, assez > PORTEE ? 'Voir partout' : `Élargir à ${assez} km`));
 }
 
 // ---------- Le flyer ----------
@@ -320,7 +324,7 @@ const agenda = creeAgenda({ $, el, remplis, ouvre, ferme, ouvreFlyer, ouvrePile,
 const points = [];
 let image = 0;
 function regle(km, fini) {
-  Object.assign(etat, { rayon: Math.max(0, Math.min(PORTEE, km)), entier: false, pays: '' });
+  Object.assign(etat, { rayon: Math.max(0, Math.min(PORTEE, km)), entier: false, pays: [] });
   cancelAnimationFrame(image);
   if (fini) { maj({ recadre: true }); rendZones(); } else image = requestAnimationFrame(() => maj({ vif: true }));
 }
@@ -334,12 +338,15 @@ barreDistance($('#portee'));
 barreDistance($('#porteeOu'), true);
 
 function rendZones() {
-  const choix = (texte, actif, suite) => el('button', { 'aria-pressed': String(!!actif), onclick: () => { Object.assign(etat, suite); rendZones(); maj({ recadre: true }); } }, texte);
+  // Les pays se cochent comme les styles : retoucher un pays l'enlève, « Partout » les enlève tous.
+  const b = bornes(), base = enBoites() ? boites.filter(passe.style) : soirees.filter(s => passe.temps(s, b) && passe.genre(s) && passe.style(s));
+  const choix = (nom, n, actif, pays) => el('button', { 'aria-pressed': String(actif), onclick: () => { Object.assign(etat, { entier: true, pays }); rendZones(); maj({ recadre: true }); } }, nom, el('small', {}, String(n)));
   $('#distance').hidden = !etat.centre;
-  $('#pays').replaceChildren(...[['', 'Partout'], ...Object.entries(PAYS).map(([c, p]) => [c, p[0]])].map(([c, t]) => choix(t, !autour() && etat.pays === c, { entier: true, pays: c })));
+  $('#pays').replaceChildren(choix('Partout', base.length, !autour() && !etat.pays.length, []), ...Object.keys(PAYS).map(p => choix(PAYS[p][0], base.filter(s => (s.pays || 'FR') === p).length, etat.pays.includes(p),
+    Object.keys(PAYS).filter(x => etat.pays.includes(x) !== (x === p)))));
 }
 function choisitCentre(c) {
-  Object.assign(etat, { centre: c, entier: false, pays: '' });
+  Object.assign(etat, { centre: c, entier: false, pays: [] });
   rendZones(); maj({ recadre: true });
 }
 // Seul un toucher de « Autour de moi » demande la position, jamais l'ouverture de l'appli.
@@ -529,7 +536,7 @@ function poseCarte(recadre, vif) {
   const c = etat.centre, zone = autour() ? cercle(c, etat.rayon) : null;
   carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
   // Pendant qu'on glisse, la carte ne bouge que si le cercle va sortir de l'écran ; elle se recadre quand on lâche.
-  const cadre = zone ? boite(zone) : etat.pays ? PAYS[etat.pays][2] : PARTOUT;
+  const cadre = zone ? boite(zone) : etat.pays.length ? boite(etat.pays.flatMap(p => PAYS[p][2])) : PARTOUT;
   if (recadre) carte.fitBounds(cadre, { ...MARGES, duration: 600 });
   else if (vif && !cadre.every(p => carte.getBounds().contains(p))) carte.fitBounds(cadre, { ...MARGES, duration: 0 });
 }
@@ -559,6 +566,7 @@ $('#quand').onchange = e => {
 $('#puceDates').onclick = choisitDates;
 $('#ouvreOu').onclick = () => { $('#ouErreur').hidden = true; rendZones(); ouvre('ou'); };
 $('#maPosition').onclick = localise;
+$('#okOu').onclick = ferme;
 $('#ville').oninput = chercheVille;
 $('#ville').onkeydown = e => { if (e.key === 'Enter') $('#villes button')?.click(); };
 $('#okDates').onclick = () => {
