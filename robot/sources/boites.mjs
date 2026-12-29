@@ -150,9 +150,9 @@ export function sansAttractions(l) {
 }
 
 // Un programme mélange tout : on ne garde que les soirées électro. Dans une boîte techno, une soirée sans style écrit prend celui de la maison, et l'appli le dit.
-const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|jahresticket|jahreskarte|saisonkarte|saisonticket|dauerkarte|season (?:ticket|pass)|ganzjahresticket|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
+export const PAS_UNE_SOIREE = /\b(flohmarkt|lesung|poetry|quiz|bingo|workshop|kurs|ausstellung|expo|exposition|exhibition|immersive?s?|musical(?! madness)|museum|musee|fuhrung|messe|kongress|conference|konferenz|tagung|casting|(?:floh|weihnachts|platten|vinyl ?)?markt|market|marche|bourse|boxe|kickboxing|urban dance|afterwork|stammtisch|bartresen|reading club|brunch|yoga|kinder|enfants|karaoke|comedy|kabarett|theater|theatre|cinema|kino|film|improv|impro|open mic|tatort|bus|shuttle|gutschein|voucher|membership|abonnement|jahresticket|jahreskarte|saisonkarte|saisonticket|dauerkarte|season (?:ticket|pass)|ganzjahresticket|geschlossene?|gesellschaft|winterschlaf|winterpause|sommerpause|betriebsferien|fermeture|kneipe|bandbewerbungen|^program (?:kantine|saule)|ferme|closed|private|privat|vermietung|location de salle)\b/;
 // « 31/12 | NEW YEARS EVE — Club Vaag » : la date et le nom de la boîte sont déjà écrits ailleurs.
-const titre = (n, b) => {
+export const titre = (n, b) => {
   const t = n.replace(/^(?:\p{L}{2,3}\.?,?\s*)?\d{1,2}\s?[./]\s?\d{1,2}(?:[./]\s?(?:20)?\d\d)?\.?\s*[|:·•–—-]+\s*/u, '').replace(/^\d{1,2}[./]\d{1,2}[./](?:20)?\d\d\s+/, '').replace(/\s+(?:\d{1,2}[./]\d{1,2}[./]|\d{1,2}\.? \p{L}{3,9} )(?:20)?2\d$/u, '').replace(new RegExp(`\\s*[|·•–—-]\\s*${b.nom.replace(/[^\p{L}\p{N} ]/gu, '.')}\\s*$`, 'iu'), '').trim();
   return t.length > 2 ? t : n;
 };
@@ -165,6 +165,9 @@ export function trie(e, b, maisonDit = 'le club') {
   if (PAS_UNE_SOIREE.test(cle(e.nom)) || b.sauf && new RegExp(b.sauf).test(cle(e.nom)) || b.seulement && !new RegExp(b.seulement).test(t)) return null;
   let style = sortieElectro(`${e.nom} ${(e.lineup || []).join(' + ')}`, e.texte, { club });
   if (!style && club && !AILLEURS.test(t)) style = { styles: maison.styles, autres: maison.autres, deduit: maisonDit };
+  // « séries » : les soirées régulières d'une salle généraliste, dont on connaît le style (« Heat » au Zoom, c'est du hard techno).
+  const serie = (!style || style.styles.every(s => s === 'autre')) && Object.keys(b.series || {}).find(s => ` ${cle(e.nom)} `.includes(` ${cle(s)} `));
+  if (serie) style = { ...classe(b.series[serie]), deduit: `les autres soirées ${serie}` };
   // Salle généraliste : il faut un style de la liste écrit noir sur blanc, « électronique » ne suffit pas.
   if (!style || !club && style.styles.every(s => s === 'autre')) return null;
   // Salle généraliste dont on ne lit que le texte : un concert de 20 h « aux accents trance » n'est pas une soirée. Il faut le style dans le nom, ou une nuit.

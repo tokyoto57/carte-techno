@@ -593,3 +593,55 @@ test('Le robot passe environ quatre fois par jour, même si GitHub saute des pas
   assert.equal(cestLheure('schedule', '2026-12-29T08:00:00Z', t), false); assert.equal(cestLheure('schedule', '2026-12-29T06:30:00Z', t), true);
   assert.equal(cestLheure('schedule', null, t), true); assert.equal(cestLheure('push', '2026-12-29T11:59:00Z', t), true); assert.equal(cestLheure('workflow_dispatch', '2026-12-29T11:59:00Z', t), true);
 });
+
+test('Xceed : son API ouverte, seulement les faits, seulement l’électro', async () => {
+  const { garde, traduis, style } = await import('./sources/xceed.mjs'), le = Date.parse('2027-01-16T22:00:00Z') / 1000, vu = '2026-12-29T16:00:00.000Z';
+  const brute = { legacyId: 254410, name: 'BRAVE x MTW - 2027 OPENING | Sold out', slug: 'brave-x-mtw', startingTime: le, endingTime: le + 8 * 3600, about: 'un texte à ne pas reprendre', coverUrl: 'https://image.example/x.jpg',
+    venue: { name: 'MTW', address: 'Nordring 131, 63067 Offenbach am Main', coordinates: { latitude: 50.108, longitude: 8.745 }, city: { name: 'Frankfurt', slug: 'frankfurt', country: { isoCode: 'DE' } } },
+    musicGenres: [{ name: 'Hard Techno' }, { name: 'Trance' }], lineup: [{ name: '🔥 AVE' }, { name: 'more tba', isGeneric: true }] };
+  const x = garde(brute); assert.ok(!/texte à ne pas|image/.test(JSON.stringify(x)), 'ni texte ni image');
+  const f = await traduis(x, vu);
+  assert.deepEqual([f.debut, f.fin, f.lieu, f.pays, f.styles, f.lineup, f.statut, f.prix], ['2027-01-16T23:00', '2027-01-17T07:00', 'MTW', 'DE', ['hard-techno', 'trance'], ['AVE'], 'complet', null]);
+  assert.equal(f.source.url, 'https://xceed.me/fr/frankfurt/event/brave-x-mtw/254410'); assert.equal(f.billetterie, f.source.url); assert.ok(!/sold out/i.test(f.nom));
+  assert.equal(garde({ ...brute, venue: { ...brute.venue, city: { name: 'Madrid', slug: 'madrid', country: { isoCode: 'ES' } } } }), null, 'hors des 6 pays');
+  assert.equal(await traduis({ ...x, genres: ['Hip-hop/Rap'], nom: 'Stammtisch' }, vu), null); assert.equal(await traduis({ ...x, nom: 'Techno Quiz Night' }, vu), null); assert.equal(await traduis({ ...x, lieu: null, geo: null }, vu), null, 'on ne sait pas où');
+  assert.equal(style({ genres: ['Reggaeton'], lieu: 'X' }, 'Fiesta'), null);
+});
+
+test('Clubs de Francfort : Silbergold, Robert Johnson et le collectif WE ARE ONE, lus chez eux', async () => {
+  const s = await import('./sources/silbergold.mjs'), rj = await import('./sources/robertjohnson.mjs'), wao = await import('./sources/weareone.mjs'), { lisIcs } = await import('./sources/kulturs.mjs'), jour = new Date('2026-12-29T12:00:00Z');
+  const nye = s.traduis('Do — 31.12. — 23:59 AQUARIUM SILVESTER', 'Achtung, Einlass ab 0:30 (am 01.01.) Techno Breaks Electro: Jenne, Gustav & Fred-D2000 (kein Vorverkauf) 12 Euro', jour);
+  assert.deepEqual([nye.debut, nye.nom, nye.lineup, nye.prix, nye.styles], ['2027-01-01T00:30', 'AQUARIUM SILVESTER', ['Jenne', 'Gustav', 'Fred-D2000'], '12 €, sur place', ['techno', 'autre']]);
+  const phantom = s.traduis('Fr — 08.01. — 23:59 PHANTOM FREQUENCIES', 'Techno Groove: Siinisteerrr, Tazman & POIZN 12 Euro — Studierende 7 Euro', jour);
+  assert.deepEqual([phantom.debut, phantom.styles, phantom.prix], ['2027-01-08T23:59', ['techno', 'hard-groove'], '12 € (étudiants 7 €)']);
+  assert.equal(s.traduis('Fr — 09.01. — 23:59 ZIMT', 'House: Tereza 12 Euro', jour), null, 'le 9 janvier 2027 est un samedi : la date ne colle pas'); assert.equal(s.traduis('Sa — 09.01. — 23:59 X', 'Hip Hop: DJ Y 12 Euro', jour), null); assert.equal(s.traduis('KONTAKT', 'Heiligkreuzgasse 22', jour), null);
+
+  const n = rj.nuits('<p><strong>18/12</strong><br>SOLIS<br>Robert Johnson: Cosima / Malugi<br>MTW: Quelza</p><p>2027</p><p><strong>15/01</strong><br>Pressure Traxx / Arno / Cassy</p><p>Pas de photos</p><p><strong>19/02</strong><br>sunday service.: Kuyateh / Olga Korol – live</p>', '2026-12-28T10:00:00');
+  assert.deepEqual(n.map(x => [x.jour, x.nom, x.lineup]), [['2026-12-18', 'SOLIS', ['Cosima', 'Malugi']], ['2027-01-15', 'Pressure Traxx', ['Arno', 'Cassy']], ['2027-02-19', 'sunday service.', ['Kuyateh', 'Olga Korol']]]);
+  assert.equal(rj.traduis(n[1]).debut, '2027-01-15', 'l’heure n’est pas écrite : on ne l’invente pas'); assert.equal(rj.traduis(n[1]).deduit, 'le club');
+
+  const ev = (debut, fin, nom, lieu, page) => `BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Berlin:${debut}\r\n${fin ? `DTEND;TZID=Europe/Berlin:${fin}\r\n` : ''}SUMMARY:${nom}\r\nLOCATION:${lieu}\r\nURL:https://www.weareonekollektiv.de/events/${page}/\r\nEND:VEVENT\r\n`;
+  const l = await wao.default.traduis(lisIcs(`BEGIN:VCALENDAR\r\n${ev('20270206T230000', '20270207T080000', 'WE ARE ONE x MTW - TITAN w/ AVE\\, OSTEKKE', 'MTW\\, Nordring 131\\, 63067 Offenbach am Main', '2027/titan')}${ev('20270106T210000', '', 'HARD FEIERABEND.', 'Pracht\\, Niddastraße 54\\, 60329 Frankfurt am Main', '2027/hf')}END:VCALENDAR`));
+  assert.deepEqual(l.map(f => [f.nom, f.debut, f.fin, f.lieu, f.lineup, f.deduit]), [['WE ARE ONE x MTW - TITAN', '2027-02-06T23:00', '2027-02-07T08:00', 'MTW', ['AVE', 'OSTEKKE'], 'l’orga'], ['HARD FEIERABEND', '2027-01-06T21:00', null, 'Pracht', [], 'l’orga']]);
+});
+
+test('Salle généraliste : ses soirées régulières connues comptent, le reste de son programme non', async () => {
+  const { trie } = await import('./sources/boites.mjs'), zoom = { nom: 'Zoom', genre: 'soirees', styles: ['hard techno'], series: { Heat: ['hard techno'], Cocoon: ['techno'] } }, e = nom => ({ nom, texte: '', lineup: [], debut: '2027-01-30' });
+  assert.deepEqual(trie(e('WE ARE TOGETHER: HEAT X DJ TÖRKE'), zoom), { styles: ['hard-techno'], autres: [], deduit: 'les autres soirées Heat' });
+  for (const nom of ['CASCADA', 'HEATHER NOVA', 'Ü40 PARTY', 'MUSICAL RAVE PARTY 100% Musical. 0% Techno.']) assert.equal(trie(e(nom), zoom), null, nom);
+});
+
+test('Doublons : un nom qui ne dit rien, une fiche sans heure, le même lien en deux langues ; et l’identifiant suit', async () => {
+  const { sansRobot, cleBillet } = await import('./outils.mjs');
+  const f = (src, plus) => ({ src, nom: 'x', debut: '2027-01-08T23:59', ville: 'Francfort', pays: 'DE', lieu: 'Silbergold', lat: 50.115, lon: 8.685, precision: 'exact', styles: ['techno'], autres: [], lineup: [], orga: [], vu: '2027-01-01', source: { nom: src, url: `https://${src}.example/${plus.nom}` }, ...plus });
+  assert.equal(fusionne([f('silbergold', { nom: 'PHANTOM FREQUENCIES' }), f('toxicfamily', { nom: 'Tba', debut: '2027-01-08T23:00' })]).length, 1);
+  assert.equal(fusionne([f('silbergold', { nom: 'PHANTOM FREQUENCIES' }), f('toxicfamily', { nom: 'Tba', debut: '2027-01-08T19:00' })]).length, 2, 'cinq heures d’écart : peut-être un concert avant');
+  assert.equal(fusionne([f('manuel', { nom: 'We Are One Vol. VI', lieu: 'Schlachthof', debut: '2027-05-26' }), f('weareone', { nom: 'SCHLACHTHOF FESTIVAL', lieu: 'Schlachthof', debut: '2027-05-26T22:00' })]).length, 1);
+  const [a, b] = ['fr', 'en'].map(l => `https://xceed.me/${l}/hamburg/event/klubnacht-02012027/256752`); assert.equal(cleBillet(a), 'xceed:256752'); assert.equal(cleBillet(a), cleBillet(b)); assert.equal(cleBillet('https://xceed.me/fr/hamburg/venue/pal'), null);
+  const deux = fusionne([f('xceed', { nom: 'KLUBNACHT', lieu: 'PAL', source: { nom: 'Xceed', url: a } }), f('manuel', { nom: '[PAL] Klubnacht', lieu: 'PAL', debut: '2027-01-08', source: { nom: 'Xceed', url: b } })]);
+  assert.equal(deux.length, 1); assert.equal(deux[0].sources.length, 1, 'la même page ne compte qu’une fois');
+  assert.ok(sansRobot('xceed.me')); assert.ok(sansRobot('we-are-together.net'));
+  // La même soirée relevée sur une autre page (l'orga, puis le club) garde son identifiant.
+  const avant = fusionne([f('manuel', { nom: 'Heat w/ Natte Visstick', source: { nom: 'orga', url: 'https://orga.example/' } })]), apres = gardeIds(fusionne([f('manuel', { nom: 'Heat w/ Natte Visstick', source: { nom: 'club', url: 'https://club.example/heat' } })]), avant);
+  assert.equal(apres[0].id, avant[0].id);
+});

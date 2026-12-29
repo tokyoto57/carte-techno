@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cle } from '../lib/styles.js';
 
 // Le nom d'un site, écrit comme il l'écrit lui-même : c'est ce que montre « Source : … ».
-const NOMS_SITES = { 'raveparty.fr': 'RaveParty.fr', 'oazis.app': 'Oazis', 'ra.co': 'Resident Advisor', 'shotgun.live': 'Shotgun' };
+const NOMS_SITES = { 'raveparty.fr': 'RaveParty.fr', 'oazis.app': 'Oazis', 'ra.co': 'Resident Advisor', 'shotgun.live': 'Shotgun', 'xceed.me': 'Xceed' };
 export const nomSite = url => { const h = new URL(url).host.replace(/^www\./, ''); return NOMS_SITES[h] || h; };
 
 const DEPOT = process.env.GITHUB_REPOSITORY || 'tokyoto57/carte-techno';
@@ -19,7 +19,8 @@ export class Refus extends Error {}
 // Sites où le robot ne va jamais, même si leur robots.txt l'autorise : ils lui ont demandé de prouver qu'il est humain, ou leurs conditions
 // interdisent la lecture automatique sans leur accord. Leurs dates viennent de relevés à la main, avec le lien. À retirer d'ici seulement avec leur accord écrit.
 const SANS_ROBOT = {
-  'vérification anti-robot': ['ticket.io', 'regioactive.de', 'atelier.lu', 'ticketswap.com', 'ticketswap.fr', 'ticketswap.de', 'ticketswap.be', 'ticketswap.nl', 'eventim-light.com', 'tixforgigs.com'],
+  'vérification anti-robot': ['ticket.io', 'regioactive.de', 'atelier.lu', 'ticketswap.com', 'ticketswap.fr', 'ticketswap.de', 'ticketswap.be', 'ticketswap.nl', 'eventim-light.com', 'tixforgigs.com', 'we-are-together.net'],
+  'ses dates arrivent par son API ouverte, ses pages ne se reprennent pas': ['xceed.me'],
   'ses dates arriveront par un fichier que prépare RaveParty': ['raveparty.fr'],
   'pas de robot sans accord': ['ra.co', 'shotgun.live', 'partyflock.nl', 'harderdates.de', 'technoairlines.com', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
 };
@@ -168,6 +169,7 @@ export function cleBillet(u) {
     const m = chemin.match(/\/(?:events|festivals)\/([^/]+)$/);
     return m ? `shotgun:${m[1].toLowerCase()}` : null;
   }
+  if (hote === 'xceed.me') { const m = chemin.match(/\/event\/[^/]+\/(\d+)/); return m ? `xceed:${m[1]}` : null; }   // la même soirée en français, en anglais ou en allemand
   if (hote.endsWith('harderstylemap.com')) return null;
   return chemin.length > 1 ? (hote + chemin).toLowerCase() : null;
 }

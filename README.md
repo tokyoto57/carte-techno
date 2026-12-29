@@ -19,6 +19,9 @@ Un robot GitHub (`robot/collecte.mjs`) passe environ quatre fois par jour sur le
 | Mergener Hof (Trèves) | API publique du calendrier du club, robots.txt ouvert | non |
 | Coze (Strasbourg, Mulhouse, Colmar) | agenda public du magazine, robots.txt ouvert : le robot part du plan du site et n'ouvre que les fiches nouvelles ou modifiées, 300 par passage au plus | non |
 | stagedates (clubs et petits orgas allemands) | billetterie : le robot part du plan du site et ouvre chaque page une fois (JSON-LD), robots.txt contrôlé, 420 pages par passage au plus. Ses conditions n'interdisent pas la lecture | non |
+| Xceed (billetterie de clubs : Francfort, Mayence, Darmstadt, Hambourg, Berlin, Munich…) | [API ouverte](https://docs.xceed.me), faite pour montrer ses soirées ailleurs : une lecture par jour, deux secondes entre deux demandes. Le robot n'ouvre jamais ses pages, que ses conditions réservent (article 11) | non |
+| Robert Johnson (Offenbach), Silbergold (Francfort) | programme public de chaque club, robots.txt ouvert | non |
+| WE ARE ONE (collectif : MTW, K39, Pracht, Tanzhaus West…) | son calendrier public (ICS) | non |
 | Toxic Family (Francfort, Mayence, Darmstadt, Offenbach, Mannheim) | API publique du calendrier, robots.txt ouvert | non |
 | TaSoirée (Liège, Luxembourg belge, Namur, Hainaut) | agenda public, robots.txt ouvert : une cinquantaine de fiches, seules celles de l'électro sont gardées | non |
 | 7kulturs (Belgique) | calendrier public ICS | non |

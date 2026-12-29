@@ -5,13 +5,13 @@ import { cleBillet, distanceKm, empreinte, instant, nuit, finCalcul } from './ou
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'mjctrier', 'manuel', 'boites', 'weareone', 'stagedates', 'xceed', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
 const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage stages line up lineup headliner s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
-  + 'klubnacht clubnacht clubnight klubnight klub nacht nights all long afterhour afterhours open air silvester sylvester sylvestre saint reveillon neujahr oudjaar nieuwjaar im am mit und der die das nye new year years eve nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
+  + 'klubnacht clubnacht clubnight klubnight klub nacht nights all long afterhour afterhours open air silvester sylvester sylvestre saint reveillon neujahr oudjaar nieuwjaar im am mit und der die das nye newyear newyears new year years eve silvesterrave silvesterparty tba tbc nouvel an 2026 2027 2028 janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre').split(' '));
 
 // Ce qui sert à chaque comparaison n'est calculé qu'une fois par fiche : il y a plus d'un million de paires à regarder.
 const garde = calcul => { const m = new WeakMap(); return e => { if (!m.has(e)) m.set(e, calcul(e)); return m.get(e); }; };
@@ -44,8 +44,9 @@ export function memeSoiree(a, b) {
   if ((a.src === 'oazis' || b.src === 'oazis') && (A.marque && A.marque === B.marque || memeVille && salleSure(a, b) && (a.debut.length === 10 || b.debut.length === 10 || Math.abs(A.debut - B.debut) <= 54e5))) return true;
   const r = ressemblance(a, b);
   const artistes = artistesCommuns(a, b);
-  // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
-  if (memeVille && a.debut === b.debut && a.debut.length > 10 && memeSalle(a, b) && (sansNom(a) || sansNom(b))) return true;
+  // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit (à une heure et demie près, ou sans heure, si le nom de la salle est sûr).
+  const sansHeure = a.debut.length === 10 || b.debut.length === 10, sure = salleSure(a, b);
+  if (memeVille && memeSalle(a, b) && (sansNom(a) || sansNom(b)) && (sansHeure ? sure : Math.abs(A.debut - B.debut) <= (sure ? 54e5 : 0))) return true;
   if (memeVille && A.nom === B.nom && memeSalle(a, b)) return true;
   if (memeVille && !sansNom(a) && serre(A.nom) === serre(B.nom) && (memeSalle(a, b) || a.precision !== 'exact' || b.precision !== 'exact')) return true;   // « RAVEINDUSTRY » et « RAVE INDUSTRY »
   if (placees && km < 0.6 && a.precision === 'exact' && b.precision === 'exact') {
@@ -99,9 +100,11 @@ function artistesCommuns(a, b) {
 }
 const nomDansLineup = (a, b) => noms(b).some(n => n.length > 3 && dansNom(n, a));
 
+// La page d'une soirée, quelle que soit la langue du lien (Xceed et Oazis en ont plusieurs).
+const memeAdresse = u => (/^https:\/\/xceed\.me\//.test(u) && cleBillet(u)) || u.replace(/\/$/, '').replace('//oazis.app/en/event/', '//oazis.app/evenements/');
 export function fusionne(fiches) {
   // La page d'une soirée (et pas un programme, d'où viennent plusieurs fiches) lue par deux chemins : même adresse, même nuit, même soirée, quel que soit le titre.
-  const parPage = new Map(), page = f => f.source?.url?.replace(/\/$/, '');
+  const parPage = new Map(), page = f => f.source?.url && memeAdresse(f.source.url);
   for (const f of fiches) { const k = `${f.src}|${page(f)}`; parPage.set(k, (parPage.get(k) || 0) + 1); }
   const memePage = (a, b) => a.src !== b.src && page(a) && page(a) === page(b) && infos(a).nuit === infos(b).nuit && parPage.get(`${a.src}|${page(a)}`) === 1 && parPage.get(`${b.src}|${page(b)}`) === 1;
   const groupes = [];
@@ -115,11 +118,12 @@ export function fusionne(fiches) {
 
 // Une soirée garde son identifiant une fois sur la carte, même si une source s'ajoute ou si l'horaire bouge : les « j'y vais » de l'agenda y sont accrochés.
 export function gardeIds(soirees, anciennes) {
-  const page = u => u.replace('//oazis.app/en/event/', '//oazis.app/evenements/');   // la même page en anglais et en français
+  const page = memeAdresse, repere = s => `${s.debut.slice(0, 10)}|${cle(s.nom)}|${cle(s.ville)}`, parRepere = new Map(anciennes.map(a => [repere(a), a]));
   const range = l => { const m = new Map(); for (const s of l) for (const u of new Set(s.sources.map(x => page(x.url)))) m.set(u, [...(m.get(u) || []), s]); return m; };
   const avant = range(anciennes), apres = range(soirees), paires = [];
   for (const s of soirees) {
     const vus = new Set(s.sources.flatMap(({ url }) => avant.get(page(url)) || []));
+    if (!vus.size && parRepere.has(repere(s))) vus.add(parRepere.get(repere(s)));   // même nom, même jour, même ville, mais relevée sur une autre page
     for (const a of vus) {
       const jour = a.debut.slice(0, 10) === s.debut.slice(0, 10);
       // Une même page peut annoncer plusieurs dates : pour suivre un report, il faut qu'elle n'annonce que cette soirée-là, avant comme après.
@@ -174,7 +178,7 @@ function assemble(g) {
   vus.clear(); const orga = uniques(nom.flatMap(f => f.orga || []));
   const sources = [];                                             // la même page lue par le robot et relevée à la main ne compte qu'une fois
   for (const f of lien) {
-    const deja = sources.find(x => x.url.replace(/\/$/, '') === f.source.url.replace(/\/$/, '') || x.nom === 'Oazis' && f.source.nom === 'Oazis');
+    const deja = sources.find(x => memeAdresse(x.url) === memeAdresse(f.source.url) || x.nom === 'Oazis' && f.source.nom === 'Oazis');
     if (!deja) sources.push({ nom: f.source.nom, url: f.source.url, vu: f.vu }); else if (f.vu > deja.vu) deja.vu = f.vu;
   }
   const e = {

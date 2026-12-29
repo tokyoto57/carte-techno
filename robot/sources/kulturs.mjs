@@ -19,7 +19,7 @@ export default {
 
 // Format iCalendar (RFC 5545) : lignes repliées, virgules échappées.
 export function lisIcs(texte) {
-  if (!/BEGIN:VCALENDAR/.test(texte)) throw new Error('le calendrier 7kulturs a changé de format');
+  if (!/BEGIN:VCALENDAR/.test(texte)) throw new Error('le calendrier a changé de format');
   const lisible = v => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
   return texte.replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1).map(bloc => {
     const e = {};
@@ -31,7 +31,7 @@ export function lisIcs(texte) {
   });
 }
 
-const date = v => {
+export const date = v => {
   const m = String(v || '').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?$/);
   if (!m) return null;
   const jour = `${m[1]}-${m[2]}-${m[3]}`;
