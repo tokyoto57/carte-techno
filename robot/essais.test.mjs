@@ -672,6 +672,11 @@ test('Techno Airlines : leurs conditions, rien de plus', async () => {
   const vendu = fusionne([g('manuel', { billetterie: 'https://shop.example/tmf' }), { ...s, ville: 'Trèves', src: 'technoairlines' }]); assert.equal(vendu.length, 1); assert.deepEqual([vendu[0].billetterie, vendu[0].guichet, vendu[0].sources.map(x => x.nom), vendu[0].lineup], ['https://shop.example/tmf', undefined, ['manuel'], undefined]);
   const complete = fusionne([g('manuel', {}), { ...s, ville: 'Trèves', src: 'technoairlines' }]); assert.deepEqual([complete.length, complete[0].guichet, complete[0].sources.length, complete[0].lineup.length], [1, u, 2, 3]);
 
+  // « Paris » pour un festival de Torcy, une petite ville que la liste ne connaît pas, et des parenthèses dans les parenthèses.
+  const ile = plus => g('openagenda', { nom: 'Marvellous Island Festival', debut: '2027-05-15T13:00', ville: 'Torcy', pays: 'FR', lieu: 'Île de Loisirs', lat: 48.86, lon: 2.63, precision: 'exact', ...plus }), paris = { ...s, nom: 'Marvellous Island Festival', debut: '2027-05-15', fin: '2027-05-16', ville: 'Paris', lieu: 'Plage de Torcy', lat: 48.857, lon: 2.352, src: 'technoairlines' };
+  assert.equal(fusionne([ile({}), paris]).length, 1); assert.equal(fusionne([ile({ nom: 'Brunch Island' }), paris]).length, 2);
+  const petite = await traduis({ f: { nom: 'Tropical Mountain (Kropp (Geest), Germany) 2027', debut: '2027-05-15', lieu: 'Kropp, Germany', ville: 'Kropp (Geest)' }, pays: 'DE', lu: 1 }, u); assert.deepEqual([petite.nom, petite.ville, petite.lieu, petite.lat], ['Tropical Mountain', 'Kropp', null, null]);
+
   // Le passage : une page par pays, puis chaque festival une fois ; une vérification anti-robot arrête tout à la deuxième.
   const lien = (nom, pays) => `<a href="https://www.technoairlines.com/festival/${nom}-${pays}-2027">x</a>`, vrai = globalThis.fetch, dire = console.log, vues = [], controle = new Set(), vite = { pause: 0, repos: 0, budget: 6e4, relecture: 7 * 864e5 };
   assert.deepEqual(liens(lien('tmf-trier', 'germany') + lien('dour', 'belgium') + '<a href="/festival/apex-mannheim-germany-2027#lineup">', 'germany').map(x => x.split('/').pop()), ['tmf-trier-germany-2027', 'apex-mannheim-germany-2027']);

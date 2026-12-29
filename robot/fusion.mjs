@@ -57,6 +57,8 @@ export function memeSoiree(a, b) {
   if (placees && a.precision === 'exact' && b.precision === 'exact' && a.lieu && b.lieu && !memeSalle(a, b)) return (km < 12 || memeVille) && (artistes >= 2 || r >= 0.6 && partages(a, b).length >= 2);
   // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
   if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(A.debut - B.debut) <= 36e5;
+  // Techno Airlines écrit « Paris » ou « Amsterdam » pour un festival de banlieue : même nom, même jour, à moins de 40 km, c'est le même.
+  if ((a.cede || b.cede) && km < 40 && r === 1 && partages(a, b).join('').length >= 5) return true;
   const proches = memeVille || (placees && km < 12);
   if (proches && (r >= 0.6 || artistes >= 2)) return true;
   // « Paris » sans adresse pour une salle de banlieue : même heure, même nom et au moins deux artistes en commun.

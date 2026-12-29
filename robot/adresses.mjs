@@ -29,7 +29,7 @@ export async function placeAdresses(fiches) {
   for (const f of fiches) {
     const pays = f.pays || 'FR', ville = f.ville || (pays === 'LU' ? 'Luxembourg' : null);
     if (!ville || (f.precision === 'exact' && f.lat != null)) continue;
-    if (f.lat == null && f.pays) {                                   // village absent de la liste des villes : son centre
+    if (f.lat == null) {                                             // village ou station absent de la liste des villes : son centre
       const p = await cherche(`${pays} ville ${cle(ville)}`, ville, pays, x => ['place', 'boundary'].includes(x.category) && x.place_rank >= 12);
       if (p) Object.assign(f, p, { precision: 'ville' });
     }

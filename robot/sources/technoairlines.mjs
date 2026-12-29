@@ -85,27 +85,31 @@ export function dates(t) {
 export function lisFestival(html, u) {
   const faits = Object.fromEntries([...html.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi)].map(([, t, d]) => [cle(texteHtml(t)), propre(texteHtml(d.replace(/<a\b[^>]*>\s*(?:Directions|Map|Hotels)[\s\S]*?<\/a>/gi, ''))) || '']));
   const ld = evenements(html, u)[0], titre = propre(texteHtml(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1])), quand = dates(faits.dates) || (ld && { debut: ld.debut.slice(0, 10), fin: ld.fin && ld.fin.slice(0, 10) > ld.debut.slice(0, 10) ? ld.fin.slice(0, 10) : null });
-  const nom = (titre || ld?.nom || '').replace(/\s*\([^()]*\)\s*(?:20\d\d)?\s*$/, '').trim();
+  const nom = sansVille(titre || ld?.nom || '');
   if (!nom || !quand) return null;
   const bloc = html.match(/<h2\b[^>]*>\s*(?:<[^>]+>\s*)*Full line-?up\b[\s\S]*?<\/h2>([\s\S]*?)(?=<h2\b|$)/i)?.[1] || '';
   const lineup = uniques([...[...bloc.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(m => propre(texteHtml(m[1]))), ...(ld?.lineup || [])]);
   const statut = /cancel/i.test(faits.status) ? 'annule' : /postpon/i.test(faits.status) ? 'reporte' : null;
   return Object.fromEntries(Object.entries({ nom, ...quand, lieu: faits.venue || ld?.lieu, ville: faits.city || ld?.ville, geo: ld?.geo, adresse: ld?.adresse, lineup: lineup.length ? lineup.slice(0, 120) : null, statut }).filter(([, x]) => x));
 }
+// « Tropical Mountain (Schiffweiler (Landsweiler-Reden), Germany) 2027 » : la ville et l'année sont déjà ailleurs.
+const sansVille = n => n.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*(?:20\d\d)?\s*$/, '').trim();
 const uniques = l => { const vus = new Set(); return l.filter(n => n && n.length > 1 && n.length < 60 && !/^\+?\d+( more)?$|\b(tba|tbc|and more|more to come|to be announced)\b/i.test(n) && !vus.has(cle(n)) && vus.add(cle(n))); };
 
 // ---------- De la page à la fiche ----------
 // Ces grands festivals de rock, de rap ou de variété sont dans leur liste, mais pas sur une carte techno.
-const GENERALISTES = /\b(eurockeennes|garorock|beauregard|main square|cabaret vert|v and b fest|nuits secretes|solidays|ardentes|pukkelpop|ronquieres|rock|werchter|hurricane|southside|deichbrand|pinkpop|lowlands|paleo|gurten|frauenfeld|lollapalooza|szene openair|down the rabbit hole|best kept secret|mainstage|big day out|pol e pop|francofolies)\b/;
+const GENERALISTES = /\b(eurockeennes|garorock|beauregard|main square|cabaret vert|v and b|nuits secretes|solidays|ardentes|pukkelpop|ronquieres|rock|werchter|hurricane|southside|deichbrand|pinkpop|lowlands|paleo|gurten|frauenfeld|lollapalooza|szene openair|down the rabbit hole|best kept secret|big day out|francofolies|venoge|grauzone|glucksgefuhle)\b/;
+const INCONNU = /\b(tba|tbc|announced|secret|various|multiple)\b/i;
 export async function traduis({ f, pays, lu }, u) {
-  if (GENERALISTES.test(cle(f.nom))) return null;
-  const [lat, lon] = f.geo || [], ici = dansPays(lat, lon, pays), sansVille = !f.ville || /\b(tba|tbc|announced|secret|various)\b/i.test(f.ville), v = !sansVille && await centreVille(f.ville, null, pays);
-  if (!v && !ici) return null;                                   // « TBA castle » : on ne sait pas encore où
-  // « Westfalenhallen, Rheinlanddamm 200 » : la salle, puis la rue.
-  const [salle, ...rue] = (f.lieu || '').split(/\s*,\s*/), lieu = salle && !/\b(tba|tbc|announced)\b/i.test(salle) && cle(salle) !== cle(f.ville) ? salle : null, numero = rue.find(r => /\d/.test(r));
+  const nom = sansVille(f.nom), dite = (f.ville || '').replace(/\s*\(.*$/, ''), commune = dite && !INCONNU.test(dite) ? dite : null;   // « Rastede (Nethen) »
+  if (GENERALISTES.test(cle(nom))) return null;
+  const [lat, lon] = f.geo || [], ici = dansPays(lat, lon, pays), v = commune && await centreVille(commune, null, pays);
+  if (!commune && !ici) return null;                             // « TBA castle » : on ne sait pas encore où. Une petite ville inconnue est cherchée plus loin, par adresses.mjs.
+  // « Westfalenhallen, Rheinlanddamm 200 » : la salle, puis la rue. « Avoriaz, France » : pas de salle.
+  const [salle, ...rue] = (f.lieu || '').split(/\s*,\s*/), lieu = salle && !INCONNU.test(salle) && cle(salle) !== cle(commune) ? salle : null, numero = rue.find(r => /\d/.test(r));
   return {
-    nom: f.nom, debut: f.debut, fin: f.fin || null, lieu, adresse: f.adresse || (numero && v ? `${numero}, ${f.ville}` : null), ville: v?.nom || (sansVille ? null : f.ville), dep: v?.dep || null, pays,
-    lat: ici ? lat : v?.lat ?? null, lon: ici ? lon : v?.lon ?? null, precision: ici && lieu ? 'exact' : 'ville', ...style(f), lineup: f.lineup || [], orga: [], prix: null, billetterie: null, ticket: true, cede: true, festival: true,
+    nom, debut: f.debut, fin: f.fin || null, lieu, adresse: f.adresse || (numero && commune ? `${numero}, ${commune}` : null), ville: v?.nom || commune, dep: v?.dep || null, pays,
+    lat: ici ? lat : v?.lat ?? null, lon: ici ? lon : v?.lon ?? null, precision: ici && lieu ? 'exact' : 'ville', ...style({ ...f, nom }), lineup: f.lineup || [], orga: [], prix: null, billetterie: null, ticket: true, cede: true, festival: true,
     statut: f.statut || null, vu: new Date(lu).toISOString(), source: { nom: 'Techno Airlines', url: u },
   };
 }
