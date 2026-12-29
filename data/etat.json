@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-29T14:21:32.267Z",
- "total": 2472,
+ "genere": "2026-12-29T14:42:46.262Z",
+ "total": 2479,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 398
   },
   {
@@ -34,9 +34,9 @@
    "nom": "RaveParty.fr",
    "site": "https://www.raveparty.fr",
    "acces": "JSON-LD des pages publiques",
-   "etat": "refus",
+   "etat": "attente",
    "ok": "2026-12-27T22:30:00.000Z",
-   "message": "www.raveparty.fr demande une vérification anti-robot",
+   "message": "ses dates arriveront par un fichier que prépare RaveParty",
    "nb": 417
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 146
   },
   {
@@ -54,7 +54,7 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 1158
   },
   {
@@ -63,7 +63,7 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 417
   },
   {
@@ -72,17 +72,17 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 153
   },
   {
    "id": "oazis",
-   "nom": "Oazis (Allemagne, Pays-Bas, Suisse, France…)",
+   "nom": "Oazis",
    "site": "https://oazis.app",
-   "acces": "JSON-LD des pages, avec l’accord écrit d’Oazis",
+   "acces": "JSON-LD de ses pages, avec son accord écrit",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
-   "nb": 0
+   "ok": "2026-12-29T14:42:46.368Z",
+   "nb": 33
   },
   {
    "id": "guddewellen",
@@ -90,7 +90,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 3
   },
   {
@@ -98,8 +98,9 @@
    "nom": "Mauerpfeiffer (Sarrebruck)",
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
-   "etat": "ok",
+   "etat": "panne",
    "ok": "2026-12-29T14:21:32.267Z",
+   "message": "mauerpfeiffer.de ne répond pas (TimeoutError)",
    "nb": 2
   },
   {
@@ -108,7 +109,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 2
   },
   {
@@ -117,7 +118,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 6
   },
   {
@@ -126,7 +127,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 5
   },
   {
@@ -135,7 +136,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 13
   },
   {
@@ -144,7 +145,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 18
   },
   {
@@ -163,7 +164,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-29T14:21:32.267Z",
+   "ok": "2026-12-29T14:42:46.262Z",
    "nb": 50
   },
   {
