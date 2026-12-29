@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-29T16:12:51.703Z",
- "total": 2480,
+ "genere": "2026-12-29T16:48:44.505Z",
+ "total": 2552,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 398
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 146
   },
   {
@@ -54,8 +54,8 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
-   "nb": 1158
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 1171
   },
   {
    "id": "boites",
@@ -63,8 +63,8 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
-   "nb": 417
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 423
   },
   {
    "id": "stagedates",
@@ -72,8 +72,8 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
-   "nb": 154
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 155
   },
   {
    "id": "xceed",
@@ -82,7 +82,7 @@
    "acces": "API ouverte",
    "etat": "ok",
    "ok": "2026-12-29T16:12:51.827Z",
-   "nb": 0
+   "nb": 88
   },
   {
    "id": "oazis",
@@ -99,7 +99,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 3
   },
   {
@@ -108,8 +108,35 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 2
+  },
+  {
+   "id": "robertjohnson",
+   "nom": "Robert Johnson (Offenbach)",
+   "site": "https://www.robert-johnson.de/#events",
+   "acces": "programme public du club",
+   "etat": "ok",
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 21
+  },
+  {
+   "id": "silbergold",
+   "nom": "Silbergold (Francfort)",
+   "site": "https://silbergold-club.de/",
+   "acces": "programme public du club",
+   "etat": "ok",
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 10
+  },
+  {
+   "id": "weareone",
+   "nom": "WE ARE ONE (Francfort, Offenbach)",
+   "site": "https://www.weareonekollektiv.de/events/",
+   "acces": "calendrier public (ICS)",
+   "etat": "ok",
+   "ok": "2026-12-29T16:48:44.505Z",
+   "nb": 29
   },
   {
    "id": "mjctrier",
@@ -117,7 +144,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 2
   },
   {
@@ -126,7 +153,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 6
   },
   {
@@ -135,7 +162,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 5
   },
   {
@@ -144,7 +171,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 13
   },
   {
@@ -153,7 +180,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 18
   },
   {
@@ -172,7 +199,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.703Z",
+   "ok": "2026-12-29T16:48:44.505Z",
    "nb": 50
   },
   {
