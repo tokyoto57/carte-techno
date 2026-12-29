@@ -125,7 +125,8 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const nomsStyles = s => s.styles.filter(x => x !== 'autre').sort((a, b) => (INFOS[b].famille === familleDe(s.styles)) - (INFOS[a].famille === familleDe(s.styles))).map(x => INFOS[x].nom).concat(s.autres?.length ? s.autres.map(x => x[0].toUpperCase() + x.slice(1)) : s.styles.length === 1 && s.styles[0] === 'autre' ? ['Style non précisé'] : []);
 const aLetranger = s => s.pays && s.ville !== PAYS[s.pays][0] ? ` (${PAYS[s.pays][0]})` : '';
 const endroit = s => ([s.lieu, s.ville && s.ville !== s.lieu ? s.ville : null].filter(Boolean).join(', ') || 'Lieu non précisé') + aLetranger(s);
-const plusieursJours = s => !!s.fin && moment(s.fin) - debutDe(s) > 30 * 36e5;
+// Un festival du 15 au 16 mai sans heure de fin dure bien deux jours ; une soirée qui finit « le lendemain » n'est qu'une nuit.
+const plusieursJours = s => !!s.fin && (moment(s.fin) - debutDe(s) > 30 * 36e5 || !!s.festival && s.fin.length === 10 && s.fin > s.debut.slice(0, 10));
 const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
 const repere = () => etat.centre.nom === 'Ma position' ? 'toi' : etat.centre.nom;   // « à 12 km de Metz »
 const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };

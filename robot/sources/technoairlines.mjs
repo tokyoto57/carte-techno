@@ -99,11 +99,12 @@ const uniques = l => { const vus = new Set(); return l.filter(n => n && n.length
 // ---------- De la page à la fiche ----------
 // Ces grands festivals de rock, de rap ou de variété sont dans leur liste, mais pas sur une carte techno.
 const GENERALISTES = /\b(eurockeennes|garorock|beauregard|main square|cabaret vert|v and b|nuits secretes|solidays|ardentes|pukkelpop|ronquieres|rock|werchter|hurricane|southside|deichbrand|pinkpop|lowlands|paleo|gurten|frauenfeld|lollapalooza|szene openair|down the rabbit hole|best kept secret|big day out|francofolies|venoge|grauzone|glucksgefuhle)\b/;
+const LIEUX_DITS = { prora: { lat: 54.438, lon: 13.574 }, 'vue des alpes': { lat: 47.072, lon: 6.87 } };   // absents des listes de villes
 const INCONNU = /\b(tba|tbc|announced|secret|various|multiple)\b/i;
 export async function traduis({ f, pays, lu }, u) {
   const nom = sansVille(f.nom), dite = (f.ville || '').replace(/\s*\(.*$/, ''), commune = dite && !INCONNU.test(dite) ? dite : null;   // « Rastede (Nethen) »
   if (GENERALISTES.test(cle(nom))) return null;
-  const [lat, lon] = f.geo || [], ici = dansPays(lat, lon, pays), v = commune && await centreVille(commune, null, pays);
+  const [lat, lon] = f.geo || [], ici = dansPays(lat, lon, pays), v = commune && (LIEUX_DITS[cle(commune)] || await centreVille(commune, null, pays));
   if (!commune && !ici) return null;                             // « TBA castle » : on ne sait pas encore où. Une petite ville inconnue est cherchée plus loin, par adresses.mjs.
   // « Westfalenhallen, Rheinlanddamm 200 » : la salle, puis la rue. « Avoriaz, France » : pas de salle.
   const [salle, ...rue] = (f.lieu || '').split(/\s*,\s*/), lieu = salle && !INCONNU.test(salle) && cle(salle) !== cle(commune) ? salle : null, numero = rue.find(r => /\d/.test(r));
