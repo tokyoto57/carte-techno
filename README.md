@@ -29,6 +29,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe environ quatre fois par jour sur le
 | Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes techno connus, liste `robot/artistes.json`) | non |
 | HarderstyleMap | API publique | non |
 | Oazis | JSON-LD de ses pages techno, **avec son accord écrit** du 29/12/2026 et ses règles (plus bas) | non |
+| Techno Airlines (festivals) | ses pages publiques, **avec son accord écrit** du 29/12/2026 et ses conditions (plus bas) | non |
 | RaveParty.fr | par un fichier que le site prépare. En attendant, le robot n'ouvre plus ses pages, et ses soirées lues le 27/12/2026 restent affichées avec cette date | non |
 | Goabase | API officielle | non |
 | Ticketmaster | API officielle | `TICKETMASTER_KEY` (option) |
@@ -39,6 +40,7 @@ Un robot GitHub (`robot/collecte.mjs`) passe environ quatre fois par jour sur le
 Ce que ces sites demandent passe avant le reste :
 
 - **Oazis** (accord écrit du 29/12/2026) : seulement les dates techno, avec le nom, la date, le lieu, le line-up et le prix, et un lien vers la page Oazis de chaque soirée. Un passage par jour, 5 secondes au moins entre deux pages (le robot en met 10). Des liens sans « nofollow ». Pas de texte, pas d'image, pas de lien direct vers la billetterie : le bouton « Billetterie » mène à leur page. Tout est dans `robot/sources/oazis.mjs`, avec la liste des villes, et une mise à jour du code ne déclenche jamais de passage. Leur protection demande parfois une vérification au robot : il ne la passe pas, laisse la page, et s'arrête à la deuxième. Il reprend le lendemain là où il en était.
+- **Techno Airlines** (accord écrit du 29/12/2026) : seulement les festivals de sa liste, avec le nom, les dates, le lieu et le line-up. « Source : Techno Airlines » avec un lien sans « nofollow » vers sa page de chaque festival, et le bouton « Billetterie » mène lui aussi à sa page. Ni texte, ni image, ni prix. Si une autre source vend déjà la place, sa fiche ne sert pas. Une page par pays chaque jour, 5 secondes entre deux pages, chaque festival relu une fois par semaine. Tout est dans `robot/sources/technoairlines.mjs`.
 - **RaveParty.fr** (accord en cours) : « Source : RaveParty.fr » visible et cliquable sur chaque soirée reprise, ni texte ni image. **À prévenir si le site devient payant, affiche de la pub ou fait de l'affiliation.**
 
 Partyflock a répondu non le 29/12/2026 : il reste dans `SANS_ROBOT`.

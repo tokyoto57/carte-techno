@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, empreinte, instant, nuit, finCalcul } from './ou
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'mjctrier', 'manuel', 'boites', 'weareone', 'stagedates', 'xceed', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'technoairlines', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'mjctrier', 'manuel', 'boites', 'weareone', 'stagedates', 'xceed', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'technoairlines', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'robertjohnson', 'silbergold', 'weareone', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'technoairlines', 'instagram'],
 };
 const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage stages line up lineup headliner s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -113,7 +113,9 @@ export function fusionne(fiches) {
     if (g) g.push(f); else groupes.push([f]);
   }
   // Une fiche sans lieu (7kulturs, parfois) sert à compléter une autre source, pas à créer une soirée.
-  return groupes.filter(g => g.some(f => !f.incomplet)).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
+  // « cede » (Techno Airlines) : le bouton billetterie doit mener chez eux. Si une autre source vend déjà la place, leur fiche ne sert pas.
+  const cede = g => g.some(f => !f.cede && (f.billetterie || f.ticket)) ? g.filter(f => !f.cede) : g;
+  return groupes.filter(g => g.some(f => !f.incomplet)).map(cede).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
 // Une soirée garde son identifiant une fois sur la carte, même si une source s'ajoute ou si l'horaire bouge : les « j'y vais » de l'agenda y sont accrochés.

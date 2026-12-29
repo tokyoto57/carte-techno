@@ -645,3 +645,49 @@ test('Doublons : un nom qui ne dit rien, une fiche sans heure, le même lien en 
   const avant = fusionne([f('manuel', { nom: 'Heat w/ Natte Visstick', source: { nom: 'orga', url: 'https://orga.example/' } })]), apres = gardeIds(fusionne([f('manuel', { nom: 'Heat w/ Natte Visstick', source: { nom: 'club', url: 'https://club.example/heat' } })]), avant);
   assert.equal(apres[0].id, avant[0].id);
 });
+
+test('Techno Airlines : leurs conditions, rien de plus', async () => {
+  const { dates, liens, lisFestival, traduis, style, apprend, passe, REGLE, default: ta } = await import('./sources/technoairlines.mjs'), { sansRobot, nomSite } = await import('./outils.mjs');
+  assert.equal(sansRobot('technoairlines.com'), null, 'accord écrit du 29/12/2026'); assert.equal(nomSite('https://www.technoairlines.com/festival/x'), 'Techno Airlines'); assert.ok(REGLE.pause >= 5000 && REGLE.entrePassages >= 20 * 36e5);
+  assert.deepEqual(dates('Saturday 20 March 2027'), { debut: '2027-03-20', fin: null }); assert.deepEqual(dates('22-31 January 2027 10 days'), { debut: '2027-01-22', fin: '2027-01-31' });
+  assert.deepEqual(dates('30 April - 1 May 2027 2 days'), { debut: '2027-04-30', fin: '2027-05-01' }); assert.deepEqual(dates('30 December 2026 - 1 January 2027'), { debut: '2026-12-30', fin: '2027-01-01' });
+  assert.deepEqual(dates('30 December - 1 January 2027'), { debut: '2026-12-30', fin: '2027-01-01' }); assert.equal(dates('Dates to be announced'), null);
+
+  const fiche = (nom, plus = '') => `<html><body><h1>${nom} <span>(Trier, Germany) 2027</span></h1><p>Un texte de présentation à ne jamais reprendre.</p><a href="https://shop.example/tmf">Get tickets</a><img src="affiche.jpg">
+    <dl><div><dt>Dates</dt><dd>Saturday 20 March 2027</dd></div><div><dt>Status</dt><dd>Upcoming in 81 days</dd></div><div><dt>Venue</dt><dd>Messepark Trier, In den Moselauen 1 <a href="https://maps.example">Directions</a></dd></div><div><dt>City</dt><dd><a href="/x">Trier</a></dd></div><div><dt>Tickets</dt><dd><a href="https://shop.example/tmf">shop.example</a></dd></div></dl>
+    <h2>Full lineup</h2><ul><li><a href="/artist/dr-peacock">Dr. Peacock</a></li><li><a href="/artist/sickmode">Sickmode</a></li><li>Yoshiko</li><li>Dr. Peacock</li><li>+42 more</li></ul>${plus}<h2>More festivals</h2><ul><li>Autre festival</li></ul></body></html>`;
+  const u = 'https://www.technoairlines.com/festival/tmf-trier-germany-2027', f = lisFestival(fiche('TMF Trier Music Festival'), u);
+  assert.deepEqual(f, { nom: 'TMF Trier Music Festival', debut: '2027-03-20', lieu: 'Messepark Trier, In den Moselauen 1', ville: 'Trier', lineup: ['Dr. Peacock', 'Sickmode', 'Yoshiko'] }, 'ni texte, ni image, ni billetterie');
+  const s = await traduis({ f, pays: 'DE', lu: Date.parse('2026-12-29T18:00:00Z') }, u);
+  assert.deepEqual([s.lieu, s.adresse, s.prix, s.billetterie, s.ticket, s.festival, s.source], ['Messepark Trier', 'In den Moselauen 1, Trier', null, null, true, true, { nom: 'Techno Airlines', url: u }]);
+  assert.equal(await traduis({ f: { ...f, nom: 'Les Eurockéennes' }, pays: 'FR', lu: 1 }, u), null, 'un grand festival de rock n’a rien à faire ici'); assert.equal(await traduis({ f: { ...f, ville: 'TBA castle location' }, pays: 'FR', lu: 1 }, u), null, 'lieu inconnu');
+
+  // Le style : écrit dans le nom, sinon celui des autres soirées où passent les artistes, et l'appli le dit.
+  const connus = apprend([{ styles: ['hardcore'], lineup: ['Dr. Peacock', 'Sickmode'] }, { styles: ['hardcore', 'hardstyle'], lineup: ['Sickmode', 'Yoshiko'] }, { styles: ['techno'], deduit: 'le club', lineup: ['Yoshiko'] }]);
+  assert.deepEqual(style({ nom: 'Hadra Trance Festival' }, connus).styles, ['trance']); assert.deepEqual(style(f, connus), { styles: ['hardcore', 'hardstyle'], autres: [], deduit: 'les artistes' }); assert.equal(style({ nom: 'Fort Décibel', lineup: ['Inconnu'] }, connus).styles[0], 'autre');
+
+  // Le bouton billetterie mène chez eux. Si un autre site vend déjà la place, leur fiche ne sert pas : on ne leur prend rien.
+  const g = (src, plus) => ({ src, nom: 'TMF Trier Music Festival', debut: '2027-03-20', ville: 'Trèves', pays: 'DE', lieu: 'Messepark Trier', lat: 49.76, lon: 6.64, precision: 'ville', styles: ['hardstyle'], autres: [], lineup: [], orga: [], vu: '2027-01-01', source: { nom: src, url: `https://${src}.example/tmf` }, ...plus });
+  const seul = fusionne([{ ...s, src: 'technoairlines' }])[0]; assert.deepEqual([seul.guichet, seul.sources.map(x => x.nom), seul.festival], [u, ['Techno Airlines'], true]);
+  const vendu = fusionne([g('manuel', { billetterie: 'https://shop.example/tmf' }), { ...s, ville: 'Trèves', src: 'technoairlines' }]); assert.equal(vendu.length, 1); assert.deepEqual([vendu[0].billetterie, vendu[0].guichet, vendu[0].sources.map(x => x.nom), vendu[0].lineup], ['https://shop.example/tmf', undefined, ['manuel'], undefined]);
+  const complete = fusionne([g('manuel', {}), { ...s, ville: 'Trèves', src: 'technoairlines' }]); assert.deepEqual([complete.length, complete[0].guichet, complete[0].sources.length, complete[0].lineup.length], [1, u, 2, 3]);
+
+  // Le passage : une page par pays, puis chaque festival une fois ; une vérification anti-robot arrête tout à la deuxième.
+  const lien = (nom, pays) => `<a href="https://www.technoairlines.com/festival/${nom}-${pays}-2027">x</a>`, vrai = globalThis.fetch, dire = console.log, vues = [], controle = new Set(), vite = { pause: 0, repos: 0, budget: 6e4, relecture: 7 * 864e5 };
+  assert.deepEqual(liens(lien('tmf-trier', 'germany') + lien('dour', 'belgium') + '<a href="/festival/apex-mannheim-germany-2027#lineup">', 'germany').map(x => x.split('/').pop()), ['tmf-trier-germany-2027', 'apex-mannheim-germany-2027']);
+  globalThis.fetch = async x => {
+    const p = new URL(x).pathname; if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /*page=*'); vues.push(p);
+    if (controle.has(p)) return new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } });
+    if (p === '/techno-festivals/germany') return new Response(`<p>3 festivals found in Germany.</p>${lien('tmf-trier', 'germany')}${lien('apex-mannheim', 'germany')}`);
+    if (p === '/techno-festivals/germany/page/2') return new Response(lien('mayday-dortmund', 'germany'));
+    if (p.startsWith('/techno-festivals/')) return new Response('<p>0 festivals found</p>');
+    return new Response(fiche(p.split('/')[2]));
+  };
+  console.log = () => {};
+  try {
+    const un = await passe({}, vite); assert.deepEqual([un.passage.listes, un.passage.festivals, un.listes.germany.nb, un.passage.ok === un.passage.le], [6, 3, 3, true]); assert.equal(un[u].f.nom, 'tmf-trier-germany-2027');
+    vues.length = 0; assert.equal(await ta.lis(un), un); assert.equal(vues.length, 0, 'une fois par jour');
+    const deux = await passe({ ...un, passage: { ...un.passage, le: 0 } }, vite); assert.equal(deux.passage.festivals, 0, 'déjà lus : relus dans une semaine'); assert.ok(deux[u].f);
+    controle.add('/techno-festivals/france'); controle.add('/techno-festivals/belgium'); vues.length = 0; const trois = await passe(un, vite); assert.ok(trois.passage.arret); assert.deepEqual(vues, ['/techno-festivals/france', '/techno-festivals/belgium']); assert.ok(trois[u].f, 'ce qui a été lu reste');
+  } finally { globalThis.fetch = vrai; console.log = dire; }
+});

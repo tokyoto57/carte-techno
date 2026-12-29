@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cle } from '../lib/styles.js';
 
 // Le nom d'un site, écrit comme il l'écrit lui-même : c'est ce que montre « Source : … ».
-const NOMS_SITES = { 'raveparty.fr': 'RaveParty.fr', 'oazis.app': 'Oazis', 'ra.co': 'Resident Advisor', 'shotgun.live': 'Shotgun', 'xceed.me': 'Xceed' };
+const NOMS_SITES = { 'raveparty.fr': 'RaveParty.fr', 'oazis.app': 'Oazis', 'ra.co': 'Resident Advisor', 'shotgun.live': 'Shotgun', 'xceed.me': 'Xceed', 'technoairlines.com': 'Techno Airlines' };
 export const nomSite = url => { const h = new URL(url).host.replace(/^www\./, ''); return NOMS_SITES[h] || h; };
 
 const DEPOT = process.env.GITHUB_REPOSITORY || 'tokyoto57/carte-techno';
@@ -22,7 +22,7 @@ const SANS_ROBOT = {
   'vérification anti-robot': ['ticket.io', 'regioactive.de', 'atelier.lu', 'ticketswap.com', 'ticketswap.fr', 'ticketswap.de', 'ticketswap.be', 'ticketswap.nl', 'eventim-light.com', 'tixforgigs.com', 'we-are-together.net'],
   'ses dates arrivent par son API ouverte, ses pages ne se reprennent pas': ['xceed.me'],
   'ses dates arriveront par un fichier que prépare RaveParty': ['raveparty.fr'],
-  'pas de robot sans accord': ['ra.co', 'shotgun.live', 'partyflock.nl', 'harderdates.de', 'technoairlines.com', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
+  'pas de robot sans accord': ['ra.co', 'shotgun.live', 'partyflock.nl', 'harderdates.de', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
 };
 export const sansRobot = hote => Object.keys(SANS_ROBOT).find(r => SANS_ROBOT[r].some(h => hote === h || hote.endsWith('.' + h))) || null;
 const CONTROLE = /security check|sicherheits(?:ü|ue)?berpr(?:ü|ue)fung|sicherheitspr(?:ü|ue)fung|just a moment|attention required|verify (?:that )?you are human|are you (?:a )?(?:human|robot)|captcha|access denied|pardon our interruption|vérification de sécurité/i;

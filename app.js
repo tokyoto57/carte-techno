@@ -256,7 +256,7 @@ function rendFlyer(s) {
     s.billetterie
       ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
       : s.guichet
-        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, 'par la page Oazis de la soirée'))
+        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, `par la page ${s.sources.find(x => x.url === s.guichet)?.nom || 'Oazis'} ${s.festival ? 'du festival' : 'de la soirée'}`))
       : insta
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
         : s.site
@@ -432,7 +432,7 @@ const ECARTEES = [
   ['Resident Advisor', 'Ses conditions (art. 4.4 f) interdisent tout robot, même perso.', 'Ses liens arrivent quand même par RaveParty.'],
   ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda. Accord demandé par mail le 28/12/2026.'],
   ['Partyflock (Pays-Bas)', 'Ses conditions interdisent de reprendre son agenda sans accord.', 'Accord demandé par mail, réponse du 29/12/2026 : non. Les dates viennent des sites des clubs et des festivals.'],
-  ['HarderDates (Allemagne) et Techno Airlines (festivals)', 'Pas de reprise sans leur accord écrit.', 'Accord demandé par mail le 28/12/2026.'],
+  ['HarderDates (Allemagne)', 'Pas de reprise sans son accord écrit.', 'Accord demandé par mail le 28/12/2026.'],
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
   ['Le site de den Atelier (Luxembourg)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Ses dates arrivent par See Tickets, sitraka.lu et mes relevés à la main.'],
