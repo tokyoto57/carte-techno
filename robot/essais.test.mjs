@@ -504,8 +504,8 @@ test('L’appli est ouverte à Google et mène aux pages par ville', () => {
 test('Oazis : seulement ce que dit l’accord, un passage par jour, 5 secondes au moins entre deux pages', async () => {
   const o = await import('./sources/oazis.mjs'), { default: oazis, REGLE, annoncees, liensPrincipaux, passe, lisAdresse, motsDuStyle, nomEtLineup, nomSalle, numeroMois } = o;
   assert.ok(REGLE.pause >= 5000); assert.ok(REGLE.entrePassages >= 20 * 36e5);
-  assert.deepEqual(['Hornstrasse 85; 50825 Cologne; Germany', '48 rue de hollerich 1740 Luxembourg', 'Rembrandtplein 17, 1017 CT Amsterdam', 'Siegburger Straße 110, 50679 Köln, Deutschland, Cologne', 'Cologne, Deutschland'].map(t => Object.values(lisAdresse(t))),
-    [['Cologne', 'Hornstrasse 85, 50825 Cologne'], ['Luxembourg', '48 rue de hollerich, 1740 Luxembourg'], ['Amsterdam', 'Rembrandtplein 17, 1017 CT Amsterdam'], ['Köln', 'Siegburger Straße 110, 50679 Köln'], [null, null]]);
+  assert.deepEqual(['Hornstrasse 85; 50825 Cologne; Germany', '48 rue de hollerich 1740 Luxembourg', 'Rembrandtplein 17, 1017 CT Amsterdam', 'Siegburger Straße 110, 50679 Köln, Deutschland, Cologne', 'Cologne, Deutschland', '19 rue du Ban de la Roche, 67000, Strasbourg'].map(t => Object.values(lisAdresse(t))),
+    [['Cologne', 'Hornstrasse 85, 50825 Cologne'], ['Luxembourg', '48 rue de hollerich, 1740 Luxembourg'], ['Amsterdam', 'Rembrandtplein 17, 1017 CT Amsterdam'], ['Köln', 'Siegburger Straße 110, 50679 Köln'], [null, null], ['Strasbourg', '19 rue du Ban de la Roche, 67000 Strasbourg']]);
   assert.deepEqual(['TBA - Kloster Heilig Kreuz, 50674 Köln', 'Siegburger Straße 110, 50679 Köln, Germany', 'TBA', 'Helios 37', 'Odonien', null].map(nomSalle), ['Kloster Heilig Kreuz', null, null, 'Helios 37', 'Odonien', null]);
   assert.deepEqual(nomEtLineup('LICHTBLICK IN ODONIEN — LUIGI MADONNA + A.D.H.S. + KOS:MO + SURPRISE ACT'), { nom: 'LICHTBLICK IN ODONIEN', lineup: ['LUIGI MADONNA', 'A.D.H.S.', 'KOS:MO'] });
   assert.deepEqual(nomEtLineup('NYE 9+ h Rave, with ALBI X, Sandilé, DJ ASS TITS, DJ Brom'), { nom: 'NYE 9+ h Rave', lineup: ['ALBI X', 'Sandilé', 'DJ ASS TITS', 'DJ Brom'] });

@@ -181,7 +181,7 @@ export function garde(e) {
 // ---------- De la page à la fiche ----------
 // « Hornstrasse 85; 50825 Cologne; Germany », « 48 rue de hollerich 1740 Luxembourg », « Rembrandtplein 17, 1017 CT Amsterdam »
 export function lisAdresse(texte) {
-  const t = (propre(texte) || '').split(/\s*[;,]\s*/).filter(b => b && (!codePays(b) || /^luxembourg$/i.test(b))).join(', ');
+  const t = (propre(texte) || '').replace(/(\b\d{4,5})\s*,\s*(?=\p{L})/gu, '$1 ').split(/\s*[;,]\s*/).filter(b => b && (!codePays(b) || /^luxembourg$/i.test(b))).join(', ');
   const m = [...t.matchAll(/(?:^|[\s,])((?:[A-Z]{1,2}-)?(?:\d{5}|\d{4}(?:\s?[A-Z]{2}(?=\s))?))\s+(\p{L}[^,]*)/gu)].at(-1);
   if (!m) return { ville: null, adresse: /\d/.test(t) ? t : null };
   const rue = t.slice(0, m.index).replace(/[\s,]+$/, '') || null, ville = m[2].trim();
