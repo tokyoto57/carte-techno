@@ -174,7 +174,7 @@ function assemble(g) {
   vus.clear(); const orga = uniques(nom.flatMap(f => f.orga || []));
   const sources = [];                                             // la même page lue par le robot et relevée à la main ne compte qu'une fois
   for (const f of lien) {
-    const deja = sources.find(x => x.url.replace(/\/$/, '') === f.source.url.replace(/\/$/, ''));
+    const deja = sources.find(x => x.url.replace(/\/$/, '') === f.source.url.replace(/\/$/, '') || x.nom === 'Oazis' && f.source.nom === 'Oazis');
     if (!deja) sources.push({ nom: f.source.nom, url: f.source.url, vu: f.vu }); else if (f.vu > deja.vu) deja.vu = f.vu;
   }
   const e = {

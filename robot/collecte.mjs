@@ -54,7 +54,8 @@ async function passe(src) {
     mkdirSync(ici('cache'), { recursive: true });
     writeFileSync(ici(`cache/${src.id}.json`), `{"ok":"${lu}","fiches":${lignes(fiches)}}\n`);
     if (src.pages) writeFileSync(ici(`cache/${src.id}-pages.json`), '{\n' + Object.entries(brut.pages || brut).map(([u, p]) => `${JSON.stringify(u)}:${JSON.stringify(p)}`).join(',\n') + '\n}\n');
-    return { etat: { ...etat, etat: 'ok', ok: lu }, fiches };
+    const souci = src.souci?.(brut);
+    return { etat: { ...etat, etat: souci ? 'refus' : 'ok', ok: lu, ...(souci ? { message: souci } : {}) }, fiches };
   } catch (e) {
     console.error(`✗ ${src.nom} : ${e.message}`);
     return { etat: { ...etat, etat: e.attente ? 'attente' : e instanceof Refus ? 'refus' : 'panne', ok: memoire.ok, message: e.attente || e.message }, fiches: memoire.fiches };
