@@ -93,7 +93,7 @@ function deFiches(fiches) {
 function indices(html, url) {
   if (!html) return null;
   const n = r => (html.match(r) || []).length, liens = [...html.matchAll(/<a\b[^>]*\shref=["']([^"'#]+)["']/gi)].map(m => { try { return new URL(propre(m[1]), url).href; } catch { return null; } }).filter(Boolean);
-  return { octets: html.length, liens: liens.length, time: n(/<time\b[^>]*datetime=/gi), micro: n(/itemprop=["']startDate/gi), dates: n(/\b\d{1,2}\.\d{1,2}\.(20)?2[67]\b|\b20(26|27)-\d\d-\d\d\b/g), outil: ['squarespace', 'wixstatic', '__NEXT_DATA__', '__NUXT__', 'webflow', 'wp-content', 'mec-event', 'eventON', 'elementor', 'shopify', 'framer'].filter(x => html.includes(x)), exemples: [...new Set(liens.filter(u => new URL(u).host === new URL(url).host))].slice(8, 60).filter((_, i) => i % 9 === 0).map(u => new URL(u).pathname.slice(0, 80)) };
+  return { octets: html.length, liens: liens.length, time: n(/<time\b[^>]*datetime=/gi), micro: n(/itemprop=["']startDate/gi), dates: n(/\b\d{1,2}\.\d{1,2}\.(20)?2[67]\b|\b20(26|27)-\d\d-\d\d\b/g), outil: ['squarespace', 'wixstatic', '__NEXT_DATA__', '__NUXT__', 'webflow', 'wp-content', 'mec-event', 'eventON', 'elementor', 'shopify', 'framer'].filter(x => html.includes(x)), scripts: [...html.matchAll(/<script\b[^>]*\ssrc=["']([^"']+)/gi)].map(m => m[1].split('?')[0]).filter(s => !/^(https?:)?\/\//.test(s) || s.includes(new URL(url).host)).slice(0, 12), exemples: [...new Set(liens.filter(u => new URL(u).host === new URL(url).host))].slice(8, 60).filter((_, i) => i % 9 === 0).map(u => new URL(u).pathname.slice(0, 80)) };
 }
 
 // Toutes les soirées décrites en JSON-LD dans une page, où qu'elles soient rangées.

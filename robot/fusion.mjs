@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, empreinte, instant, nuit, finCalcul } from './ou
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'xceed', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
 const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage stages line up lineup headliner s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
