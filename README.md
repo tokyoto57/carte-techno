@@ -1,6 +1,6 @@
 # Carte techno
 
-Appli perso : les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique, en Allemagne, aux Pays-Bas et en Suisse, sur une carte, autour de moi ou d'une ville. Et les boîtes où elles ont lieu.
+Site gratuit et sans pub : les soirées techno, tekno, hard et trance en France, au Luxembourg, en Belgique, en Allemagne, aux Pays-Bas et en Suisse, sur une carte, autour de moi ou d'une ville. Et les boîtes où elles ont lieu.
 
 En ligne : https://tokyoto57.github.io/carte-techno/
 
@@ -25,10 +25,26 @@ Un robot GitHub (`robot/collecte.mjs`) passe quatre fois par jour sur les source
 | OpenAgenda, dont l'agenda officiel de Shotgun | API ouverte, Licence Ouverte | non |
 | Fnac Spectacles et See Tickets, par OpenAgenda | API ouverte, Licence Ouverte (concerts d'artistes techno connus, liste `robot/artistes.json`) | non |
 | HarderstyleMap | API publique | non |
-| RaveParty.fr | JSON-LD des pages publiques, robots.txt contrôlé à chaque passage. **Bloque les serveurs de GitHub** (vérification anti-robot) : ses soirées relevées le 27/12/2026 restent affichées avec cette date, le robot retente à chaque passage | non |
+| Oazis | JSON-LD de ses pages techno, **avec son accord écrit** du 29/12/2026 et ses règles (plus bas) | non |
+| RaveParty.fr | par un fichier que le site prépare. En attendant, le robot n'ouvre plus ses pages, et ses soirées lues le 27/12/2026 restent affichées avec cette date | non |
 | Goabase | API officielle | non |
 | Ticketmaster | API officielle | `TICKETMASTER_KEY` (option) |
 | Instagram | API officielle Meta, voir [INSTAGRAM.md](INSTAGRAM.md) | `IG_TOKEN` et `IG_USER_ID` (option) |
+
+## Les accords
+
+Ce que ces sites demandent passe avant le reste :
+
+- **Oazis** (accord écrit du 29/12/2026) : seulement les dates techno, avec le nom, la date, le lieu, le line-up et le prix, et un lien vers la page Oazis de chaque soirée. Un passage par jour, 5 secondes entre deux pages. Des liens sans « nofollow ». Pas de texte, pas d'image, pas de lien direct vers la billetterie : le bouton « Billetterie » mène à leur page. Tout est dans `robot/sources/oazis.mjs`, et une mise à jour du code ne déclenche jamais de passage.
+- **RaveParty.fr** (accord en cours) : « Source : RaveParty.fr » visible et cliquable sur chaque soirée reprise, ni texte ni image. **À prévenir si le site devient payant, affiche de la pub ou fait de l'affiliation.**
+
+Partyflock a répondu non le 29/12/2026 : il reste dans `SANS_ROBOT`.
+
+## Les pages par ville
+
+À chaque passage, `robot/pages.mjs` refait `soirees/` (la liste des villes), une page par ville, `mentions/` et `sitemap.xml`. Ces pages ne sont pas dans le dépôt, seulement sur le site : c'est par elles que Google trouve les soirées, et chaque soirée y cite ses sources avec un vrai lien.
+
+Si l'adresse du site change : `SITE` dans `robot/pages.mjs`, les trois adresses en haut de `index.html`, `origines` dans `serveur/amis.js` (puis redéployer), et ce fichier.
 
 ## Les boîtes
 

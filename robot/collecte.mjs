@@ -39,7 +39,7 @@ async function passe(src) {
   const manque = (src.cles || []).filter(c => !process.env[c]);
   if (manque.length) return { etat: { ...etat, etat: 'eteinte', message: `Il manque ${manque.join(' et ')} dans les secrets GitHub` }, fiches: [] };
   try {
-    const brut = await src.lis(lis(`cache/${src.id}-pages.json`, {}));
+    const brut = await src.lis(lis(`cache/${src.id}-pages.json`, {})), lu = src.luLe?.(brut) ? new Date(src.luLe(brut)).toISOString() : maintenant;
     const fiches = (await src.traduis(brut)).filter(f => f.nom && f.debut).map(f => ({ ...f, src: src.id, vu: f.vu || maintenant }));
     const avenir = memoire.fiches.filter(f => finCalcul(f) > Date.now()).length;
     if (!src.videOk && (!fiches.length && avenir || fiches.length < avenir / 4)) throw new Error(`réponse suspecte : ${fiches.length} soirées au lieu d'environ ${avenir}`);
@@ -52,12 +52,12 @@ async function passe(src) {
       if (f.lat == null) Object.assign(f, { lat: v.lat, lon: v.lon, precision: 'ville' });
     }
     mkdirSync(ici('cache'), { recursive: true });
-    writeFileSync(ici(`cache/${src.id}.json`), `{"ok":"${maintenant}","fiches":${lignes(fiches)}}\n`);
+    writeFileSync(ici(`cache/${src.id}.json`), `{"ok":"${lu}","fiches":${lignes(fiches)}}\n`);
     if (src.pages) writeFileSync(ici(`cache/${src.id}-pages.json`), '{\n' + Object.entries(brut.pages || brut).map(([u, p]) => `${JSON.stringify(u)}:${JSON.stringify(p)}`).join(',\n') + '\n}\n');
-    return { etat: { ...etat, etat: 'ok', ok: maintenant }, fiches };
+    return { etat: { ...etat, etat: 'ok', ok: lu }, fiches };
   } catch (e) {
     console.error(`✗ ${src.nom} : ${e.message}`);
-    return { etat: { ...etat, etat: e instanceof Refus ? 'refus' : 'panne', ok: memoire.ok, message: e.message }, fiches: memoire.fiches };
+    return { etat: { ...etat, etat: e.attente ? 'attente' : e instanceof Refus ? 'refus' : 'panne', ok: memoire.ok, message: e.attente || e.message }, fiches: memoire.fiches };
   }
 }
 

@@ -1,4 +1,5 @@
 // Outils communs du robot : téléchargement poli, robots.txt, JSON-LD, dates, distances, villes.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { cle } from '../lib/styles.js';
 
@@ -19,6 +20,7 @@ export class Refus extends Error {}
 // interdisent la lecture automatique sans leur accord. Leurs dates viennent de relevés à la main, avec le lien. À retirer d'ici seulement avec leur accord écrit.
 const SANS_ROBOT = {
   'vérification anti-robot': ['ticket.io', 'regioactive.de', 'atelier.lu', 'ticketswap.com', 'ticketswap.fr', 'ticketswap.de', 'ticketswap.be', 'ticketswap.nl', 'eventim-light.com', 'tixforgigs.com'],
+  'ses dates arriveront par un fichier que prépare RaveParty': ['raveparty.fr'],
   'pas de robot sans accord': ['ra.co', 'shotgun.live', 'partyflock.nl', 'harderdates.de', 'technoairlines.com', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
 };
 export const sansRobot = hote => Object.keys(SANS_ROBOT).find(r => SANS_ROBOT[r].some(h => hote === h || hote.endsWith('.' + h))) || null;
@@ -90,7 +92,7 @@ export function robotsPermet(regles, chemin) {
 const robotsLus = new Map();
 export async function verifieRobots(url) {
   const { origin, host, pathname, search } = new URL(url), non = sansRobot(host.replace(/^www\./, ''));
-  if (non) throw new Refus(`${host} : ${non}, le robot n'y va pas`);
+  if (non) throw Object.assign(new Refus(`${host} : ${non}, le robot n'y va pas`), { attente: /fichier/.test(non) && non });
   if (!robotsLus.has(origin)) {
     let regles;
     try {
@@ -169,6 +171,9 @@ export function cleBillet(u) {
   if (hote.endsWith('harderstylemap.com')) return null;
   return chemin.length > 1 ? (hote + chemin).toLowerCase() : null;
 }
+
+// La même billetterie, sans son adresse : de quoi reconnaître une soirée sans garder le lien.
+export const empreinte = u => { const k = cleBillet(u); return k && createHash('sha1').update(k).digest('hex').slice(0, 12); };
 
 // ---------- Dates ----------
 const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

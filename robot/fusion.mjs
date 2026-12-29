@@ -1,7 +1,7 @@
 // Réunit les fiches d'une même soirée venues de plusieurs sources, sans perdre un seul lien.
 import { createHash } from 'node:crypto';
 import { cle, STYLES } from '../lib/styles.js';
-import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
+import { cleBillet, distanceKm, empreinte, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
@@ -17,7 +17,7 @@ const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage sta
 const garde = calcul => { const m = new WeakMap(); return e => { if (!m.has(e)) m.set(e, calcul(e)); return m.get(e); }; };
 const infos = garde(e => {
   const debut = instant(e.debut), fin = finCalcul(e);
-  return { debut, fin, nuit: nuit(e), long: fin - debut > 40 * 36e5, billet: cleBillet(e.billetterie) || cleBillet(e.siteWeb), ville: cle(e.ville), noms: (e.lineup || []).map(cle).filter(n => n.length > 2), nom: ` ${cle(e.nom)} ` };
+  return { debut, fin, nuit: nuit(e), long: fin - debut > 40 * 36e5, billet: cleBillet(e.billetterie) || cleBillet(e.siteWeb), marque: e.marque || empreinte(e.billetterie), ville: cle(e.ville), noms: (e.lineup || []).map(cle).filter(n => n.length > 2), nom: ` ${cle(e.nom)} ` };
 });
 
 const mots = garde(e => {
@@ -40,6 +40,8 @@ export function memeSoiree(a, b) {
   if (A.nuit !== B.nuit && !((A.long || B.long) && A.debut < B.fin && B.debut < A.fin)) return false;
   const placees = a.lat != null && b.lat != null, km = placees ? distanceKm(a, b) : Infinity;
   const memeVille = !!a.ville && A.ville === B.ville;
+  // Oazis réunit plusieurs agendas et renomme parfois la soirée : même billetterie, ou même salle à la même heure, c'est la même.
+  if ((a.src === 'oazis' || b.src === 'oazis') && (A.marque && A.marque === B.marque || memeVille && salleSure(a, b) && (a.debut.length === 10 || b.debut.length === 10 || Math.abs(A.debut - B.debut) <= 54e5))) return true;
   const r = ressemblance(a, b);
   const artistes = artistesCommuns(a, b);
   // « Nouvel an 2027 » et « Nouvel An 2027 · Pat B » à la même heure dans la même salle : le nom ne dit rien, la salle suffit.
@@ -67,6 +69,14 @@ const memeSalle = (a, b) => {
   if (serre(cle(a.lieu)) === serre(cle(b.lieu))) return true;   // « Stollen134 » et « Stollen 134 »
   const M = e => cle(e.lieu).split(' ').filter(m => !cle(a.ville).split(' ').includes(m)), A = M(a), B = M(b), x = ` ${A.join(' ')} `, y = ` ${B.join(' ')} `;
   return (x.length > 4 && y.length > 4 && (x.includes(y) || y.includes(x))) || A.some(m => m.length > 3 && !BANAL.has(m) && B.includes(m));
+};
+// Plus strict : tous les mots utiles d'un des deux noms sont dans l'autre, et ce n'est pas un « lieu secret ».
+export const FLOU = /\b(secret|secrete|tba|tbc|tbd|unknown|geheim|geheime|location|locations|lieu|warehouse|various|divers)\b/;
+export const salleSure = (a, b) => {
+  if (!a.lieu || !b.lieu || FLOU.test(cle(a.lieu)) || FLOU.test(cle(b.lieu))) return false;
+  if (serre(cle(a.lieu)) === serre(cle(b.lieu))) return true;
+  const M = e => cle(e.lieu).split(' ').filter(m => !BANAL.has(m) && !cle(a.ville).split(' ').includes(m)), [x, y] = [M(a), M(b)].sort((u, v) => u.length - v.length);
+  return x.join('').length > 3 && x.every(m => y.includes(m));
 };
 const sansNom = e => cle(e.nom).split(' ').every(m => VIDES.has(m) || /^\d+$/.test(m) || cle(e.ville).split(' ').includes(m) || cle(e.lieu).split(' ').includes(m));
 
@@ -174,7 +184,7 @@ function assemble(g) {
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
     festival: estFestival(nomme(premier(nom, 'nom'), g), horaire.debut, fin, g.some(f => /raveparty\.fr\/festival\//.test(f.source.url) || f.festival)) || null,
-    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), guichet: premier(vente, 'billetterie') ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;

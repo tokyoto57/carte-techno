@@ -126,7 +126,7 @@ export function evenement(x, url) {
   let cout = null;
   try { cout = x.isAccessibleForFree === true ? 'Gratuit' : prix > 0 && prix < 500 ? `À partir de ${argent(prix, devise)}` : null; } catch { /* devise inconnue */ }
   return {
-    nom, debut, fin: fin && instant(fin) > instant(debut) ? fin : null, ...(brut[0] ? { brut } : {}),
+    nom, debut, fin: fin && instant(fin) > instant(debut) ? fin : null, ...(brut[0] ? { brut } : {}), ...(Number.isFinite(+lieu.geo?.latitude) && +lieu.geo.latitude ? { geo: [+lieu.geo.latitude, +lieu.geo.longitude] } : {}),
     lieu: propre(typeof lieu === 'string' ? lieu : lieu.name), adresse: typeof a === 'string' ? propre(a) : a.streetAddress ? propre(`${a.streetAddress}${a.postalCode || a.addressLocality ? ', ' : ''}${[a.postalCode, a.addressLocality].filter(Boolean).join(' ')}`) : null,
     ville: propre(typeof a === 'object' ? a.addressLocality : null), pays: propre(typeof a === 'object' ? typeof a.addressCountry === 'object' ? a.addressCountry?.name : a.addressCountry : null),
     lineup: [x.performer, x.performers].flat().filter(Boolean).flatMap(p => (propre(typeof p === 'string' ? p : p.name) || '').split(/\s*[|•·]\s*/)).filter(n => n && n.length < 60),

@@ -104,6 +104,8 @@ main{flex:1;min-height:0;position:relative}
 .soiree .quoi{color:var(--craie)}
 .annule h3{text-decoration:line-through}
 .vide{padding:28px 16px;display:grid;gap:14px;justify-items:start}
+.amorce{height:1px}
+.amorce,.liste footer{overflow-anchor:none}   /* arrivé en bas, la suite s'ajoute dessous sans entraîner l'écran */
 .liste footer{padding:22px 16px;color:var(--poussiere);display:grid;gap:8px;justify-items:start}
 .liste footer button,.liste footer a,.pied a{min-height:44px;color:var(--craie);font-weight:600;text-decoration:underline;text-underline-offset:4px;display:flex;align-items:center}
 

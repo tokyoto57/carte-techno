@@ -500,3 +500,77 @@ test('L’appli est ouverte à Google et mène aux pages par ville', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(!/noindex/.test(html)); assert.ok(html.includes('<link rel="canonical" href="https://tokyoto57.github.io/carte-techno/">')); assert.ok(html.includes('href="soirees/"')); assert.ok(html.includes('href="mentions/"'));
 });
+
+test('Oazis : seulement ce que dit l’accord, un passage par jour, 5 secondes entre deux pages', async () => {
+  const o = await import('./sources/oazis.mjs'), { default: oazis, REGLE, passe, garde, lisAdresse, motsDuStyle, nomEtLineup, nomSalle, numeroMois, traduis, uniques } = o;
+  assert.equal(REGLE.pause, 5000); assert.ok(REGLE.entrePassages >= 20 * 36e5);
+  assert.deepEqual(['Hornstrasse 85; 50825 Cologne; Germany', '48 rue de hollerich 1740 Luxembourg', 'Rembrandtplein 17, 1017 CT Amsterdam', 'Siegburger Straße 110, 50679 Köln, Deutschland, Cologne', 'Cologne, Deutschland'].map(t => Object.values(lisAdresse(t))),
+    [['Cologne', 'Hornstrasse 85, 50825 Cologne'], ['Luxembourg', '48 rue de hollerich, 1740 Luxembourg'], ['Amsterdam', 'Rembrandtplein 17, 1017 CT Amsterdam'], ['Köln', 'Siegburger Straße 110, 50679 Köln'], [null, null]]);
+  assert.deepEqual(['TBA - Kloster Heilig Kreuz, 50674 Köln', 'Siegburger Straße 110, 50679 Köln, Germany', 'TBA', 'Helios 37', 'Odonien', null].map(nomSalle), ['Kloster Heilig Kreuz', null, null, 'Helios 37', 'Odonien', null]);
+  assert.deepEqual(nomEtLineup('LICHTBLICK IN ODONIEN — LUIGI MADONNA + A.D.H.S. + KOS:MO + SURPRISE ACT'), { nom: 'LICHTBLICK IN ODONIEN', lineup: ['LUIGI MADONNA', 'A.D.H.S.', 'KOS:MO'] });
+  assert.deepEqual(nomEtLineup('NYE 9+ h Rave, with ALBI X, Sandilé, DJ ASS TITS, DJ Brom'), { nom: 'NYE 9+ h Rave', lineup: ['ALBI X', 'Sandilé', 'DJ ASS TITS', 'DJ Brom'] });
+  assert.deepEqual(['TECHNOHEADZ - First Rave of the Year', 'Klubnacht with EPHIE, Estella Boersma, Krackk'].map(n => nomEtLineup(n).lineup), [[], []]);   // pas une vraie liste : on laisse le nom entier
+  assert.equal(motsDuStyle('Nuit club hard techno avec WILDERÍCH au Ground, trance et house'), 'club hard techno | trance | house');
+  assert.deepEqual(['janvier-2027', 'aout-2027', 'nouvel-an'].map(numeroMois), ['2027-01', '2027-08', null]);
+
+  // Un petit Oazis de papier : le plan du site, deux villes, un mois, les pages des soirées.
+  const jour = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), mois = d => ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'][+d.slice(5, 7) - 1] + '-' + d.slice(0, 4);
+  const ev = (nom, slug, d, plus = {}) => ({ '@type': 'MusicEvent', name: nom, startDate: d.length > 10 ? `${d}:00+01:00` : d, url: `https://oazis.app/evenements/${slug}`, description: 'Une nuit techno, phrase écrite par le site', image: ['https://oazis.app/x.jpg'],
+    location: { '@type': 'Place', name: 'Odonien', address: { streetAddress: 'Hornstrasse 85; 50825 Cologne; Germany', addressCountry: 'DE' }, geo: { latitude: 50.95515, longitude: 6.93987 } }, offers: { url: 'https://ra.co/events/2522722', price: '15', priceCurrency: 'EUR' }, organizer: { name: 'Odonien' }, ...plus });
+  const page = (l, total, reste = '') => `<html><script type="application/ld+json">${JSON.stringify({ '@type': 'ItemList', numberOfItems: total, itemListElement: l.map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })) })}</script>${reste}</html>`;
+  const a = ev('LICHTBLICK IN ODONIEN — LUIGI MADONNA + A.D.H.S. + KOS:MO', 'lichtblick', jour(40), { offers: { url: 'https://www.instagram.com/p/DgV/' } }), b = ev('The last rave at Odonien', 'last-rave', `${jour(40)}T23:00`);
+  const c = ev('Zeus', 'zeus', `${jour(80)}T22:00`, { description: '', offers: { url: 'https://shop.example/zeus' }, location: { name: 'Bootshaus', address: { streetAddress: 'Auenweg 173; 51063 Cologne; Germany', addressCountry: 'DE' }, geo: { latitude: 50.9467, longitude: 6.9735 } } });
+  const loin = ev('Techno in Chicago', 'chicago', `${jour(41)}T23:00`, { location: { name: 'Smartbar', address: { streetAddress: 'Clark St', addressCountry: 'US' } } });
+  const site = {
+    '/robots.txt': 'User-Agent: *\nAllow: /\nDisallow: /api/\nCrawl-delay: 5',
+    '/sitemap.xml': '<loc>https://oazis.app/sitemaps/portail.xml</loc><loc>https://oazis.app/sitemaps/pages-0.xml</loc><loc>https://oazis.app/sitemaps/pages-0-1.xml</loc><loc>https://oazis.app/sitemaps/evenements-0.xml</loc>',
+    '/sitemaps/pages-0.xml': '<loc>https://oazis.app/sorties/cologne/techno</loc><loc>https://oazis.app/sorties/cologne/humour</loc><loc>https://oazis.app/sorties/prague/techno</loc>', '/sitemaps/pages-0-1.xml': '<loc>https://oazis.app/en/whats-on/cologne/techno</loc>',
+    '/sorties/cologne/techno': page([a, b, loin], 4, `<a href="/sorties/cologne/techno/${mois(jour(1))}">x</a><a href="/sorties/cologne/techno/${mois(jour(80))}">y</a>`), [`/sorties/cologne/techno/${mois(jour(80))}`]: page([c], 1),
+    '/evenements/lichtblick': page([a], 1), '/evenements/last-rave': `<script type="application/ld+json">${JSON.stringify({ ...b, performer: [{ name: 'Luigi Madonna' }, { name: 'A.D.H.S.' }] })}</script>`, '/evenements/zeus': page([c], 1),
+  };
+  const vrai = globalThis.fetch, declencheur = process.env.GITHUB_EVENT_NAME, dire = console.log, vues = [];
+  globalThis.fetch = async u => { const x = new URL(u); if (x.host !== 'oazis.app') return new Response('[]'); vues.push(x.pathname); return x.pathname in site ? new Response(site[x.pathname]) : new Response('', { status: 404 }); };
+  console.log = () => {};
+  try {
+    const pages = await passe({}, { pause: 0, budget: 6e4 });
+    assert.ok(!vues.some(v => /portail|evenements-0|prague|chicago|humour/.test(v)), vues.join(' ')); assert.equal(new Set(vues).size, vues.length, 'aucune page demandée deux fois');
+    if (mois(jour(1)) !== mois(jour(40))) assert.ok(!vues.includes(`/sorties/cologne/techno/${mois(jour(1))}`), 'un mois déjà couvert par la page de la ville n’est pas rouvert');
+    assert.deepEqual([pages.villes.l.cologne.nb, pages.villes.l.cologne.lues, !!pages.villes.l.metz.absente, pages.villes.l.prague], [4, 4, true, undefined]);
+    assert.ok(!/phrase écrite|x\.jpg|ra\.co|shop\.example|instagram|organizer/.test(JSON.stringify(pages)), 'ni texte, ni image, ni lien de billetterie gardés');
+    const l = await oazis.traduis(pages), nuit1 = l.find(f => f.debut.startsWith(jour(40))), zeus = l.find(f => f.nom === 'Zeus');
+    assert.equal(l.length, 2, 'la même nuit dans la même salle ne compte qu’une fois, Chicago n’est pas sur la carte');
+    assert.deepEqual([nuit1.nom, nuit1.debut, nuit1.lieu, nuit1.ville, nuit1.adresse, nuit1.prix, nuit1.lineup, nuit1.styles, nuit1.deduit, nuit1.billetterie, nuit1.ticket, nuit1.precision], ['The last rave at Odonien', `${jour(40)}T23:00`, 'Odonien', 'Cologne', 'Hornstrasse 85, 50825 Cologne', 'À partir de 15 €', ['Luigi Madonna', 'A.D.H.S.'], ['techno'], undefined, null, true, 'exact']);
+    assert.deepEqual([zeus.styles, zeus.deduit, zeus.source], [['techno'], 'le classement d’Oazis', { nom: 'Oazis', url: 'https://oazis.app/evenements/zeus' }]);
+
+    // Une seule fois par jour, et jamais à cause d'une mise à jour du code.
+    vues.length = 0; assert.equal(await oazis.lis(pages), pages);
+    process.env.GITHUB_EVENT_NAME = 'push'; const vieux = { ...pages, passage: { ...pages.passage, le: Date.now() - 3 * 864e5 } }; assert.equal(await oazis.lis(vieux), vieux); assert.equal(vues.length, 0);
+
+    // Le lendemain, une soirée a disparu de la page de sa ville : sa propre page tranche.
+    pages.villes.l.cologne.lu -= 864e5; for (const p of Object.values(pages)) if (p.vu) p.vu -= 864e5;
+    site['/sorties/cologne/techno'] = page([b], 1); delete site['/evenements/zeus'];
+    const demain = await passe(pages, { pause: 0, budget: 6e4 }); assert.ok(!demain['https://oazis.app/evenements/zeus']); assert.ok(demain['https://oazis.app/evenements/last-rave']); assert.equal(demain['https://oazis.app/evenements/last-rave'].e.lineup.length, 2, 'le line-up déjà lu reste');
+
+    // Le site ne répond plus : trois essais, puis on arrête.
+    vues.length = 0; globalThis.fetch = async u => { if (new URL(u).host === 'oazis.app') vues.push(u); return new URL(u).host === 'oazis.app' ? new Response('', { status: 503 }) : new Response('[]'); };
+    await assert.rejects(passe({ villes: { le: Date.now(), l: Object.fromEntries(['cologne', 'berlin', 'bonn', 'essen', 'aachen'].map(s => [s, { km: 100 }])) } }, { pause: 0, budget: 6e4 })); assert.equal(vues.length, 3);
+  } finally { globalThis.fetch = vrai; console.log = dire; if (declencheur === undefined) delete process.env.GITHUB_EVENT_NAME; else process.env.GITHUB_EVENT_NAME = declencheur; }
+});
+
+test('Oazis et une autre source : une seule soirée, sources citées, et la billetterie passe par sa page', () => {
+  const f = (src, plus) => ({ src, nom: 'x', debut: '2027-02-06T23:00', ville: 'Cologne', pays: 'DE', lieu: 'Odonien', lat: 50.95, lon: 6.94, precision: 'exact', styles: ['techno'], autres: [], lineup: [], orga: [], vu: '2027-01-01', source: { nom: src, url: `https://${src}.example/${plus.nom}` }, ...plus });
+  const oazis = plus => f('oazis', { ticket: true, source: { nom: 'Oazis', url: 'https://oazis.app/evenements/y' }, ...plus });
+  const [un, ...reste] = fusionne([f('manuel', { nom: 'HARDBOUNCE' }), oazis({ nom: 'Nuit au bord des rails', debut: '2027-02-06T22:00' })]);
+  assert.equal(reste.length, 0); assert.deepEqual([un.nom, un.sources.map(s => s.nom), un.guichet], ['HARDBOUNCE', ['manuel', 'Oazis'], 'https://oazis.app/evenements/y']);
+  assert.equal(fusionne([f('billetteries', { nom: 'HARDBOUNCE', billetterie: 'https://shop.example/1' }), oazis({ nom: 'Autre nom' })])[0].guichet, undefined, 'le lien direct vers la billetterie passe devant');
+  // Même soir, même ville, mais pas la même soirée : deux lieux secrets, deux salles, ou deux horaires.
+  assert.equal(fusionne([f('manuel', { nom: 'Alpha', lieu: 'Secret Warehouse', precision: 'ville' }), oazis({ nom: 'Beta', lieu: 'TBA - Secret Warehouse', precision: 'ville' })]).length, 2);
+  assert.equal(fusionne([f('manuel', { nom: 'Alpha', lieu: 'Kulturzentrum Nord' }), oazis({ nom: 'Beta', lieu: 'Kulturzentrum Süd', lat: 50.9, lon: 6.8 })]).length, 2);
+  assert.equal(fusionne([f('manuel', { nom: 'Concert de Gamma', debut: '2027-02-06T19:00' }), oazis({ nom: 'Delta' })]).length, 2);
+});
+
+test('RaveParty : le robot attend son fichier, sans rouvrir ses pages', async () => {
+  const { verifieRobots, sansRobot } = await import('./outils.mjs'), vrai = globalThis.fetch; let appels = 0; globalThis.fetch = async () => { appels++; return new Response(''); };
+  try { await assert.rejects(verifieRobots('https://www.raveparty.fr/pays/france'), e => /fichier que prépare RaveParty/.test(e.attente)); assert.equal(appels, 0); } finally { globalThis.fetch = vrai; }
+  assert.ok(sansRobot('raveparty.fr'));
+});

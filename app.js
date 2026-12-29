@@ -183,10 +183,24 @@ function maj({ recadre = false, vif = false, surPlace = false } = {}) {
   $('#compteur').textContent = texte;
   $('#tri').hidden = !c || enBoites();
   $('#tri').textContent = etat.tri === 'distance' ? 'Trier par date' : 'Trier par distance';
-  $('#soirees').replaceChildren(...affichees.length ? (vif ? affichees.slice(0, 20) : affichees).map(enBoites() ? ligneBoite : ligne) : [videListe()]);
+  const combienDeLignes = vif ? 20 : surPlace ? Math.max(dessinees, TRANCHE) : TRANCHE;
+  $('#soirees').replaceChildren(...affichees.length ? [] : [videListe()]);
+  dessinees = 0; allonge(combienDeLignes, !vif);
   if (!surPlace) $('#vueListe').scrollTop = 0;
   if (!vif) { rendInsta(); rendLegende(); }
   poseCarte(recadre, vif);
+}
+
+// La liste se dessine à mesure qu'on descend : des milliers de lignes d'un coup, un téléphone met des secondes à les faire.
+const TRANCHE = 80, amorce = el('li', { class: 'amorce', 'aria-hidden': 'true' });
+let dessinees = 0;
+const guetteur = new IntersectionObserver(l => { if (l.at(-1).isIntersecting) allonge(); }, { root: $('#vueListe'), rootMargin: '1500px 0px' });
+function allonge(n = TRANCHE, suite = true) {
+  const l = affichees.slice(dessinees, dessinees + n);
+  guetteur.unobserve(amorce); amorce.remove();
+  $('#soirees').append(...l.map(enBoites() ? ligneBoite : ligne));
+  dessinees += l.length;
+  if (suite && dessinees < affichees.length) { $('#soirees').append(amorce); guetteur.observe(amorce); }
 }
 
 // Rien dans la zone : on montre la plus proche plutôt qu'un écran vide.
@@ -241,6 +255,8 @@ function rendFlyer(s) {
       s.orga && el('div', {}, el('dt', {}, 'Orga'), el('dd', {}, s.orga.join(', ')))),
     s.billetterie
       ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
+      : s.guichet
+        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, 'par la page Oazis de la soirée'))
       : insta
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
         : s.site
@@ -415,7 +431,7 @@ function rendInsta() {
 const ECARTEES = [
   ['Resident Advisor', 'Ses conditions (art. 4.4 f) interdisent tout robot, même perso.', 'Ses liens arrivent quand même par RaveParty.'],
   ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda. Accord demandé par mail le 28/12/2026.'],
-  ['Partyflock (Pays-Bas)', 'Ses conditions interdisent de reprendre son agenda sans accord.', 'Accord demandé par mail le 28/12/2026. En attendant, les dates viennent des sites des clubs et des festivals.'],
+  ['Partyflock (Pays-Bas)', 'Ses conditions interdisent de reprendre son agenda sans accord.', 'Accord demandé par mail, réponse du 29/12/2026 : non. Les dates viennent des sites des clubs et des festivals.'],
   ['HarderDates (Allemagne) et Techno Airlines (festivals)', 'Pas de reprise sans leur accord écrit.', 'Accord demandé par mail le 28/12/2026.'],
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
@@ -429,9 +445,10 @@ const ECARTEES = [
 ];
 function rendSources() {
   const etats = { ok: s => s.id === 'manuel' ? `${pluriel(s.nb, 'soirée')}, la date de vérification est sur chaque flyer` : `${pluriel(s.nb, 'soirée')}, vérifié le ${dateHeure(new Date(s.ok))}`, eteinte: s => `Éteinte. ${s.message}.`,
+    attente: s => `En attente : ${s.message}. ${s.nb ? `Les ${s.nb} soirées lues le ${dateHeure(new Date(s.ok))} restent affichées.` : ''}`,
     refus: s => `Bloquée : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}`, panne: s => `En panne : ${s.message}. ${s.nb ? 'Les dernières soirées connues restent affichées.' : ''}` };
   $('#sourcesListe').replaceChildren(
-    el('ul', {}, (suivi?.sources || []).filter(s => s.id !== 'manuel' || s.nb).map(s => el('li', {}, s.site ? lien(el('b', {}, s.nom), s.site) : el('b', {}, s.nom), ` (${s.acces})`, el('p', {}, etats[s.etat](s))))),
+    el('ul', {}, (suivi?.sources || []).filter(s => s.id !== 'manuel' || s.nb).map(s => el('li', {}, s.site ? lien(el('b', {}, s.nom), s.site) : el('b', {}, s.nom), ` (${s.acces})`, el('p', {}, (etats[s.etat] || etats.panne)(s))))),
     el('h3', {}, 'Pas utilisées'),
     el('ul', {}, ECARTEES.map(([n, p, a]) => el('li', {}, el('b', {}, n), el('p', {}, `${p} ${a}`)))),
     el('p', {}, 'Une info absente est marquée « non précisé ». Les prix estimés par un site ne sont pas repris. Vérifie toujours sur la billetterie avant de prendre la route.'),
