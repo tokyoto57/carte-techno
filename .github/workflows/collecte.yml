@@ -60,7 +60,8 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir _site
-          cp -r index.html app.js style.css sw.js manifest.webmanifest data lib icons _site/
+          cp -r index.html app.js style.css pages.css sw.js manifest.webmanifest data lib icons _site/
+          node robot/pages.mjs _site || { echo "::warning::les pages par ville n'ont pas pu être refaites"; rm -rf _site/soirees _site/mentions _site/sitemap.xml; }
           node robot/controle.mjs _site   # un fichier illisible arrête tout ici : le site garde sa version d'avant
       - uses: actions/upload-pages-artifact@v5
         with:

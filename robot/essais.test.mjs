@@ -479,3 +479,24 @@ test('Boîtes : noms à écarter (« sauf ») et ce que la page doit dire (« se
   assert.ok(trie(e('Mad Katz'), { ...b, sauf: '^sync hive' })); assert.equal(trie(e('Sync@Hive'), { ...b, sauf: '^sync hive' }), null);
   assert.ok(trie(e('OBS’SESSION', 'Organisé par : Le Zoo'), { ...b, seulement: 'organise par le zoo' })); assert.equal(trie(e('OBSCURA', 'Organisé par : PTR'), { ...b, seulement: 'organise par le zoo' }), null);
 });
+
+test('Pages par ville : sources citées avec de vrais liens, rien de cassé, plan du site complet', async () => {
+  const { pages, aVille, deVille, adresseVille, SITE } = await import('./pages.mjs');
+  assert.equal(aVille('Metz'), 'à Metz'); assert.equal(aVille('Le Mans'), 'au Mans'); assert.equal(aVille('La Haye'), 'à La Haye');
+  assert.equal(deVille('Épinal'), 'd\'Épinal'); assert.equal(deVille('Le Havre'), 'du Havre'); assert.equal(adresseVille('Fribourg-en-Brisgau'), 'fribourg-en-brisgau'); assert.equal(adresseVille('Épinal'), 'epinal');
+  const villes = [{ nom: 'Metz', pays: 'FR', lat: 49.12, lon: 6.176, hab: 120 }, { nom: 'Paris', pays: 'FR', lat: 48.859, lon: 2.347, hab: 2100 }, { nom: 'Versailles', pays: 'FR', lat: 48.804, lon: 2.13, hab: 85 }, { nom: 'Brest', pays: 'FR', lat: 48.39, lon: -4.486, hab: 140 }];
+  const dans = j => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10) + 'T23:00', soiree = (i, v, plus = {}) => ({ id: `s${i}`, nom: `Soirée ${i}`, debut: dans(10 + i), ville: v.nom, lat: v.lat, lon: v.lon, styles: ['techno'], sources: [{ nom: 'RaveParty.fr', url: `https://www.raveparty.fr/soiree/${i}`, vu: '2026-12-29T12:00:00Z' }], ...plus });
+  const soirees = [...Array(6)].map((_, i) => soiree(i, villes[1])).concat([soiree(20, villes[0], { nom: '<script>alert(1)</script> & Co', pays: 'LU', ville: 'Luxembourg', lieu: 'Ground', lineup: ['A', 'B'], sources: [{ nom: 'Oazis', url: 'https://oazis.app/evenements/hardbounce', vu: '2026-12-29T12:00:00Z' }] }), soiree(30, villes[3])]);
+  const p = pages({ soirees, villes, boites: [{ nom: 'Le Club', ville: 'Metz', lat: 49.12, lon: 6.18, genre: 'club', site: 'https://club.example/' }], genere: new Date().toISOString() });
+  assert.ok(p.has('soirees/metz/index.html'), 'le coin a toujours sa page'); assert.ok(p.has('soirees/paris/index.html')); assert.ok(!p.has('soirees/versailles/index.html'), 'pas deux fois la même page'); assert.ok(!p.has('soirees/brest/index.html'), 'une seule soirée : pas de page');
+  const metz = p.get('soirees/metz/index.html');
+  assert.ok(metz.includes('Source\u00a0: <a href="https://oazis.app/evenements/hardbounce">Oazis</a>')); assert.ok(metz.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; Co')); assert.ok(!/<script/.test(metz)); assert.ok(metz.includes('href="https://club.example/"'));
+  assert.ok(p.get('soirees/paris/index.html').includes('<a href="https://www.raveparty.fr/soiree/0">RaveParty.fr</a>'));
+  for (const [f, t] of p) { assert.ok(!/nofollow|noindex|undefined|NaN/.test(t), f); if (f.endsWith('.html')) assert.ok(t.includes(`<link rel="canonical" href="${SITE}${f.replace('index.html', '')}">`), f); }
+  const plan = p.get('sitemap.xml'); for (const f of p.keys()) if (f.startsWith('soirees/')) assert.ok(plan.includes(`<loc>${SITE}${f.replace('index.html', '')}</loc>`), f);
+});
+
+test('L’appli est ouverte à Google et mène aux pages par ville', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(!/noindex/.test(html)); assert.ok(html.includes('<link rel="canonical" href="https://tokyoto57.github.io/carte-techno/">')); assert.ok(html.includes('href="soirees/"')); assert.ok(html.includes('href="mentions/"'));
+});

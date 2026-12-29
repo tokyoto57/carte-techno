@@ -226,7 +226,7 @@ function rendFlyer(s) {
   $('#flyer').style.setProperty('--papier', couleur(s));
   remplis($('#flyer'),
     el('button', { class: 'fermer', 'aria-label': 'Fermer' }, '×'),
-    el('p', { class: 'jour' }, el('small', {}, plusieurs ? `du ${dateLongue(d)} au ${dateLongue(f)} ${f.getFullYear()}` : `${dateLongue(d)} ${d.getFullYear()}`),
+    el('p', { class: /[éû]/.test(moisCourt(plusieurs ? f : d)) ? 'jour accent' : 'jour' }, el('small', {}, plusieurs ? `du ${dateLongue(d)} au ${dateLongue(f)} ${f.getFullYear()}` : `${dateLongue(d)} ${d.getFullYear()}`),
       plusieurs ? `${d.getDate()}${d.getMonth() !== f.getMonth() ? ' ' + moisCourt(d).replace('.', '') : ''}–${f.getDate()} ${moisCourt(f).replace('.', '')}` : `${d.getDate()} ${moisCourt(d).replace('.', '')}`),
     el('p', { class: 'heures' }, plusieurs && !sansHeure(s.debut) ? `Ouverture ${heure(s.debut)}` : horaires),
     s.statut && el('p', { class: 'statut' }, STATUTS[s.statut]),
@@ -254,7 +254,7 @@ function rendFlyer(s) {
         const b = e.currentTarget;
         try { if (navigator.share) await navigator.share({ title: s.nom, text: texte, url: partage }); else { await navigator.clipboard.writeText(`${texte} ${partage}`); b.textContent = 'Copié'; } } catch { /* partage annulé */ }
       } }, 'Partager')),
-    s.partie ? el('p', { class: 'origine' }, el('b', {}, 'Cette soirée n’est plus sur la carte : elle a pu être annulée ou déplacée. Contrôle avant de prendre la route.')) : el('p', { class: 'origine' }, pages.length > 1 ? 'Pages d’origine : ' : 'Page d’origine : ',
+    s.partie ? el('p', { class: 'origine' }, el('b', {}, 'Cette soirée n’est plus sur la carte : elle a pu être annulée ou déplacée. Contrôle avant de prendre la route.')) : el('p', { class: 'origine' }, pages.length > 1 ? 'Sources : ' : 'Source : ',
       pages.flatMap((x, i) => [i ? ', ' : '', lien(x.nom, x.url)]), el('br'), Date.now() - verif > 7 * JOUR ? el('b', {}, `Pas revérifiée depuis le ${dateHeure(verif)}. Contrôle avant de prendre la route.`) : `Vérifié le ${dateHeure(verif)}`));
 }
 
@@ -417,7 +417,6 @@ const ECARTEES = [
   ['Shotgun en direct', 'Ses conditions (art. 11.1) interdisent de réutiliser sa base sans accord écrit.', 'Je prends la partie que Shotgun publie lui-même en données ouvertes sur OpenAgenda. Accord demandé par mail le 28/12/2026.'],
   ['Partyflock (Pays-Bas)', 'Ses conditions interdisent de reprendre son agenda sans accord.', 'Accord demandé par mail le 28/12/2026. En attendant, les dates viennent des sites des clubs et des festivals.'],
   ['HarderDates (Allemagne) et Techno Airlines (festivals)', 'Pas de reprise sans leur accord écrit.', 'Accord demandé par mail le 28/12/2026.'],
-  ['Oazis', 'Ses conditions interdisent la reprise en masse.', 'Accord demandé par mail le 28/12/2026. Quelques dates sont relevées à la main, avec le lien vers leur page.'],
   ['Eventbrite', 'Recherche publique retirée de l’API en 2020, aspiration interdite (art. 13).', 'Pas d’équivalent. Peu de techno dessus.'],
   ['Facebook', 'Aucune API pour les événements publics.', 'Les orgas annoncent aussi sur Insta.'],
   ['Le site de den Atelier (Luxembourg)', 'Il demande une vérification anti-robot aux serveurs de GitHub.', 'Ses dates arrivent par See Tickets, sitraka.lu et mes relevés à la main.'],
@@ -435,7 +434,8 @@ function rendSources() {
     el('ul', {}, (suivi?.sources || []).filter(s => s.id !== 'manuel' || s.nb).map(s => el('li', {}, s.site ? lien(el('b', {}, s.nom), s.site) : el('b', {}, s.nom), ` (${s.acces})`, el('p', {}, etats[s.etat](s))))),
     el('h3', {}, 'Pas utilisées'),
     el('ul', {}, ECARTEES.map(([n, p, a]) => el('li', {}, el('b', {}, n), el('p', {}, `${p} ${a}`)))),
-    el('p', {}, 'Une info absente est marquée « non précisé ». Les prix estimés par un site ne sont pas repris. Vérifie toujours sur la billetterie avant de prendre la route.'));
+    el('p', {}, 'Une info absente est marquée « non précisé ». Les prix estimés par un site ne sont pas repris. Vérifie toujours sur la billetterie avant de prendre la route.'),
+    el('p', { class: 'pied' }, lien('Les soirées ville par ville', 'soirees/'), lien('Mentions légales et confidentialité', 'mentions/')));
 }
 
 // ---------- Carte ----------
@@ -610,6 +610,9 @@ async function charge() {
   boites = z.map((x, i) => ({ ...x, id: `b${i}`, soirees: (x.s || []).map(id => parId.get(id)).filter(Boolean) }));
   index = indexe(avenir, boites);
   agenda.charge(soirees);
+  const voulue = new URLSearchParams(location.search).get('ville'), v0 = voulue && villes.find(v => v.cles.includes(cle(voulue)));
+  if (voulue) history.replaceState(null, '', location.pathname + location.hash);
+  if (v0) Object.assign(etat, { centre: { nom: v0.nom, lat: v0.lat, lon: v0.lon }, entier: false, pays: [] });
   $('#fraicheur').textContent = `Dernier passage du robot : ${dateHeure(new Date(s.genere))}.`;
   maj({ recadre: true });
 }

@@ -5,9 +5,9 @@ import { cleBillet, distanceKm, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
-  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'harderstylemap', 'raveparty', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
-  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  heure: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'kulturs', 'harderstylemap', 'goabase', 'raveparty', 'oazis', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  nom: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'harderstylemap', 'raveparty', 'oazis', 'goabase', 'kulturs', 'openagenda', 'billetteries', 'ticketmaster', 'sitraka', 'wou', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
+  lien: ['guddewellen', 'mauerpfeiffer', 'mjctrier', 'manuel', 'boites', 'stagedates', 'openagenda', 'billetteries', 'ticketmaster', 'raveparty', 'oazis', 'goabase', 'kulturs', 'harderstylemap', 'wou', 'sitraka', 'coze', 'tasoiree', 'toxicfamily', 'instagram'],
 };
 const VIDES = new Set(('tekk hardtekk hardtechno floor floors act acts stage stages line up lineup headliner s w with x vs b2b f2f and et the le la les l un une de du des d a au aux en on in for pres present presents presente presentent invite invites '
   + 'feat ft more plus guest guests live club festival fest party soiree nuit night edition event events show tour concert rave techno hardcore hard music '
@@ -105,14 +105,15 @@ export function fusionne(fiches) {
 
 // Une soirée garde son identifiant une fois sur la carte, même si une source s'ajoute ou si l'horaire bouge : les « j'y vais » de l'agenda y sont accrochés.
 export function gardeIds(soirees, anciennes) {
-  const range = l => { const m = new Map(); for (const s of l) for (const { url } of s.sources) m.set(url, [...(m.get(url) || []), s]); return m; };
+  const page = u => u.replace('//oazis.app/en/event/', '//oazis.app/evenements/');   // la même page en anglais et en français
+  const range = l => { const m = new Map(); for (const s of l) for (const u of new Set(s.sources.map(x => page(x.url)))) m.set(u, [...(m.get(u) || []), s]); return m; };
   const avant = range(anciennes), apres = range(soirees), paires = [];
   for (const s of soirees) {
-    const vus = new Set(s.sources.flatMap(({ url }) => avant.get(url) || []));
+    const vus = new Set(s.sources.flatMap(({ url }) => avant.get(page(url)) || []));
     for (const a of vus) {
       const jour = a.debut.slice(0, 10) === s.debut.slice(0, 10);
       // Une même page peut annoncer plusieurs dates : pour suivre un report, il faut qu'elle n'annonce que cette soirée-là, avant comme après.
-      if (!jour && !s.sources.some(({ url }) => avant.get(url)?.length === 1 && avant.get(url)[0] === a && apres.get(url).length === 1)) continue;
+      if (!jour && !s.sources.some(({ url }) => avant.get(page(url))?.length === 1 && avant.get(page(url))[0] === a && apres.get(page(url)).length === 1)) continue;
       paires.push([(jour ? 8 : 0) + (a.debut === s.debut ? 4 : 0) + (cle(a.nom) === cle(s.nom) ? 2 : 0) + (a.id === s.id ? 1 : 0), s, a]);
     }
   }

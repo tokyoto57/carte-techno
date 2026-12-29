@@ -1,0 +1,39 @@
+/* Les pages par ville et les mentions légales (robot/pages.mjs) : le même béton et les mêmes tickets fluo que l'appli, sans son code. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(lib/polices/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(lib/polices/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(lib/polices/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Pochoir;font-weight:100 900;font-display:swap;src:url(lib/polices/big-shoulders-stencil-latin-wght-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--noir:#000;--beton:#2d2f32;--joint:#53575c;--craie:#fff;--poussiere:#c3c6ca;--titre:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--beton);color:var(--craie);font:400 17px/1.45 Barlow,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--noir);padding:max(14px,env(safe-area-inset-top)) 16px 14px}
+header a{font:700 23px/1.1 var(--titre);color:inherit;text-decoration:none}
+main{max-width:760px;margin:0 auto;padding:22px 16px 30px}
+h1,h2,h3{font-family:var(--titre);font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:38px}
+h2{font-size:27px;margin:34px 0 8px}
+h3{font-size:22px;overflow-wrap:anywhere}
+p{margin:0;max-width:66ch}
+main>p{margin-top:12px}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--craie);outline-offset:2px}
+.chapo{color:var(--poussiere)}
+.bouton{display:inline-block;background:var(--craie);color:var(--noir);font-weight:600;font-size:18px;text-decoration:none;padding:13px 22px}
+ol,ul{list-style:none;margin:0;padding:0}
+.soirees li{display:grid;grid-template-columns:70px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--joint);align-items:start}
+.soirees p{color:var(--poussiere);font-size:16px;line-height:1.4}
+.soirees p strong{color:var(--craie)}
+.soirees .source a{font-weight:600;color:var(--craie)}
+.soirees a{display:inline-block;padding:2px 0}
+time{display:grid;justify-items:center;align-content:center;height:78px;background:var(--papier);color:var(--noir);font:600 15px/1 Barlow,sans-serif}
+time b{font:900 41px/.86 Pochoir,var(--titre);letter-spacing:-.01em}
+.annule h3{text-decoration:line-through}
+.salles li{padding:9px 0;border-top:1px solid var(--joint);color:var(--poussiere)}
+.salles b{color:var(--craie);font-weight:600}
+.voisines{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 18px}
+.voisines li{border-top:1px solid var(--joint);color:var(--poussiere);font-size:16px}
+.voisines a{display:inline-block;padding:10px 0;font-weight:600;font-size:17px;color:var(--craie)}
+.note{color:var(--poussiere);margin-top:26px}
+footer{background:var(--noir);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 24px}
+footer a{padding:9px 0;font-weight:600}
+@media (min-width:700px){h1{font-size:50px}main{padding-top:34px}}

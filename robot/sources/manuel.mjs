@@ -7,7 +7,7 @@
 // « attente » : true = repérée ailleurs. Elle n'apparaît que si le robot retrouve lui-même son nom et sa date sur la page officielle.
 // « deduit » : le style n'est pas écrit sur la page, il vient de ce que jouent d'habitude le club ou les artistes. L'appli le dit.
 import { readFileSync } from 'node:fs';
-import { billetterie, dansPays, codePays, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul } from '../outils.mjs';
+import { billetterie, dansPays, codePays, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul, nomSite } from '../outils.mjs';
 import { classe, cle } from '../../lib/styles.js';
 
 const PERIME = 44 * 36e5, BUDGET = 6 * 6e4;   // relecture au plus tous les 2 jours, 6 minutes par passage
@@ -64,6 +64,6 @@ export function traduis(e, relu = {}) {
     lat: place ? e.lat : null, lon: place ? e.lon : null, precision: place && e.lieu && !e.approx ? 'exact' : 'ville',
     ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie),
     insta: insta(e.lien) ? billetterie(e.lien) : null, site: insta(e.lien) || e.officiel === false ? null : new URL(e.lien).href, statut: relu?.statut || e.statut || null, vu: relu?.vu > e.vu ? relu.vu : e.vu,
-    source: { nom: insta(e.lien) ? 'Instagram' : new URL(e.lien).host.replace(/^www\./, ''), url: new URL(e.lien).href },
+    source: { nom: insta(e.lien) ? 'Instagram' : nomSite(e.lien), url: new URL(e.lien).href },
   };
 }

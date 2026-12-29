@@ -7,6 +7,7 @@ import { placeAdresses } from './adresses.mjs';
 import { relieBoites } from './boites.mjs';
 import programmes from './sources/boites.mjs';
 import stagedates from './sources/stagedates.mjs';
+import oazis from './sources/oazis.mjs';
 import guddewellen from './sources/guddewellen.mjs';
 import mauerpfeiffer from './sources/mauerpfeiffer.mjs';
 import openagenda from './sources/openagenda.mjs';
@@ -25,7 +26,7 @@ import ticketmaster from './sources/ticketmaster.mjs';
 import instagram from './sources/instagram.mjs';
 import manuel from './sources/manuel.mjs';
 
-const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, programmes, stagedates, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, tasoiree, toxicfamily, kulturs, ticketmaster, instagram];
+const SOURCES = [openagenda, billetteries, harderstylemap, raveparty, goabase, manuel, programmes, stagedates, oazis, guddewellen, mauerpfeiffer, mjctrier, wou, sitraka, coze, tasoiree, toxicfamily, kulturs, ticketmaster, instagram];
 const ici = p => new URL(p, import.meta.url);
 const lis = (p, defaut) => { try { return JSON.parse(readFileSync(ici(p))); } catch { return defaut; } };
 // Une entrée par ligne : l'historique GitHub reste lisible.
