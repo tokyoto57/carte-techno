@@ -587,3 +587,9 @@ test('RaveParty : le robot attend son fichier, sans rouvrir ses pages', async ()
   try { await assert.rejects(verifieRobots('https://www.raveparty.fr/pays/france'), e => /fichier que prépare RaveParty/.test(e.attente)); assert.equal(appels, 0); } finally { globalThis.fetch = vrai; }
   assert.ok(sansRobot('raveparty.fr'));
 });
+
+test('Le robot passe environ quatre fois par jour, même si GitHub saute des passages', async () => {
+  const { cestLheure } = await import('./heure.mjs'), t = Date.parse('2026-12-29T12:00:00Z');
+  assert.equal(cestLheure('schedule', '2026-12-29T08:00:00Z', t), false); assert.equal(cestLheure('schedule', '2026-12-29T06:30:00Z', t), true);
+  assert.equal(cestLheure('schedule', null, t), true); assert.equal(cestLheure('push', '2026-12-29T11:59:00Z', t), true); assert.equal(cestLheure('workflow_dispatch', '2026-12-29T11:59:00Z', t), true);
+});
