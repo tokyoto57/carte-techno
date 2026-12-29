@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-28T17:03:11.493Z",
- "total": 2438,
+ "genere": "2026-12-29T01:06:38.044Z",
+ "total": 2460,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 147
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 101
   },
   {
@@ -26,8 +26,8 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
-   "nb": 371
+   "ok": "2026-12-29T01:06:38.044Z",
+   "nb": 398
   },
   {
    "id": "raveparty",
@@ -45,8 +45,8 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
-   "nb": 144
+   "ok": "2026-12-29T01:06:38.044Z",
+   "nb": 145
   },
   {
    "id": "manuel",
@@ -54,7 +54,7 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 1160
   },
   {
@@ -63,7 +63,7 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 405
   },
   {
@@ -72,8 +72,8 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
-   "nb": 147
+   "ok": "2026-12-29T01:06:38.044Z",
+   "nb": 149
   },
   {
    "id": "guddewellen",
@@ -81,7 +81,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 3
   },
   {
@@ -90,7 +90,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 2
   },
   {
@@ -99,7 +99,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 2
   },
   {
@@ -108,7 +108,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 6
   },
   {
@@ -117,7 +117,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 5
   },
   {
@@ -126,7 +126,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 13
   },
   {
@@ -135,7 +135,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 18
   },
   {
@@ -143,8 +143,9 @@
    "nom": "Toxic Family (Francfort, Rhin-Main)",
    "site": "https://www.toxicfamily.de/events/",
    "acces": "API publique du calendrier",
-   "etat": "ok",
+   "etat": "refus",
    "ok": "2026-12-28T17:03:11.493Z",
+   "message": "www.toxicfamily.de refuse le robot (code 403)",
    "nb": 119
   },
   {
@@ -153,7 +154,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-28T17:03:11.493Z",
+   "ok": "2026-12-29T01:06:38.044Z",
    "nb": 50
   },
   {
