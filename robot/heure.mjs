@@ -1,5 +1,5 @@
-// GitHub saute des passages programmés, ou les lance avec deux ou trois heures de retard. On lui demande donc un passage toutes les deux heures,
-// et le robot ne travaille que si le dernier date d'au moins cinq heures : ça donne environ quatre vrais passages par jour. Une mise à jour ou un lancement à la main passe toujours.
+// GitHub saute la plupart des passages programmés : dans la nuit du 29 au 30/12/2026, deux lancés sur les dix demandés. On lui en demande donc un toutes les
+// demi-heures, et le robot ne travaille que si le dernier date d'au moins cinq heures : ça donne environ quatre vrais passages par jour. Une mise à jour ou un lancement à la main passe toujours.
 import { appendFileSync, readFileSync } from 'node:fs';
 
 export const cestLheure = (evenement, genere, maintenant = Date.now()) => evenement !== 'schedule' || !(maintenant - Date.parse(genere) < 5 * 36e5);

@@ -2,7 +2,7 @@ name: Collecte et mise en ligne
 
 on:
   schedule:
-    - cron: '17 */2 * * *'   # demandé toutes les 2 heures, fait environ 4 fois par jour : voir robot/heure.mjs
+    - cron: '11,41 * * * *'  # demandé deux fois par heure, fait environ 4 fois par jour : voir robot/heure.mjs
   workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
   push:
     branches: [main]
