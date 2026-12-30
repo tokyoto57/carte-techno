@@ -599,6 +599,13 @@ test('Le robot passe environ quatre fois par jour, même si GitHub saute des pas
   assert.equal(cestLheure('schedule', null, t), true); assert.equal(cestLheure('push', '2026-12-29T11:59:00Z', t), true); assert.equal(cestLheure('workflow_dispatch', '2026-12-29T11:59:00Z', t), true);
 });
 
+test('Deux passages du robot ne travaillent jamais en même temps, et un passage coincé dans la file ne bloque personne', async () => {
+  const { place } = await import('./heure.mjs'), p = (id, status) => ({ id, status });
+  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'completed')]), 'libre'); assert.equal(place(5, []), 'libre');
+  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'queued'), p(6, 'queued')]), 'libre', 'coincés dans la file');
+  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'in_progress')]), 'attends'); assert.equal(place(5, [p(5, 'in_progress'), p(6, 'in_progress'), p(4, 'in_progress')]), 'remplacé');
+});
+
 test('Oazis : jamais deux passages le même jour, même avec des mises à jour', async () => {
   const { permis } = await import('./sources/oazis.mjs'), t = Date.parse('2026-12-30T18:00:00Z'), il = h => ({ le: t - h * 36e5 });
   assert.equal(permis(undefined, 'push', t), true, 'premier passage');

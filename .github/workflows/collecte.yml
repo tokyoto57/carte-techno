@@ -16,15 +16,12 @@ permissions:
   contents: write
   pages: write
   id-token: write
-
-concurrency:
-  group: carte
-  cancel-in-progress: false
+  actions: read            # voir si un autre passage tourne (robot/heure.mjs)
 
 jobs:
   collecte:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70        # dont 35 au plus à attendre un autre passage
     outputs:
       oui: ${{ steps.heure.outputs.oui }}
     steps:
@@ -39,6 +36,7 @@ jobs:
         run: node robot/heure.mjs
         env:
           RELAIS: ${{ inputs.relais }}
+          GH_TOKEN: ${{ github.token }}
       - name: Vérifier les règles
         if: steps.heure.outputs.oui == 'oui'
         run: npm test
