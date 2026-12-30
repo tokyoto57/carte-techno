@@ -2,8 +2,13 @@ name: Collecte et mise en ligne
 
 on:
   schedule:
-    - cron: '11,41 * * * *'  # demandé deux fois par heure, fait environ 4 fois par jour : voir robot/heure.mjs
-  workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
+    - cron: '11,41 * * * *'  # en secours, GitHub en saute presque tous : voir robot/heure.mjs
+  workflow_dispatch:         # bouton « Run workflow » pour lancer à la main, et le relais
+    inputs:
+      relais:
+        description: Laisser décoché (réservé au relais)
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -32,6 +37,8 @@ jobs:
       - name: Est-ce l'heure ?
         id: heure
         run: node robot/heure.mjs
+        env:
+          RELAIS: ${{ inputs.relais }}
       - name: Vérifier les règles
         if: steps.heure.outputs.oui == 'oui'
         run: npm test
@@ -88,3 +95,16 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v5
+
+  # Le rendez-vous du passage suivant, même si celui-ci a eu un pépin.
+  suivant:
+    needs: collecte
+    if: always() && needs.collecte.outputs.oui == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run relais.yml -R "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

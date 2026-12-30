@@ -1,0 +1,32 @@
+name: Relais
+
+# Le rendez-vous du robot. Le minuteur est dans GitHub : Settings > Environments > relais > Wait timer, 300 minutes.
+# Pendant l'attente, aucune machine ne tourne. Sans minuteur, le relais s'arrête tout seul au lieu de tourner en boucle.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: relais            # un seul rendez-vous à la fois, le plus récent
+  cancel-in-progress: true
+
+jobs:
+  attend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: relais
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Relancer la collecte
+        run: |
+          debut=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          attente=$(( ( $(date +%s) - $(date -d "$debut" +%s) ) / 60 ))
+          if [ "$attente" -lt 240 ]; then
+            echo "::notice::Le minuteur de l'environnement relais n'est pas réglé (attente : $attente min). Rien n'est relancé."
+            exit 0
+          fi
+          gh workflow run collecte.yml -R "$GITHUB_REPOSITORY" --ref main -f relais=true

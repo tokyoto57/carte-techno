@@ -556,7 +556,7 @@ test('Oazis : seulement ce que dit l’accord, un passage par jour, 5 secondes a
 
     // Une seule fois par jour, et jamais à cause d'une mise à jour du code.
     vues.length = 0; assert.equal(await oazis.lis(pages), pages);
-    process.env.GITHUB_EVENT_NAME = 'push'; const vieux = { ...pages, passage: { ...pages.passage, le: Date.now() - 3 * 864e5 } }; assert.equal(await oazis.lis(vieux), vieux); assert.equal(vues.length, 0);
+    process.env.GITHUB_EVENT_NAME = 'push'; const vieux = { ...pages, passage: { ...pages.passage, le: Date.now() - 22 * 36e5 } }; assert.equal(await oazis.lis(vieux), vieux); assert.equal(vues.length, 0);
 
     // Le lendemain, une soirée a disparu de la page de sa ville : sa propre page tranche. Les villes sans page ne sont pas redemandées.
     for (const x of Object.values(v)) x.lu -= 864e5; for (const p of Object.values(pages)) if (p.vu) p.vu -= 864e5;
@@ -595,7 +595,15 @@ test('RaveParty : le robot attend son fichier, sans rouvrir ses pages', async ()
 test('Le robot passe environ quatre fois par jour, même si GitHub saute des passages', async () => {
   const { cestLheure } = await import('./heure.mjs'), t = Date.parse('2026-12-29T12:00:00Z');
   assert.equal(cestLheure('schedule', '2026-12-29T08:00:00Z', t), false); assert.equal(cestLheure('schedule', '2026-12-29T06:30:00Z', t), true);
+  assert.equal(cestLheure('relais', '2026-12-29T08:00:00Z', t), false); assert.equal(cestLheure('relais', '2026-12-29T06:55:00Z', t), true);
   assert.equal(cestLheure('schedule', null, t), true); assert.equal(cestLheure('push', '2026-12-29T11:59:00Z', t), true); assert.equal(cestLheure('workflow_dispatch', '2026-12-29T11:59:00Z', t), true);
+});
+
+test('Oazis : jamais deux passages le même jour, même avec des mises à jour', async () => {
+  const { permis } = await import('./sources/oazis.mjs'), t = Date.parse('2026-12-30T18:00:00Z'), il = h => ({ le: t - h * 36e5 });
+  assert.equal(permis(undefined, 'push', t), true, 'premier passage');
+  assert.equal(permis(il(19), 'schedule', t), false); assert.equal(permis(il(21), 'schedule', t), true); assert.equal(permis(il(21), 'workflow_dispatch', t), true);
+  assert.equal(permis(il(21), 'push', t), false); assert.equal(permis(il(25), 'push', t), true);
 });
 
 test('Xceed : son API ouverte, seulement les faits, seulement l’électro', async () => {

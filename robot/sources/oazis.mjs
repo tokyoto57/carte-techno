@@ -18,14 +18,16 @@ clermont-ferrand toulon le-mans saint-etienne orleans annecy berlin munich hambu
 regensburg wurzburg ulm rostock bielefeld coburg chemnitz halle brussels|bruxelles|brussel antwerpen ghent|gent leuven bruges|brugge charleroi hasselt kortrijk ostend|oostende mons amsterdam rotterdam utrecht the-hague|den-haag eindhoven groningen
 tilburg breda nijmegen maastricht arnhem enschede den-bosch|s-hertogenbosch haarlem zaandam leeuwarden zwolle zurich geneva|geneve lausanne bern lucerne|luzern winterthur st-gallen fribourg biel|biel-bienne aarau neuchatel`.split(/\s+/);
 
+// Un passage par jour. Une mise à jour du code se sert de ce qui a déjà été lu, sauf si le dernier passage a plus d'un jour (GitHub oublie souvent les passages programmés).
+export const permis = (passage, evenement = process.env.GITHUB_EVENT_NAME, maintenant = Date.now()) => !passage || maintenant - passage.le >= (evenement === 'push' ? JOUR : REGLE.entrePassages);
+
 export default {
   id: 'oazis', nom: 'Oazis', site: OAZIS, acces: 'JSON-LD de ses pages, avec son accord écrit', videOk: true, pages: true,
   luLe: pages => pages.passage?.ok,
   souci: pages => pages.passage && pages.passage.ok !== pages.passage.le ? pages.passage.arret : null,
   async lis(cache = {}) {
     if (cache.passage && cache.passage.ok === undefined) cache.passage.ok = cache.passage.villes ? cache.passage.le : null;   // passage écrit par le premier lecteur
-    // Une mise à jour du code ne déclenche pas de passage : on se sert de ce qui a déjà été lu.
-    if (cache.passage && (Date.now() - cache.passage.le < REGLE.entrePassages || process.env.GITHUB_EVENT_NAME === 'push')) return cache;
+    if (!permis(cache.passage)) return cache;
     return passe(cache.passage ? cache : {});
   },
   traduis: async pages => {
