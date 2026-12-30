@@ -15,9 +15,9 @@ export const place = (moi, passages) => {
 
 async function passages() {
   const { GITHUB_REPOSITORY: depot, GH_TOKEN: cle } = process.env;
-  if (!depot || !cle) return [];
+  if (!depot) return [];
   try {
-    const r = await fetch(`https://api.github.com/repos/${depot}/actions/workflows/collecte.yml/runs?per_page=30`, { headers: { authorization: `Bearer ${cle}`, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20000) });
+    const r = await fetch(`https://api.github.com/repos/${depot}/actions/workflows/collecte.yml/runs?per_page=30`, { headers: { ...(cle && { authorization: `Bearer ${cle}` }), accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20000) });
     return r.ok ? (await r.json()).workflow_runs || [] : [];
   } catch { return []; }   // GitHub ne répond pas : on fait comme si on était seul
 }
