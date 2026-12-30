@@ -6,11 +6,12 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 export const cestLheure = (evenement, genere, maintenant = Date.now()) => !['schedule', 'relais'].includes(evenement) || !(maintenant - Date.parse(genere) < 5 * 36e5);
 
-// Deux passages ne travaillent jamais en même temps, sinon Oazis et Techno Airlines seraient lus deux fois. Un plus récent qui tourne déjà me remplace, un plus ancien finit avant moi.
+// Deux passages ne travaillent jamais en même temps, sinon Oazis et Techno Airlines seraient lus deux fois. Le plus récent attend toujours que les plus anciens aient fini.
+// Un passage programmé laisse la place à tout passage plus récent, une mise à jour seulement à une mise à jour plus récente : sinon elle ne serait pas mise en ligne.
 // Un passage coincé dans la file d'attente de GitHub ne bloque personne (vu le 30/12/2026 : plus de 40 minutes sans machine), c'est pour ça qu'il n'y a pas de « concurrency » dans collecte.yml.
-export const place = (moi, passages) => {
-  const enCours = passages.filter(p => p.status === 'in_progress' && p.id !== moi);
-  return enCours.some(p => p.id > moi) ? 'remplacé' : enCours.length ? 'attends' : 'libre';
+export const place = (moi, passages, evenement) => {
+  const enCours = passages.filter(p => p.status === 'in_progress' && p.id !== moi), programme = ['schedule', 'relais'].includes(evenement);
+  return enCours.some(p => p.id > moi && (programme || p.event === 'push')) ? 'remplacé' : enCours.some(p => p.id < moi) ? 'attends' : 'libre';
 };
 
 async function passages() {
@@ -23,15 +24,15 @@ async function passages() {
 }
 
 if (process.argv[1]?.endsWith('heure.mjs')) {
-  const moi = Number(process.env.GITHUB_RUN_ID) || 0, debut = Date.now();
-  let p = place(moi, await passages()), attendu = false;
+  const moi = Number(process.env.GITHUB_RUN_ID) || 0, evenement = process.env.RELAIS === 'true' ? 'relais' : process.env.GITHUB_EVENT_NAME, debut = Date.now();
+  let p = place(moi, await passages(), evenement), attendu = false;
   while (p === 'attends' && Date.now() - debut < 35 * 6e4) {
     console.log('Un passage plus ancien tourne encore, j’attends qu’il finisse.');
-    await new Promise(r => setTimeout(r, 30000)); attendu = true; p = place(moi, await passages());
+    await new Promise(r => setTimeout(r, 30000)); attendu = true; p = place(moi, await passages(), evenement);
   }
   if (attendu) execSync('git fetch -q origin main && git reset -q --hard origin/main');   // ce que l'autre vient d'écrire, dont la date de ses passages du jour
   let genere = null; try { genere = JSON.parse(readFileSync(new URL('../data/etat.json', import.meta.url))).genere; } catch { /* premier passage */ }
-  const oui = p !== 'remplacé' && cestLheure(process.env.RELAIS === 'true' ? 'relais' : process.env.GITHUB_EVENT_NAME, genere);
+  const oui = p !== 'remplacé' && cestLheure(evenement, genere);
   console.log(oui ? 'C’est l’heure, le robot passe.' : p === 'remplacé' ? 'Un passage plus récent tourne déjà, je lui laisse la place.' : `Dernier passage : ${genere}. Rien à faire pour l’instant.`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `oui=${oui ? 'oui' : 'non'}\n`);
 }

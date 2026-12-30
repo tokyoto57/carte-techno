@@ -600,10 +600,15 @@ test('Le robot passe environ quatre fois par jour, même si GitHub saute des pas
 });
 
 test('Deux passages du robot ne travaillent jamais en même temps, et un passage coincé dans la file ne bloque personne', async () => {
-  const { place } = await import('./heure.mjs'), p = (id, status) => ({ id, status });
-  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'completed')]), 'libre'); assert.equal(place(5, []), 'libre');
-  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'queued'), p(6, 'queued')]), 'libre', 'coincés dans la file');
-  assert.equal(place(5, [p(5, 'in_progress'), p(4, 'in_progress')]), 'attends'); assert.equal(place(5, [p(5, 'in_progress'), p(6, 'in_progress'), p(4, 'in_progress')]), 'remplacé');
+  const { place } = await import('./heure.mjs'), T = 'in_progress', p = (id, status, event = 'push') => ({ id, status, event });
+  assert.equal(place(5, [p(5, T), p(4, 'completed')], 'push'), 'libre'); assert.equal(place(5, [], 'push'), 'libre');
+  assert.equal(place(5, [p(5, T), p(4, 'queued'), p(6, 'queued')], 'push'), 'libre', 'coincés dans la file');
+  assert.equal(place(5, [p(5, T), p(4, T)], 'push'), 'attends'); assert.equal(place(5, [p(4, T), p(5, T), p(6, T)], 'push'), 'remplacé');
+  // Trois passages débloqués d'un coup : une mise à jour, une autre, un programmé. Un seul travaille à la fois, et la dernière mise à jour part toujours en ligne.
+  const l = [p(63, T), p(64, T), p(65, T, 'schedule')];
+  assert.deepEqual([place(63, l, 'push'), place(64, l, 'push'), place(65, l, 'schedule')], ['remplacé', 'attends', 'attends']);
+  assert.equal(place(64, l.slice(1), 'push'), 'libre'); assert.equal(place(65, l.slice(2), 'schedule'), 'libre');
+  assert.equal(place(63, [p(63, T, 'schedule'), p(64, T, 'workflow_dispatch')], 'schedule'), 'remplacé');
 });
 
 test('Oazis : jamais deux passages le même jour, même avec des mises à jour', async () => {
