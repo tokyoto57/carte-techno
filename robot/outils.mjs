@@ -25,7 +25,7 @@ const SANS_ROBOT = {
   'pas de robot sans accord': ['ra.co', 'shotgun.live', 'partyflock.nl', 'harderdates.de', 'technobeatscloud.com', 'paytix.lu', 'kulturfabrik.lu', 'stager.co', 'darkxnash.de', 'jds.fr', 'rausgegangen.de', 'spot-event.eu', 'fridaspier.de', 'eventbrite.com', 'eventbrite.fr', 'eventbrite.de', 'dice.fm', 'helloasso.com'],
 };
 export const sansRobot = hote => Object.keys(SANS_ROBOT).find(r => SANS_ROBOT[r].some(h => hote === h || hote.endsWith('.' + h))) || null;
-const CONTROLE = /security check|sicherheits(?:ü|ue)?berpr(?:ü|ue)fung|sicherheitspr(?:ü|ue)fung|just a moment|attention required|verify (?:that )?you are human|are you (?:a )?(?:human|robot)|captcha|access denied|pardon our interruption|vérification de sécurité/i;
+const CONTROLE = /security check|sicherheits(?:ü|ue)?berpr(?:ü|ue)fung|sicherheitspr(?:ü|ue)fung|just a moment|one moment,? please|attention required|verify (?:that )?you are human|are you (?:a )?(?:human|robot)|captcha|access denied|pardon our interruption|vérification de sécurité/i;
 
 const dernierAppel = new Map();
 export async function telecharge(url, { type = 'json', pause = 1000, essais = 3, delai = 30000, entetes = {} } = {}) {

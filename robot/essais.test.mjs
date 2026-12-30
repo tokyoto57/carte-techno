@@ -471,6 +471,10 @@ test('Sites qui ont dit non : le robot n’y va jamais, et une page de contrôle
   try {
     await assert.rejects(verifieRobots('https://ellennoir.ticket.io/'), Refus); assert.equal(appels, 0, 'aucune demande envoyée');
     await assert.rejects(telecharge('https://controle.example/', { type: 'texte', essais: 1, pause: 0 }), Refus);
+    globalThis.fetch = async () => new Response('<title>One moment, please...</title>', { status: 200 });
+    await assert.rejects(telecharge('https://attente.example/', { type: 'texte', essais: 1, pause: 0 }), Refus);
+    globalThis.fetch = async () => new Response('<title>One Moment in Time : soirée techno</title>', { status: 200 });
+    assert.match(await telecharge('https://normale.example/', { type: 'texte', essais: 1, pause: 0 }), /One Moment in Time/);
   } finally { globalThis.fetch = vrai; }
 });
 

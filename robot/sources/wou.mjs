@@ -14,7 +14,7 @@ export default {
     const cartes = new Map();
     for (let n = 1; n <= 8; n++) {
       const avant = cartes.size;
-      // La première page revient parfois vide : on redemande deux fois avant de conclure.
+      // La première page revient parfois vide : on redemande deux fois avant de conclure. (Une page « One moment, please… » est un contrôle anti-robot : telecharge s'arrête là.)
       for (let essai = 0; essai < (n === 1 ? 3 : 1) && cartes.size === avant; essai++) {
         if (essai) await dors(8000);
         for (const c of lisListe(await telecharge(`${LISTE}&page=${n}`, { type: 'texte' }))) cartes.set(c.chemin, c);
