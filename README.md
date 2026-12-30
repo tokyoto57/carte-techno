@@ -6,7 +6,7 @@ En ligne : https://tokyoto57.github.io/carte-techno/
 
 ## Comment ça marche
 
-Un robot GitHub (`robot/collecte.mjs`) passe environ quatre fois par jour sur les sources (`robot/heure.mjs` : GitHub saute des passages, on lui en demande donc douze), réunit les doublons et écrit `data/soirees.json`. L'appli lit ce fichier. Aucune clé dans le code. Seul l'agenda entre potes a un petit serveur (plus bas) : sans lui, tout le reste marche.
+Un robot GitHub (`robot/collecte.mjs`) passe environ quatre fois par jour sur les sources (`robot/heure.mjs` : GitHub saute des passages, on lui en demande donc un toutes les demi-heures), réunit les doublons et écrit `data/soirees.json`. L'appli lit ce fichier. Aucune clé dans le code. Seul l'agenda entre potes a un petit serveur (plus bas) : sans lui, tout le reste marche.
 
 | Source | Accès | Clé |
 |---|---|---|
