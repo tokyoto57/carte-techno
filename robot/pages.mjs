@@ -163,6 +163,7 @@ const pageMentions = () => cadre({
 <p><b>Sans pseudo, rien.</b> Pas de compte, pas de pub, pas de cookie, pas de mesure d'audience. Tes réglages restent sur ton appareil.</p>
 <p><b>Ta position</b> n'est demandée que si tu touches « Autour de moi ». Elle est arrondie à une centaine de mètres et reste sur ton appareil. Elle est envoyée une seule fois à <a href="https://geo.api.gouv.fr">geo.api.gouv.fr</a>, un service de l'État, pour trouver le nom de ta commune.</p>
 <p><b>Avec un pseudo</b>, l'agenda entre potes garde ton pseudo, l'empreinte de ton code perso (pas le code), tes amis, tes groupes et les soirées où tu vas. C'est rangé chez Supabase, sur un serveur à Paris. Seuls tes amis acceptés et les membres de tes groupes voient où tu vas.</p>
+<p>La personne qui gère le site a un registre pour la modération : les pseudos, leur date d'inscription et leur dernière visite. L'appli ne lui montre pas où tu vas, sauf si vous êtes amis ou dans un même groupe.</p>
 <p><b>Pour tout effacer</b> : dans l'agenda, touche « Amis et groupes », puis « Effacer mon pseudo ». Une soirée passée est effacée au bout de 30 jours, et un pseudo qui ne sert plus, au bout de 400 jours.</p>
 <p>Comme sur n'importe quel site, les serveurs qui t'envoient les pages (GitHub), la carte (OpenFreeMap) et l'agenda (Supabase) voient ton adresse IP. Contre les robots, l'agenda en garde une empreinte illisible pendant deux jours.</p>
 <p>Un problème avec tes données ? Écris sur la page du projet, ou à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>

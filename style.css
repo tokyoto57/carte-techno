@@ -214,6 +214,11 @@ legend{font-weight:600;padding:0 0 8px}
 .gensListe b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gensListe button{min-height:44px;padding:0 10px;font-weight:500;color:var(--poussiere)}
 .gensListe .oui{background:var(--craie);color:var(--noir);font-weight:600}
+.registre{width:100%;margin-top:6px;border-collapse:collapse;table-layout:fixed}
+.registre th,.registre td{padding:11px 0;border-bottom:1px solid var(--joint);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.registre th{font-weight:500;color:var(--poussiere)}
+.registre td:first-child{font-weight:600;padding-right:10px;white-space:normal;overflow-wrap:anywhere}
+.registre th:nth-child(n+2){width:98px}
 .choix .oui{background:var(--craie);border-color:var(--craie);color:var(--noir);font-weight:600}
 .large{width:100%;min-height:50px;margin-top:10px;border:2px solid var(--joint);font-weight:600;text-align:center}
 .plusTard{margin-top:28px}

@@ -10,6 +10,7 @@ create table amis.personnes (
   empreinte text not null unique,            -- empreinte du code perso ; le code lui-même reste sur le téléphone de la personne
   invitation text not null unique,           -- code de son lien « ajoute-moi »
   vu date not null default current_date,     -- un pseudo abandonné plus d'un an est effacé
+  moderateur boolean not null default false, -- voit le registre des pseudos ; se donne à la main, dans la base seulement
   cree timestamptz not null default now()
 );
 

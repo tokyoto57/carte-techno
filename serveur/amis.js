@@ -61,7 +61,7 @@ async function etat(sql, moi) {
   ]);
   const gens = l => l.map(({ id, nom }) => ({ id, nom }));
   return {
-    moi: { id: moi.id, nom: moi.nom, invitation: moi.invitation },
+    moi: { id: moi.id, nom: moi.nom, invitation: moi.invitation, ...(moi.moderateur && { moderateur: true }) },
     amis: gens(amities.filter(x => x.acceptee)),
     recues: gens(amities.filter(x => !x.acceptee && x.demandeur !== moi.id && !x.refusee)),
     envoyees: gens(amities.filter(x => !x.acceptee && x.demandeur === moi.id)),
@@ -104,7 +104,7 @@ const LIBRES = {
     return sql.begin(async t => {
       // Même code perso : c'est un deuxième essai après une coupure réseau, peut-être avec un autre pseudo.
       const [moi] = await t`insert into amis.personnes (nom, cle_nom, empreinte, invitation) values (${n}, ${cleNom(n)}, ${perso}, ${nouveauCode()})
-        on conflict (empreinte) do update set nom = excluded.nom, cle_nom = excluded.cle_nom returning id, nom, invitation`.catch(pris);
+        on conflict (empreinte) do update set nom = excluded.nom, cle_nom = excluded.cle_nom returning id, nom, invitation, moderateur`.catch(pris);
       await ACTIONS.aller(t, { soirees }, moi);
       return etat(t, moi);
     });
@@ -116,7 +116,7 @@ const LIBRES = {
   },
 };
 
-// ---------- Avec un pseudo : chaque action finit par renvoyer l'état à jour ----------
+// ---------- Avec un pseudo : une action finit par renvoyer l'état à jour, sauf si elle a sa propre réponse ----------
 const ACTIONS = {
   async etat() { },
   async aller(sql, { soirees }, moi) {
@@ -186,6 +186,11 @@ const ACTIONS = {
     await sql`delete from amis.personnes where id = ${moi.id}`;
     return { supprime: true };
   },
+  // Pour la modération : les pseudos et leurs dates, rien d'autre. Même le modérateur ne voit ni les amitiés, ni les groupes, ni où vont les gens.
+  async registre(sql, _, moi) {
+    if (!moi.moderateur) throw new Non('Réservé au modérateur.', 403);
+    return { registre: await sql`select nom, to_char(cree at time zone 'Europe/Paris', 'YYYY-MM-DD') as cree, to_char(vu, 'YYYY-MM-DD') as vu from amis.personnes order by id desc limit 3000` };
+  },
 };
 async function chef(sql, groupe, moi) {
   const [g] = await sql`select 1 from amis.groupes where id = ${numero(groupe)} and chef = ${moi.id}`;
@@ -201,12 +206,11 @@ async function traite(sql, texte, ip) {
   if (libre) return libre(sql, c, ip);
   const action = propre(ACTIONS, c.action);
   if (!action) throw new Non('Demande inconnue.');
-  const [moi] = await sql`select id, nom, invitation, vu < current_date as revient from amis.personnes where empreinte = ${await empreinte(lisCode(c.cle))}`;
+  const [moi] = await sql`select id, nom, invitation, moderateur, vu < current_date as revient from amis.personnes where empreinte = ${await empreinte(lisCode(c.cle))}`;
   if (!moi) { await freine(sql, `code:${ip}`, 60); throw new Non('Ce code perso ne correspond à aucun pseudo.', 401); }
   if (moi.revient) await sql`update amis.personnes set vu = current_date where id = ${moi.id}`;
   if (FREINS[c.action]) await freine(sql, `${c.action}:${moi.id}`, ...FREINS[c.action]);
-  const fin = await sql.begin(t => action(t, c, moi));
-  return fin?.supprime ? fin : etat(sql, moi);
+  return await sql.begin(t => action(t, c, moi)) || etat(sql, moi);
 }
 
 // sel : un secret du serveur, pour que les adresses IP comptées par les freins ne soient jamais lisibles.

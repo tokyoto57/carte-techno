@@ -67,6 +67,7 @@ Si l'adresse du site change : `SITE` dans `robot/pages.mjs`, les trois adresses 
 
 - Pas de mail ni de mot de passe : un pseudo et un code perso créé sur le téléphone. Le serveur n'en garde que l'empreinte.
 - Une seule règle : on ne voit les soirées de quelqu'un que s'il est ami accepté ou dans le même groupe.
+- Le modérateur a en plus, tout en bas de « Amis et groupes », le registre des pseudos avec leurs dates. Rien sur les amis, les groupes ou les soirées des gens. Le droit se donne à la main, dans la base : `update amis.personnes set moderateur = true where cle_nom = 'corentinhgl';`
 - `serveur/tables.sql` : les tables (fermées, seule la fonction y accède). `serveur/amis.js` : les règles. `serveur/essais.mjs` : les essais.
 - Une modification dans `serveur/` ne part pas toute seule : il faut redéployer la fonction `amis` sur Supabase.
 - L'offre gratuite endort un projet inutilisé pendant 7 jours : le robot appelle l'agenda à chaque passage pour l'éviter.

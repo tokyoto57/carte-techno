@@ -176,6 +176,22 @@ test('effacer mon pseudo efface tout, et me retire chez les autres', async () =>
   await Tel.nouveau('Max');
 });
 
+test('registre : réservé au modérateur, et rien sur les amis, les groupes ou les soirées', async () => {
+  const chef = await Tel.nouveau('Le Modo', [soiree('Sa soirée')]), a = await Tel.nouveau('Rita', [soiree('Rendez-vous secret')]), b = await Tel.nouveau('Sam', [soiree('Autre secret')]);
+  await a.fait('rejoindre', { code: b.etat.moi.invitation }); await a.fait('groupe', { nom: 'Club caché' });
+  await refuse(chef.fait('registre'), 403, /modérateur/); await refuse(a.fait('registre', { moderateur: true, moi: { moderateur: true } }), 403); await refuse(brut({ action: 'registre' }), 401);
+  assert.ok(!('moderateur' in a.etat.moi));
+  await sql`update amis.personnes set moderateur = true where id = ${chef.etat.moi.id}`;
+  await sql`update amis.personnes set cree = '2026-12-28T23:30:00Z', vu = '2026-12-30' where id = ${b.etat.moi.id}`;
+  const r = await brut({ action: 'registre', cle: chef.cle }); assert.equal(r.code, 200);
+  assert.deepEqual(r.registre.slice(0, 3).map(p => p.nom), ['Sam', 'Rita', 'Le Modo'], 'les derniers arrivés d’abord');
+  assert.deepEqual(r.registre[0], { nom: 'Sam', cree: '2026-12-29', vu: '2026-12-30' });   // date de Paris, et ces trois infos seulement
+  const [{ empreinte }] = await sql`select empreinte from amis.personnes where id = ${a.etat.moi.id}`, texte = JSON.stringify(r.registre);
+  for (const secret of ['secret', 'caché', a.etat.moi.invitation, b.etat.moi.invitation, empreinte, a.cle]) assert.ok(!texte.includes(secret), `le registre montre « ${secret} »`);
+  assert.deepEqual(await chef.voit(), ['Le Modo:Sa soirée'], 'être modérateur ne montre pas où vont les autres'); assert.equal(chef.etat.moi.moderateur, true);
+  await chef.fait('renommer', { nom: 'Le Modo 2' }); assert.equal(chef.etat.moi.moderateur, true); await refuse(a.fait('registre'), 403);
+});
+
 test('freins contre les robots', async () => {
   let r; for (let i = 0; i < 61; i++) r = await brut({ action: 'etat', cle: perso() }, { adresse: '66.6.6.6' });
   assert.equal(r.code, 429); assert.equal((await brut({ action: 'etat', cle: perso() }, { adresse: '66.6.6.7' })).code, 401);
