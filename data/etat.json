@@ -1,6 +1,6 @@
 {
- "genere": "2026-12-30T10:56:59.881Z",
- "total": 2614,
+ "genere": "2026-12-30T21:37:20.975Z",
+ "total": 2661,
  "sources": [
   {
    "id": "openagenda",
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 148
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 398
   },
   {
@@ -45,8 +45,8 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
-   "nb": 150
+   "ok": "2026-12-30T21:37:20.975Z",
+   "nb": 154
   },
   {
    "id": "manuel",
@@ -54,8 +54,8 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
-   "nb": 1167
+   "ok": "2026-12-30T21:37:20.975Z",
+   "nb": 1168
   },
   {
    "id": "boites",
@@ -63,7 +63,7 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 429
   },
   {
@@ -72,8 +72,8 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
-   "nb": 155
+   "ok": "2026-12-30T21:37:20.975Z",
+   "nb": 157
   },
   {
    "id": "xceed",
@@ -81,8 +81,8 @@
    "site": "https://xceed.me",
    "acces": "API ouverte",
    "etat": "ok",
-   "ok": "2026-12-29T16:12:51.827Z",
-   "nb": 88
+   "ok": "2026-12-30T21:37:21.045Z",
+   "nb": 92
   },
   {
    "id": "oazis",
@@ -90,8 +90,8 @@
    "site": "https://oazis.app",
    "acces": "JSON-LD de ses pages, avec son accord écrit",
    "etat": "ok",
-   "ok": "2026-12-29T14:42:46.368Z",
-   "nb": 33
+   "ok": "2026-12-30T21:37:21.046Z",
+   "nb": 35
   },
   {
    "id": "technoairlines",
@@ -99,8 +99,8 @@
    "site": "https://www.technoairlines.com/techno-festivals",
    "acces": "pages publiques, avec son accord écrit",
    "etat": "ok",
-   "ok": "2026-12-29T17:00:01.884Z",
-   "nb": 174
+   "ok": "2026-12-30T21:37:21.048Z",
+   "nb": 239
   },
   {
    "id": "guddewellen",
@@ -108,7 +108,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 3
   },
   {
@@ -117,7 +117,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 2
   },
   {
@@ -126,7 +126,7 @@
    "site": "https://www.robert-johnson.de/#events",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 21
   },
   {
@@ -135,7 +135,7 @@
    "site": "https://silbergold-club.de/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 10
   },
   {
@@ -144,7 +144,7 @@
    "site": "https://www.weareonekollektiv.de/events/",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 29
   },
   {
@@ -153,7 +153,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 2
   },
   {
@@ -162,7 +162,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 6
   },
   {
@@ -171,7 +171,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 5
   },
   {
@@ -180,7 +180,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 13
   },
   {
@@ -189,7 +189,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 18
   },
   {
@@ -208,7 +208,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-30T10:56:59.881Z",
+   "ok": "2026-12-30T21:37:20.975Z",
    "nb": 50
   },
   {
