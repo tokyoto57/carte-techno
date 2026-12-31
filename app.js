@@ -134,8 +134,10 @@ const fermee = s => s.statut === 'complet' || s.statut === 'annule';
 const enCours = s => plusieursJours(s) && iso(debutDe(s)) < iso(new Date());   // un festival commencé un autre jour : c'est sa fin qui compte
 // Jour par jour. Ce qui a déjà commencé compte pour aujourd'hui, et les soirées complètes ou annulées passent à la fin de leur jour.
 const parJour = l => l.map(s => ({ s, d: +debutDe(s) })).map(x => ({ ...x, j: iso(new Date(Math.max(x.d, Date.now()))) })).sort((a, b) => a.j.localeCompare(b.j) || fermee(a.s) - fermee(b.s) || a.d - b.d).map(x => x.s);
+// Resident Advisor vend souvent les places lui-même, mais aucun robot n'a le droit d'y aller voir.
+const chezRA = s => /^https:\/\/(\w+\.)?ra\.co\/events\/\d/.test(s.site || s.sources[0]?.url || '');
 // En deux mots, pour la liste : comment on entre quand il n'y a pas de billets à prendre.
-const sansBillet = s => s.billetterie || s.guichet || s.statut ? null : s.acces === 'libre' ? 'Gratuit' : s.acces === 'place' ? !s.prix ? 'Caisse sur place' : /libre|gratuit/i.test(s.prix) ? s.prix.split(',')[0] : `${s.prix} sur place` : 'Pas de billetterie';
+const sansBillet = s => s.billetterie || s.guichet || s.statut ? null : s.acces === 'libre' ? 'Gratuit' : s.acces === 'place' ? !s.prix ? 'Caisse sur place' : /libre|gratuit/i.test(s.prix) ? s.prix.split(',')[0] : `${s.prix} sur place` : chezRA(s) ? 'À voir sur RA' : 'Pas de billetterie';
 // Complet : les places en revente se cherchent sur TicketSwap. Sa recherche ne comprend que des mots courts : l'artiste ou l'orga cité dans le titre, sinon le début du titre.
 const motRevente = s => [...(s.lineup || []), ...(s.orga || [])].find(n => cle(n).length > 2 && ` ${cle(s.nom)} `.includes(` ${cle(n)} `)) || s.nom.split(/\s[–|x-]\s|[:,(]|\spres\.?\s/i)[0].trim();
 
@@ -244,6 +246,7 @@ function entree(s, insta, page) {
     const note = [!complet && proche && (s.enVente ? `Encore en vente d’après sa page, vue le ${dateHeure(new Date(s.enVente))}.` : 'Places restantes : à voir sur la billetterie.'), !complet && (s.enLigne ? 'Rien ne se vend sur place.' : s.caisse && 'Il y a aussi une caisse sur place.')].filter(Boolean).join(' ');
     return [revente, bouton(achat, 'Billetterie', complet ? `${ou}, annoncée complète` : ou, complet), note && el('p', { class: 'astuce' }, note)];
   }
+  if (!s.acces && chezRA(s) && !complet) return [bouton(s.site || page.url, 'Resident Advisor', 'billets dessus s’il y en a')];
   const [titre, suite] = s.acces === 'libre' ? ['Entrée gratuite', 'pas de billet à prendre'] : s.acces === 'place' ? ['Caisse sur place', 'pas de prévente trouvée'] : ['Pas de billetterie', 'aucune trouvée : vérifie sur sa page si ça se paie à l’entrée'];
   return [revente, !complet && el('p', { class: 'entree' }, titre, el('small', {}, suite)), annonce];
 }

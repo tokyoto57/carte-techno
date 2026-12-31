@@ -5,7 +5,7 @@ import { billetterie, cleBillet, estGuichet, finCalcul, instant, jsonLd, lienOk,
 import { cle } from '../lib/styles.js';
 import { joursEcrits } from './date-ecrite.mjs';
 
-const HEURE = 36e5, V = 3, ENSEMBLE = 24, BUDGET = 9 * 6e4;
+const HEURE = 36e5, V = 4, ENSEMBLE = 24, BUDGET = 9 * 6e4;
 // Des agendas et des réseaux : ils ne vendent rien.
 const PAS_VENDEUR = /(^|\.)(partyflock|djguide|harderdates|songkick|bandsintown|festivalinfo|harderstylemap|raveparty|myspreadshop|myshopify|mixcloud|bandcamp|beatport|discord|telegram|whatsapp)\.[a-z]+$|(^|\.)(oazis\.app|technoairlines\.com|toxicfamily\.de|goabase\.net|openagenda\.com|sitraka\.lu|hardtours\.de|feierreisen\.de|google\.[a-z.]+|forms\.gle|(instagram|facebook|fb|tiktok|youtube|linktr|x|twitter|soundcloud|spotify|t)\.(com|me|ee|co|be))$/;
 // Ceux-là, et ceux qui ont leurs propres règles : leur page ne se rouvre pas ici.
@@ -17,9 +17,10 @@ const ouvrable = (u, exclues) => lienOk(u) && !JAMAIS.test(hote(u)) && !PAS_VEND
 const MOTS_BILLET = 'tickets?|ticketshop|ticketverkauf|ticketlink|billets?|billetterie|billeterie|karten|eintrittskarten|vorverkauf|vvk|kaarten|kaartverkoop|voorverkoop|r[ée]serv(?:er|ation|e|ez)|pr[ée]ventes?|pre-?sale|places';
 const BOUTON = new RegExp(`(?:^|[^\\p{L}])(?:${MOTS_BILLET})(?:$|[^\\p{L}])|^\\W*(?:buy|buy now|acheter|j['’]ach[èe]te|kaufen|jetzt kaufen|jetzt sichern|koop|bestel(?:len)?|book(?: now)?|get in|order now)\\W*$`, 'iu');
 const PAS_BOUTON = /\b(faq|infos?|informations?|swap|resale|revente|weiterverkauf|gewinn\w*|verlos\w*|win|concours|exchange|gift|gutscheine?|cadeau|abo|abonnements?|membership|terms|conditions|agb|refund|r[üu]ckgabe|lost|group|gruppen\w*|my tickets|mes billets|meine tickets|all tickets|alle tickets|toutes?)\b/i;
+const bouton = t => t.length < 48 && BOUTON.test(t) && !PAS_BOUTON.test(t.replace(/\binfos?\s*(?:&|\+|\/|und|and|et)\s*|\s*(?:&|\+|\/|und|and|et)\s*infos?\b/gi, ' ')) && !VIDE.test(t);   // « Tickets & Info » en est un, « Ticket information » non
 const VIDE = /\b(sold[- ]?out|ausverkauft|uitverkocht|complet|epuise|épuisé)\b/i;
 // Les boutiques intégrées à la page elle-même : elle vend sans lien à suivre.
-const BOUTIQUE = /(?:shop\.|cdn\.|widget\.|js\.)?(?:weeztix|eventix|paylogic|vivenu|ticketlodge|stager|yourticketprovider|ticketkantoor|tickettailor|loveyourartist|weezevent|billetweb|pretix|ticketpay|stagedates|stgdts|fourvenues|ticketmatic|tibbaa|chipta|eventsquare|celebratix|ticketbutler)\.[a-z]{2,5}\/[^"']*(?:widget|embed|script|shop|iframe|\.js)|class=["'][^"']*\b(?:add[-_]to[-_]cart|tribe-tickets__(?:form|buy|item)|ticket-?(?:form|widget|selection|shop-?embed))\b|In den Warenkorb|Ajouter au panier|In winkel(?:wagen|mand)/i;
+const BOUTIQUE = /(?:shop\.|cdn\.|widget\.|js\.)?(?:weeztix|eventix|paylogic|vivenu|ticketlodge|stager|yourticketprovider|ticketkantoor|tickettailor|loveyourartist|weezevent|billetweb|pretix|ticketpay|stagedates|stgdts|fourvenues|ticketmatic|tibbaa|chipta|eventsquare|celebratix|ticketbutler)\.[a-z]{2,5}\/[^"']*(?:widget|embed|script|shop|iframe|\.js)|class=["'][^"']*\b(?:add[-_]to[-_]cart|tribe-tickets__(?:form|buy|item)|ticket-?(?:form|widget|selection|shop-?embed))\b|pretixpresale|In den Warenkorb|Ajouter au panier|In winkel(?:wagen|mand)/i;
 
 const GENERAL = /\/(clubs?|promoters?|artists?|artiest(?:en)?|venues?|locations?|organi[sz]ers?|veranstalter|o|profiles?|cities|city|search|categor(?:y|ies))\/|^\/(?:\w\w\/)?(?:events?|shop|tickets?|agenda|programm?e?|kalender|produkte|products|produits)?\/?$/i;
 const attribut = (a, n) => a.match(new RegExp(`\\b${n}=["']([^"']*)["']`, 'i'))?.[1] || '';
@@ -52,7 +53,7 @@ const UNE_SEULE = /shotgun\.live\/.*(events|festivals)\/|(stagedates|stgdts)\.co
 
 // ---------- La page en arbre : quel bouton est dans le cadre de quelle soirée ----------
 const SEULES = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/;
-const sansDecor = html => String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
+const sansDecor = html => String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template|nav|footer)(?=[\s>])[\s\S]*?<\/\1>/gi, ' ')
   .replace(/<img\b(?:"[^"]*"|'[^']*'|[^>"'])*?\balt=(?:"([^"]{4,140})"|'([^']{4,140})')(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (_, a, b) => ` <i>${(a || b).replace(/[<>]/g, ' ')}</i> `);   // une affiche sans texte dessous : son texte de remplacement donne le nom
 function arbre(html) {
   const racine = { nom: '', de: 0, fin: html.length, enfants: [], pere: null }; let ici = racine;
@@ -86,9 +87,8 @@ export function sienne(t, s, parmi = [s]) {
 // Les boutons et liens de billets d'une page. « precis » : vers une seule soirée ; sinon vers une boutique.
 function liensDeVente(corps, url, s) {
   return ancres(corps).map(a => ({ ...a, u: absolu(a.href, url) })).filter(a => a.u && nue(a.u) !== nue(url) && !PAS_VENDEUR.test(hote(a.u))).flatMap(a => {
-    const court = a.texte.length < 48, bouton = court && BOUTON.test(a.texte) && !PAS_BOUTON.test(a.texte) && !VIDE.test(a.texte);
-    if (estGuichet(a.u)) return court && PAS_BOUTON.test(a.texte) ? [] : [{ ...a, precis: !LISTES.test(new URL(a.u).host + new URL(a.u).pathname) }];
-    if (!bouton) return [];
+    if (estGuichet(a.u)) return a.texte.length < 48 && PAS_BOUTON.test(a.texte) && !bouton(a.texte) ? [] : [{ ...a, precis: !LISTES.test(new URL(a.u).host + new URL(a.u).pathname) }];
+    if (!bouton(a.texte)) return [];
     if (hote(a.u) !== hote(url)) return !estBoutique(a.u) || parleAdresse(a.u, s.nom) >= 0.6 ? [{ ...a, precis: true }] : VENDEUR.test(hote(a.u).split('.').slice(-2).join('.')) || /^(tickets?|shop|billetterie|ticketing|kassa)\./.test(hote(a.u)) ? [{ ...a, precis: false }] : [];
     // Vendu sur le site lui-même, à une autre adresse : elle parle de cette soirée ou porte son numéro ; sinon c'est la page « Tickets » du menu.
     const c = new URL(a.u), sien = jours(s.debut).test(a.u) || parleAdresse(a.u, s.nom) >= 0.6, vend = /ticket|shop|billet|reserv|checkout|order|kauf|vente|kaarten|vvk/i.test(c.pathname + c.search);
@@ -100,7 +100,7 @@ function liensDeVente(corps, url, s) {
 export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
   const { corps: tout, racine, texte } = decoupe(html), siens = joursDe(s), r = {};
   const h1 = Math.max(0, tout.search(/<h1\b/i)), suite = seule ? [...tout.matchAll(/<(h[1-6]|strong|span|p|div)\b[^>]*>\s*(?:<[^>]+>\s*)*([^<]{4,60})</gi)].find(m => m.index > h1 && SUITE.test(m[2]))?.index ?? tout.length : tout.length;   // « autres soirées » : ce qui suit n'est plus à elle
-  const liens = liensDeVente(tout, url, s).filter(l => l.ou < suite), notes = new Map(), cleDe = u => cleBillet(u) || nue(u); let premier = true;
+  const cleDe = u => cleBillet(u) || nue(u), notes = new Map(), liens = liensDeVente(tout, url, s).filter(l => l.ou < suite), unique = seule && new Set(liens.filter(l => l.precis).map(l => cleDe(l.u))).size === 1; let premier = true;
   for (const l of liens.filter(x => x.precis && !autreJour(x.u, s))) {
     const tour = autour(racine, l.ou, l.fin), carte = tour.find(n => { const t = texte(n); return t && parle(t, s.nom) >= 0.75; });
     let note = seule && l.ou < h1 && tour.some(n => n.nom === 'header') ? -0.5 : 0;   // en haut de toutes les pages du site : souvent la prochaine grosse date
@@ -109,7 +109,7 @@ export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
     if (carte && sienne(texte(carte), s, parmi)) note += 3;
     else {   // un cadre qui n'a que ce bouton : la date la plus proche n'est pas la sienne, ou il porte un autre nom ? il est à une autre soirée
       const k = cleDe(l.u), seul = n => texte(n) && texte(n).length <= 1800 && liens.every(x => x.ou < n.de || x.fin > n.fin || cleDe(x.u) === k), sa = [...tour].reverse().find(seul), date = tour.find(n => seul(n) && datesDe(texte(n)).size), d = date ? datesDe(texte(date)) : new Set();
-      if (d.size && ![...d].some(j => siens.has(j)) || sa && parmi.some(p => p.id !== s.id && parle(texte(sa), p.nom) >= 0.75 && parle(s.nom, p.nom) < 0.75)) note -= 4;
+      if (!unique && d.size && ![...d].some(j => siens.has(j)) || sa && parmi.some(p => p.id !== s.id && parle(texte(sa), p.nom) >= 0.75 && parle(s.nom, p.nom) < 0.75)) note -= 4;
     }
     if (seule) { note += 1; if (premier && l.ou > h1 && note > 0) { note += 0.5; premier = false; } }
     const k = cleDe(l.u), deja = notes.get(k);
@@ -118,6 +118,8 @@ export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
   const tri = [...notes.values()].sort((a, b) => b.note - a.note), [un, deux] = tri;
   if (un && un.note >= (seule ? 1 : 3) && (!deux || un.note > deux.note || un.carte && un.carte === deux.carte)) r.vente = un.u;
   if (!r.vente && !seule) { const v = dansListePlate(tout, liens, s, parmi); if (v) r.vente = v; }
+  // Son seul bouton est rangé dans le menu ou le bas de la page.
+  if (!r.vente && seule && !liens.some(l => l.precis)) { const m = new Map(liensDeVente(html, url, s).filter(l => l.precis && !autreJour(l.u, s)).map(l => [cleDe(l.u), l.u])); if (m.size === 1) r.vente = [...m.values()][0]; }
   // Rangé dans un script, pas dans un bouton : seulement s'il n'y en a qu'un, ou s'il porte son nom ou sa date.
   if (!r.vente && seule && !liens.some(l => l.precis)) {
     const surs = [...new Map(adresses(html).map(u => absolu(u, url)).filter(u => u && estGuichet(u) && !PAS_VENDEUR.test(hote(u)) && !autreJour(u, s)).map(u => [cleDe(u), u])).values()], bons = surs.length === 1 ? surs : surs.filter(u => jours(s.debut).test(u) || parleAdresse(u, s.nom) >= 0.6);
@@ -275,7 +277,7 @@ export async function completeBillets(soirees, cache = {}, { exclues = new Set()
     files.set(hote(l[0]), [...(files.get(hote(l[0])) || []), { s, u: l[0] }]);
   }
   const page = async u => {
-    if (!pages.has(u)) pages.set(u, (async () => { await robots(u); return lire(u, { type: 'texte', essais: 1, delai: 12000 }); })());
+    if (!pages.has(u)) pages.set(u, (async () => { await robots(u); const h = await lire(u, { type: 'texte', essais: 1, delai: 12000 }); if (texteHtml(h).length < 40) throw new Error(`${hote(u)} a rendu une page vide`); return h; })());
     return pages.get(u);
   };
   let lues = 0, ratees = 0;
@@ -302,6 +304,9 @@ export async function completeBillets(soirees, cache = {}, { exclues = new Set()
         delete r.menu;
         if (!seule && !r.page && !bloc) r.programme = true;   // un programme où elle n'est pas écrite en clair
         lues++;
+        // Hier il y avait un lien, aujourd'hui rien : une page à moitié chargée, le plus souvent. On garde l'ancien une fois, pas deux.
+        const a = notes[s.id], dit = x => x.vente || x.boutique || x.surPage || x.acces || x.complet;
+        if (a?.v === V && dit(a) && !dit(r) && !a.perdu) { notes[s.id] = { ...a, essai: Date.now(), perdu: true }; continue; }
         notes[s.id] = { v: V, u, lu: Date.now(), ...r, ...(r.vente || r.surPage || r.acces || r.boutique ? {} : { i: indices(html, ou, s, bloc) }) };
       } catch (e) { ratees++; notes[s.id] = { ...notes[s.id], v: V, u, lu: notes[s.id]?.lu || 0, essai: Date.now(), ...(e instanceof Refus && { non: true }), souci: e.message }; }
     }
