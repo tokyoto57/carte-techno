@@ -1,1 +1,1 @@
-{ "name": "carte-techno", "private": true, "type": "module", "scripts": { "test": "node --test robot/essais.test.mjs", "collecte": "node robot/collecte.mjs" } }
+{ "name": "carte-techno", "private": true, "type": "module", "scripts": { "test": "node --import ./robot/horloge.mjs --test robot/essais.test.mjs", "collecte": "node robot/collecte.mjs" } }
