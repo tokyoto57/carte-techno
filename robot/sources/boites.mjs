@@ -4,7 +4,7 @@
 // Certains sites n'ont que du texte : le titre de la page et la date écrite à côté (date-ecrite.mjs). Ils ne comptent que si l'annuaire le dit
 // (« lecture »: "texte"), donc après avoir été regardés un par un ; les autres restent en attente dans le cache.
 import { readFileSync } from 'node:fs';
-import { billetterie, codePays, heureParis, instant, jsonLd, lienOk, propre, sansRobot, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
+import { billetterie, cleBillet, codePays, heureParis, instant, jsonLd, lienDeVente, lienOk, propre, sansRobot, telecharge, texteHtml, verifieRobots } from '../outils.mjs';
 import { cle, classe, stylesDansTexte } from '../../lib/styles.js';
 import { sortieElectro } from '../filtre.mjs';
 import { lisCalendrier, faits } from '../calendrier-wp.mjs';
@@ -12,7 +12,7 @@ import { argent } from './raveparty.mjs';
 import { ficheEcrite, nettoieNoms } from '../date-ecrite.mjs';
 
 const lis = p => { try { return JSON.parse(readFileSync(new URL(p, import.meta.url))); } catch { return []; } };
-const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 5;   // V : à changer quand la lecture change, tout est alors relu
+const HEURE = 36e5, BUDGET = 9 * 6e4, ENSEMBLE = 20, MAX_FICHES = 30, V = 6;   // V : à changer quand la lecture change, tout est alors relu
 const page = b => b.programme || b.site;
 
 export default {
@@ -74,14 +74,23 @@ async function parFiches(url, html, avant) {
     try {
       await verifieRobots(u);
       const h = dernier = await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), l = evenements(h, u), ecrite = !l.length && ficheEcrite(h, texteHtml);
-      if (l.length) fiches[u] = { lu: Date.now(), l };
-      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: null, ecrit: true, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
+      const vente = l.length < 2 ? lienDeVente(h, u) : null;   // le bouton « Tickets » de la page, quand il mène chez un vendeur connu
+      if (l.length) fiches[u] = { lu: Date.now(), l: l.map(e => ({ ...e, billetterie: e.billetterie || vente })) };
+      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: vente, ecrit: true, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
       else vides++;
     } catch (e) { if (avant[u]) fiches[u] = avant[u]; else vides++; if (e.constructor.name === 'Refus') break; }
     if (vides >= 4 && !Object.keys(fiches).length) return { moyen: null, evenements: [], indices: { ...indices(html, url), fiche: indices(dernier, u) } };
   }
+  sansBandeau(fiches);
   const l = deFiches(fiches);
   return l.length ? { moyen: Object.values(fiches).some(f => !f.texte) ? 'fiches' : 'texte', evenements: l, fiches } : null;
+}
+// Le même lien de billets sur les pages de plusieurs dates : c'est le menu ou un bandeau du site, pas la place de cette soirée-là.
+export function sansBandeau(fiches) {
+  const jours = new Map(), l = Object.values(fiches).flatMap(f => f.l).filter(e => e.billetterie);
+  for (const e of l) { const k = cleBillet(e.billetterie) || e.billetterie; jours.set(k, (jours.get(k) || new Set()).add(e.debut.slice(0, 10))); }
+  for (const e of l) if (jours.get(cleBillet(e.billetterie) || e.billetterie).size > 1) e.billetterie = null;
+  return fiches;
 }
 // Des fiches lues une par une à la liste des soirées : les données structurées d'abord, sinon les textes, aux noms nettoyés entre eux.
 function deFiches(fiches) {

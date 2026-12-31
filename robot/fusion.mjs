@@ -1,7 +1,7 @@
 // Réunit les fiches d'une même soirée venues de plusieurs sources, sans perdre un seul lien.
 import { createHash } from 'node:crypto';
 import { cle, STYLES } from '../lib/styles.js';
-import { cleBillet, distanceKm, empreinte, instant, nuit, finCalcul } from './outils.mjs';
+import { cleBillet, distanceKm, empreinte, estGuichet, instant, nuit, finCalcul } from './outils.mjs';
 
 // Qui croire en premier quand deux sources diffèrent : la salle elle-même, puis les relevés à la main, puis la billetterie pour l'heure et le prix.
 export const PRIORITE = {
@@ -116,7 +116,7 @@ export function fusionne(fiches) {
   }
   // Une fiche sans lieu (7kulturs, parfois) sert à compléter une autre source, pas à créer une soirée.
   // « cede » (Techno Airlines) : le bouton billetterie doit mener chez eux. Si une autre source vend déjà la place, leur fiche ne sert pas.
-  const cede = g => g.some(f => !f.cede && (f.billetterie || f.ticket)) ? g.filter(f => !f.cede) : g;
+  const cede = g => g.some(f => !f.cede && (f.billetterie || f.ticket || estGuichet(f.site))) ? g.filter(f => !f.cede) : g;
   return groupes.filter(g => g.some(f => !f.incomplet)).map(cede).map(assemble).sort((a, b) => instant(a.debut) - instant(b.debut) || a.nom.localeCompare(b.nom));
 }
 
@@ -185,6 +185,8 @@ function assemble(g) {
     const deja = sources.find(x => memeAdresse(x.url) === memeAdresse(f.source.url) || x.nom === 'Oazis' && f.source.nom === 'Oazis');
     if (!deja) sources.push({ nom: f.source.nom, url: f.source.url, vu: f.vu }); else if (f.vu > deja.vu) deja.vu = f.vu;
   }
+  // La page officielle est parfois déjà celle du vendeur : le bouton doit dire « Billetterie ».
+  const achat = premier(vente, 'billetterie') || [...lien.map(f => f.site), ...sources.map(x => x.url)].find(estGuichet) || null;
   const e = {
     id: createHash('sha1').update(`${sources.map(s => s.url).sort()[0]}|${horaire.debut}`).digest('hex').slice(0, 10),   // une même page peut annoncer plusieurs dates
     nom: nomme(premier(nom, 'nom'), g), debut: horaire.debut, fin,
@@ -192,7 +194,7 @@ function assemble(g) {
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
     festival: estFestival(nomme(premier(nom, 'nom'), g), horaire.debut, fin, g.some(f => /raveparty\.fr\/festival\//.test(f.source.url) || f.festival)) || null,
-    lineup, orga, prix: premier(vente, 'prix'), billetterie: premier(vente, 'billetterie'), guichet: premier(vente, 'billetterie') ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: achat, guichet: achat ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;

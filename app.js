@@ -257,12 +257,12 @@ function rendFlyer(s) {
     s.billetterie
       ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
       : s.guichet
-        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, `par la page ${s.sources.find(x => x.url === s.guichet)?.nom || 'Oazis'} ${s.festival ? 'du festival' : 'de la soirée'}`))
+        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, /\/cities\//.test(s.guichet) ? `${s.sources.find(x => x.url === s.guichet)?.nom || domaine(s.guichet)}, cherche-la dans la liste` : `par la page ${s.sources.find(x => x.url === s.guichet)?.nom || 'Oazis'} ${s.festival ? 'du festival' : 'de la soirée'}`))
       : insta
         ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
         : s.site
-          ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, pas de billetterie trouvée`))
-          : page && el('a', { class: 'billet', href: page.url, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, s.partie ? domaine(page.url) : `${page.nom}, pas de billetterie trouvée`)),
+          ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, billets dessus s’il y en a`))
+          : page && el('a', { class: 'billet', href: page.url, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, s.partie ? domaine(page.url) : `${page.nom}, billets dessus s’il y en a`)),
     s.statut === 'complet' && el('a', { class: 'billet revente', href: `https://www.ticketswap.fr/search?query=${encodeURIComponent(motRevente(s))}`, target: '_blank', rel: 'noopener' }, 'Place en revente', el('small', {}, 'à chercher sur ticketswap.fr')),
     agenda.pourFlyer(s),
     el('div', { class: 'actions' },

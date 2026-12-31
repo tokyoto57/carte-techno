@@ -599,6 +599,34 @@ test('Le robot passe environ quatre fois par jour, même si GitHub saute des pas
   assert.equal(cestLheure('schedule', null, t), true); assert.equal(cestLheure('push', '2026-12-29T11:59:00Z', t), true); assert.equal(cestLheure('workflow_dispatch', '2026-12-29T11:59:00Z', t), true);
 });
 
+test('Billetterie : une page de vente se reconnaît à son adresse, une liste ou un accueil non', async () => {
+  const { estGuichet } = await import('./outils.mjs');
+  for (const u of ['https://shotgun.live/en/events/ballroom-box3-hardbounce-to-hardtechno', 'https://shotgun.live/events/illusion-dijon-2027', 'https://shotgun.live/fr/festivals/dream-nation', 'https://bootshaus-club.ticket.io/KnUCYWCF/', 'https://shop.paylogic.com/eae469afaba045828526fe2a063d2e43',
+    'https://www.eventbrite.de/e/aachen-calling-der-letzte-tanz-tickets-2006670907703?aff=x', 'https://shop.weeztix.com/b9958aaa-d020-4b37-81dd-c3d7f01f1662/tickets', 'https://paytix.lu/chrome-2027-or-into-the-future/', 'https://www.petzi.ch/en/events/64967-ebullition/', 'https://tickets.gashouder.nl/event/999999999-charlie-sparks-0f9uf4', 'https://dice.fm/event/2olevm-3672-techno']) assert.ok(estGuichet(u), u);
+  for (const u of ['https://shotgun.live/en/cities/strasbourg', 'https://shotgun.live/fr/venues/illusion-rave', 'https://bootshaus.ticket.io', 'https://bootshaus.ticket.io/?lang=fr', 'https://agenda.paylogic.com/e869b4edb8bd4c3c8ea1b70a956e9143', 'https://www.eventbrite.de/d/germany--zweibrucken/techno-rave/', 'https://dice.fm/browse/paris/music/party/techno',
+    'https://paytix.lu/', 'https://paytix.lu/my-account/', 'https://ra.co/events/2518454', 'https://www.ticketswap.fr/event/x/123', 'https://tickets.fuse.be/', 'https://tickets.nordstern.com/en', 'https://musikbunkeraachen.bigcartel.com', 'mailto:x@y.fr', null]) assert.ok(!estGuichet(u), String(u));
+});
+
+test('Billetterie : le bouton « Tickets » de la page officielle, s’il n’y en a qu’un', async () => {
+  const { lienDeVente } = await import('./outils.mjs'), { sansBandeau } = await import('./sources/boites.mjs'), url = 'https://bootshaus.tv/events/280327-x';
+  const page = (...l) => `<nav><a href="https://bootshaus.ticket.io"></a><a class="b" href="/tickets">Ticket-Shop</a></nav>${l.map(u => `<a target="_blank" href="${u}">Tickets</a>`).join('')}<a href='https://www.instagram.com/bootshaus'>Insta</a>`;
+  assert.equal(lienDeVente(page('https://bootshaus-club.ticket.io/KnUCYWCF/'), url), 'https://bootshaus-club.ticket.io/KnUCYWCF/');
+  assert.equal(lienDeVente(page('https://www.eventbrite.de/e/aachen-tickets-2006670907703?aff=ebdsshcopyurl&amp;utm-campaign=social'), url), 'https://www.eventbrite.de/e/aachen-tickets-2006670907703');
+  assert.ok(lienDeVente(page('https://shotgun.live/fr/events/panic-in', 'https://shotgun.live/en/events/panic-in'), url), 'la même en deux langues');
+  assert.equal(lienDeVente(page('https://shotgun.live/fr/events/panic-in', 'https://shotgun.live/fr/events/autre-soiree'), url), null, 'deux soirées en vente : on ne devine pas');
+  assert.equal(lienDeVente(page(), url), null);
+  const e = (debut, billetterie) => ({ l: [{ nom: debut, debut, billetterie }] }), f = sansBandeau({ a: e('2027-01-16', 'https://x.ticket.io/AAAAAA/'), b: e('2027-01-23', 'https://x.ticket.io/AAAAAA/'), c: e('2027-01-30', 'https://x.ticket.io/BBBBBB/') });
+  assert.deepEqual(Object.values(f).map(x => x.l[0].billetterie), [null, null, 'https://x.ticket.io/BBBBBB/'], 'un bandeau sur tout le site n’est pas la place de chaque soirée');
+});
+
+test('Billetterie : une page officielle qui est déjà celle du vendeur devient le bouton « Billetterie »', () => {
+  const f = (src, plus) => ({ src, vu: '2029-12-01T00:00:00Z', nom: 'CHROME', debut: '2030-12-31T23:00', fin: null, lieu: 'Peacock', ville: 'Luxembourg', pays: 'LU', lat: 49.6, lon: 6.1, precision: 'exact', styles: ['techno'], autres: [], lineup: [], orga: [], prix: null, billetterie: null, site: null, statut: null, source: { nom: src, url: `https://${src}.example/x` }, ...plus });
+  const [a] = fusionne([f('manuel', { site: 'https://paytix.lu/chrome-2030/', source: { nom: 'paytix.lu', url: 'https://paytix.lu/chrome-2030/' } })]);
+  assert.equal(a.billetterie, 'https://paytix.lu/chrome-2030/');
+  const [b] = fusionne([f('manuel', { ticket: true, source: { nom: 'Shotgun', url: 'https://shotgun.live/fr/cities/nancy' } })]);
+  assert.equal(b.billetterie, undefined); assert.equal(b.guichet, 'https://shotgun.live/fr/cities/nancy');
+});
+
 test('Deux passages du robot ne travaillent jamais en même temps, et un passage coincé dans la file ne bloque personne', async () => {
   const { place } = await import('./heure.mjs'), T = 'in_progress', p = (id, status, event = 'push') => ({ id, status, event });
   assert.equal(place(5, [p(5, T), p(4, 'completed')], 'push'), 'libre'); assert.equal(place(5, [], 'push'), 'libre');

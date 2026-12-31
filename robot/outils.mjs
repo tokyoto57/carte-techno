@@ -155,7 +155,7 @@ export function billetterie(u) {
     if (cible) { lien = cible; break; }
   }
   const x = new URL(lien);
-  for (const p of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|igsh|irclickid|ref$|affiliate|af_|avpt)/i.test(p)) x.searchParams.delete(p);
+  for (const p of [...x.searchParams.keys()]) if (/^(utm[_-]|fbclid|gclid|igsh|irclickid|ref$|aff$|affiliate|af_|avpt)/i.test(p)) x.searchParams.delete(p);
   return x.href;
 }
 
@@ -172,6 +172,32 @@ export function cleBillet(u) {
   if (hote === 'xceed.me') { const m = chemin.match(/\/event\/[^/]+\/(\d+)/); return m ? `xceed:${m[1]}` : null; }   // la même soirée en français, en anglais ou en allemand
   if (hote.endsWith('harderstylemap.com')) return null;
   return chemin.length > 1 ? (hote + chemin).toLowerCase() : null;
+}
+
+// Une page où l'on achète sa place pour une soirée précise, reconnue à son adresse : un vendeur connu, avec la soirée dedans.
+// Une liste (ville, salle, recherche) ou l'accueil d'une boutique n'en est pas une. Resident Advisor et TicketSwap non plus : le premier ne vend pas toujours, le second revend.
+const GUICHETS = [
+  /^shotgun\.live\/([a-z-]+\/)?(events|festivals)\/[^/]{3,}/, /^[\w-]+\.ticket\.io\/[a-z0-9]{6,14}(\/|$)/i, /^stagedates\.com\/events\/.{6,}/, /(^|\.)stgdts\.com\/(events\/.{6,}|\d{4,})/, /^xceed\.me\/.+\/event\/[^/]+\/\d+/,
+  /^shop\.paylogic\.com\/[0-9a-f]{20,}/, /^shop\.(weeztix\.com|eventix\.io)\/[0-9a-f-]{20,}/, /^(weeztix|eventix)\.shop\/\w{6,}/, /\.stager\.co\/shop\/\w+\/events\/\d+/, /ticketlodge\.de\/[^/]{5,}/, /^fourvenues\.com\/[\w-]+\/\w{3,8}$/,
+  /^eventbrite\.[a-z.]+\/e\/.{6,}/, /^eventfrog\.(ch|de|at)\/(\w\w\/p\/.+|[\w-]{8,}$)/, /^petzi\.ch\/(\w\w\/)?events\/\d+/, /^ticketino\.com\/\w\w\/event\/.+/i, /^tixforgigs\.com\/([\w-]+\/)?event\/\d+/i,
+  /^(eventim\.[a-z.]+|oeticket\.com|ticketcorner\.ch|([\w-]+\.)?fnacspectacles\.com|francebillet\.com)\/(noapp\/)?event\/.+/, /^eventim-light\.com\/\w\w\/a\/\w+\/e\/\w+/, /^seetickets\.com\/\w\w\/d\/event\/.+/, /^ticketmaster\.[a-z.]+\/(\w\w\/)?(manifestation|event)\/.+/,
+  /^dice\.fm\/([\w-]+\/)*event\/.+/, /^link\.dice\.fm\/\w+/, /^my\.weezevent\.com\/[\w-]{5,}/, /^billetweb\.fr\/(?!pro\b|multi_event)[\w-]{5,}/, /^helloasso\.com\/associations\/[^/]+\/evenements\/.+/, /^yurplan\.com\/.*events?\/.+/,
+  /^(tickets?|billetterie|ticketing)\.[^/]+\/(?!(en|fr|de|nl)\/?$).{6,}/, /^paytix\.lu\/[\w-]*\d[\w-]*\/?$/, /^loveyourartist\.com\/\w\w\/events\/\w+/, /\.myticket\.de\/\w\w\/[\w-]{6,}/, /^(cirquid\.de\/offer|ticket-planet\.com\/events|universe\.com\/events|vivenu\.com\/event)\/.{4,}/, /resevents\.be\/event\/\d+/, /^tickettailor\.com\/events\/[^/]+\/\d+/, /^pretix\.eu\/[^/]+\/[^/]+/,
+];
+export function estGuichet(u) {
+  const lien = lienOk(u);
+  if (!lien) return false;
+  const x = new URL(lien);
+  return GUICHETS.some(r => r.test(x.host.replace(/^(www|fr|m)\./, '') + x.pathname));
+}
+// Le lien des billets sur la page officielle d'une soirée. Deux ventes différentes sur la même page : on ne devine pas laquelle est la bonne.
+export function lienDeVente(html, url) {
+  const ventes = new Map();
+  for (const [, h] of String(html).matchAll(/<(?:a|iframe)\b[^>]*?\s(?:href|src)=["']([^"']+)["']/gi)) {
+    let u = null; try { u = billetterie(new URL(propre(h), url).href); } catch { continue; }
+    if (u && estGuichet(u)) ventes.set(cleBillet(u) || u, u);
+  }
+  return ventes.size === 1 ? [...ventes.values()][0] : null;
 }
 
 // La même billetterie, sans son adresse : de quoi reconnaître une soirée sans garder le lien.

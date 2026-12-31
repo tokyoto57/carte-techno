@@ -7,7 +7,7 @@
 // « attente » : true = repérée ailleurs. Elle n'apparaît que si le robot retrouve lui-même son nom et sa date sur la page officielle.
 // « deduit » : le style n'est pas écrit sur la page, il vient de ce que jouent d'habitude le club ou les artistes. L'appli le dit.
 import { readFileSync } from 'node:fs';
-import { billetterie, dansPays, codePays, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul, nomSite } from '../outils.mjs';
+import { billetterie, cleBillet, dansPays, codePays, estGuichet, lienDeVente, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul, nomSite } from '../outils.mjs';
 import { classe, cle } from '../../lib/styles.js';
 
 const PERIME = 44 * 36e5, BUDGET = 6 * 6e4;   // relecture au plus tous les 2 jours, 6 minutes par passage
@@ -19,7 +19,8 @@ export default {
     const liste = JSON.parse(readFileSync(new URL('../../data/manuel.json', import.meta.url))), pages = {}, lues = new Map(), depart = Date.now();
     for (const e of liste) {
       const k = `${e.lien}|${e.debut}`, avant = cache[k] || {}, p = pages[k] = { ...avant };
-      if (!e.lien || e.relire === false || insta(e.lien) || finCalcul(e) < Date.now() || Date.now() - Math.max(!e.attente && Date.parse(e.vu) || 0, avant.essai || 0) < PERIME || Date.now() - depart > BUDGET) continue;
+      const billets = !e.billetterie && avant.vente === undefined;   // page jamais ouverte pour y chercher le lien des billets
+      if (!e.lien || e.relire === false || insta(e.lien) || finCalcul(e) < Date.now() || !billets && Date.now() - Math.max(!e.attente && Date.parse(e.vu) || 0, avant.essai || 0) < PERIME || Date.now() - depart > BUDGET) continue;
       p.essai = Date.now();
       try {
         if (!lues.has(e.lien)) {
@@ -28,14 +29,19 @@ export default {
           lues.set(e.lien, await telecharge(e.lien, { type: 'texte', essais: 1, delai: 12000 }));
         }
         const verdict = lues.get(e.lien) && confirme(lues.get(e.lien), e);
+        if (!e.billetterie) p.vente = verdict && liste.filter(x => x.lien === e.lien).length === 1 && new URL(e.lien).pathname.length > 1 ? lienDeVente(lues.get(e.lien), e.lien) : null;
         if (verdict) { p.vu = new Date().toISOString(); p.statut = verdict.statut; }
-      } catch { /* site injoignable ou robots interdits : l'ancienne date de vérification reste affichée */ }
+      } catch { p.vente ??= null; /* site injoignable ou robots interdits : l'ancienne date de vérification reste affichée */ }
     }
     const enAttente = liste.filter(e => e.attente && finCalcul(e) > Date.now()), trouvees = enAttente.filter(e => pages[`${e.lien}|${e.debut}`]?.vu);
     if (enAttente.length) console.log(`· en attente de confirmation : ${enAttente.length}, dont ${trouvees.length} retrouvées sur leur page officielle`);
     return { liste, pages };
   },
-  traduis: ({ liste, pages }) => liste.filter(e => e.nom && e.debut && e.lien && (!e.attente || pages[`${e.lien}|${e.debut}`]?.vu)).map(e => traduis(e, pages[`${e.lien}|${e.debut}`])),
+  traduis({ liste, pages }) {
+    // Le même lien de billets trouvé sur les pages de plusieurs soirées : un bandeau du site, il ne compte pas.
+    const fois = new Map(); for (const p of Object.values(pages)) if (p.vente) fois.set(cleBillet(p.vente), (fois.get(cleBillet(p.vente)) || 0) + 1);
+    return liste.filter(e => e.nom && e.debut && e.lien && (!e.attente || pages[`${e.lien}|${e.debut}`]?.vu)).map(e => { const p = pages[`${e.lien}|${e.debut}`]; return traduis(e, p?.vente && fois.get(cleBillet(p.vente)) > 1 ? { ...p, vente: null } : p); });
+  },
 };
 
 const MOIS = [['janvier', 'january', 'januar', 'januari', 'jan'], ['fevrier', 'february', 'februar', 'februari', 'fev', 'feb'], ['mars', 'march', 'marz', 'maart', 'mar'], ['avril', 'april', 'avr', 'apr'],
@@ -62,7 +68,7 @@ export function traduis(e, relu = {}) {
   return {
     nom: e.nom, debut: e.debut, fin: e.fin || null, lieu: e.lieu || null, adresse: e.adresse || null, ville: e.ville || null, dep: e.dep || null, pays,
     lat: place ? e.lat : null, lon: place ? e.lon : null, precision: place && e.lieu && !e.approx ? 'exact' : 'ville',
-    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie), ...(e.guichet ? { ticket: true } : {}),   // « guichet » : la billetterie est sur la page citée
+    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie || relu?.vente || (estGuichet(e.lien) ? e.lien : null)), ...(e.guichet ? { ticket: true } : {}),   // « guichet » : la billetterie est sur la page citée, sans adresse directe
     insta: insta(e.lien) ? billetterie(e.lien) : null, site: insta(e.lien) || e.officiel === false ? null : new URL(e.lien).href, statut: relu?.statut || e.statut || null, vu: relu?.vu > e.vu ? relu.vu : e.vu,
     source: { nom: insta(e.lien) ? 'Instagram' : nomSite(e.lien), url: new URL(e.lien).href },
   };
