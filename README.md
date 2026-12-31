@@ -61,6 +61,12 @@ Si l'adresse du site change : `SITE` dans `robot/pages.mjs`, les trois adresses 
 - `"lecture":"texte"` : le site n'a pas de données structurées, le robot lit le titre et la date écrits sur chaque page. À mettre seulement après avoir vérifié ce que donne le site (le journal du robot dit « en attente », le détail est dans `robot/cache/boites-pages.json`).
 - Une salle absente de l'annuaire y entre toute seule quand elle a au moins 3 soirées techno à venir (`autresSalles` dans `robot/boites.mjs`).
 
+## Comment on entre
+
+Après chaque collecte, `robot/billets.mjs` ouvre la page de chaque soirée qui n'a pas de lien de billetterie et note ce qu'elle dit : le bouton des billets (sur sa page, dans son cadre sur un programme, ou sur la page « Tickets » du site), « entrée gratuite », « caisse sur place », un prix, « complet ». Rien n'est deviné : le même lien sur les pages de plusieurs soirées est la boutique du lieu ou un bandeau, une autre date dans l'adresse est une autre soirée, et « gratuit pour les filles » n'est pas gratuit. Une page est relue à chaque passage pour les soirées d'aujourd'hui et de demain, une fois par jour dans la semaine, tous les trois jours avant. Les sites qui refusent les robots ne sont jamais ouverts.
+
+L'appli ne montre le gros bouton « Billetterie » que s'il y a une vraie billetterie. Sinon elle écrit « Entrée gratuite », « Caisse sur place » ou « Pas de billetterie », avec un lien à part vers la page officielle. Les soirées complètes ou annulées passent à la fin de leur jour, en gris.
+
 ## Agenda entre potes
 
 « J'y vais », pseudos, amis et groupes : `lib/agenda.js` dans l'appli, `serveur/` pour la partie en ligne (une fonction Supabase, projet « carte-techno » à Paris).
@@ -90,7 +96,7 @@ Si l'adresse du site change : `SITE` dans `robot/pages.mjs`, les trois adresses 
 - Ajouter un compte Insta : `data/comptes-insta.json`.
 - Ajouter une soirée à la main : `data/manuel.json`, par exemple
   `{"nom":"…","debut":"2027-02-13T23:00","ville":"Metz","lieu":"…","styles":["hardtek"],"lien":"https://www.instagram.com/p/…","vu":"2027-01-20T20:00:00Z"}`
-  Hors de France, ajouter `"pays":"LU"`, `"BE"`, `"DE"`, `"NL"` ou `"CH"`. `"relire":false` si le site ne veut pas de robot, `"officiel":false` si le lien est un agenda et pas la page de l'orga. `"lien"` doit mener à la page de la soirée, jamais à la liste d'une ville : sans mieux, ajouter `"guichet":true`. Le bouton « Billetterie » se remplit seul quand le lien est celui d'un vendeur connu (`estGuichet` dans `robot/outils.mjs`), et le robot cherche sinon le bouton « Tickets » de la page officielle. `"attente":true` pour une soirée vue ailleurs : elle n'apparaît que si le robot retrouve son nom à côté de sa date sur la page officielle.
+  Hors de France, ajouter `"pays":"LU"`, `"BE"`, `"DE"`, `"NL"` ou `"CH"`. `"relire":false` si le site ne veut pas de robot, `"officiel":false` si le lien est un agenda et pas la page de l'orga. `"lien"` doit mener à la page de la soirée, jamais à la liste d'une ville : sans mieux, ajouter `"guichet":true`. Le bouton « Billetterie » se remplit seul quand le lien est celui d'un vendeur connu (`estGuichet` dans `robot/outils.mjs`), et le robot cherche sinon le bouton « Tickets » de la page officielle. Quand il n'y a pas de billetterie, dire comment on entre : `"acces":"libre"` (gratuit) ou `"acces":"place"` (à payer sur place). En plus d'une billetterie : `"caisse":true` (une caisse aussi sur place) ou `"enLigne":true` (rien sur place). `"guichet"` accepte aussi l'adresse de la boutique d'un lieu. `"attente":true` pour une soirée vue ailleurs : elle n'apparaît que si le robot retrouve son nom à côté de sa date sur la page officielle.
 - Faire le point sur ces soirées : `node robot/tournee.mjs` liste celles à revérifier, les doublons probables, les programmes à rouvrir et où chercher, `node robot/tournee.mjs --menage` enlève les soirées passées. `"approx":true` si les coordonnées sont celles de la commune, pas de la salle.
 - Ajouter un club dont le site utilise le calendrier WordPress « The Events Calendar » : `robot/calendrier-wp.mjs` fait la lecture, voir `robot/sources/mjctrier.mjs` comme modèle.
 - Relancer le robot : onglet Actions, « Collecte et mise en ligne », Run workflow.

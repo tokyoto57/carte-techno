@@ -770,3 +770,47 @@ test('Techno Airlines : leurs conditions, rien de plus', async () => {
     controle.add('/techno-festivals/france'); controle.add('/techno-festivals/belgium'); vues.length = 0; const trois = await passe(un, vite); assert.ok(trois.passage.arret); assert.deepEqual(vues, ['/techno-festivals/france', '/techno-festivals/belgium']); assert.ok(trois[u].f, 'ce qui a été lu reste');
   } finally { globalThis.fetch = vrai; console.log = dire; }
 });
+
+test('Billets : le bon bouton sur la page d’une soirée, dans un programme, ou sur la page « Tickets » du site', async () => {
+  const { cherche: vente, litPage, pageDeLaSoiree, applique, completeBillets, fausse } = await import('./billets.mjs'), S = (id, nom, debut, plus = {}) => ({ id, nom, debut, ville: 'X', sources: [], ...plus });
+  // Sa page à elle : son bouton, pas celui des « autres soirées », ni le bandeau du menu, ni la boutique du festival.
+  const vissa = S('a', 'gladde paling presenteert: VISSA', '2027-01-08T23:00'), U = 'https://www.melkweg.nl/en/agenda/gladde-paling-presenteert-vissa-08-01-2027/';
+  assert.equal(vente('<h1>gladde paling presenteert: VISSA</h1><a href="https://www.ticketmaster.nl/event/2045473182">Tickets</a><h2>Related events</h2><a href="https://www.ticketmaster.nl/event/609994918">Tickets</a>', U, vissa).vente, 'https://www.ticketmaster.nl/event/2045473182');
+  const chrome = S('c', 'III. Chrome : Jazzy, Negitiv, Micella', '2027-02-19T23:59'), page = b => `<header><a href="https://shotgun.live/events/new-year-2027-itf">Réserver</a></header><h1>III. Chrome : Jazzy, Negitiv, Micella</h1><p>19 février 2027</p>${b}<div><h3>Weekender</h3><p>13 février</p><a href="https://shotgun.live/events/23-59-x-thunder-weekender">Réserver</a></div><div><h3>Nouvel an</h3><p>31 décembre</p><a href="https://shotgun.live/events/new-year-2027-itf">Réserver</a></div>`, C = 'https://www.interference-toulouse.fr/event/iii-chrome-toulouse';
+  assert.equal(vente(page('<a href="https://shotgun.live/events/iii-chrome-toulouse">Réserver</a>'), C, chrome).vente, 'https://shotgun.live/events/iii-chrome-toulouse');
+  assert.equal(vente(page(''), C, chrome).vente, undefined, 'pas de bouton à elle : on ne lui donne pas celui d’une autre');
+  assert.equal(vente('<h1>TRINITY Bochum</h1><p>20.11.2027</p><a href="https://stagedates.com/events/trinity-silvester-rave-bochum-20261231-KOj8B">Tickets</a>', 'https://matrix-bochum.de/event/trinity-bochum-2027-11-20', S('k', 'TRINITY Bochum', '2027-11-20T22:00')).vente, undefined, 'une autre date dans l’adresse');
+  assert.equal(vente('<h1>Back 2 the Egg</h1><a href="https://partyflock.nl/party/502810:Back-2-the-Egg">Tickets</a>', 'https://x.example/event/back-2-the-egg', S('l', 'Back 2 the Egg', '2027-01-29T22:00')).vente, undefined, 'un agenda ne vend rien');
+  // Un programme : le bouton doit être dans le même cadre que le nom, à la bonne date.
+  const l = '<div><div><p>02.01.</p><h3>Klubnacht</h3><p>Jonathan Kaspar</p><a href="https://t.rausgegangen.de/tickets/klubnacht-w-jonathan-kaspar">Tickets &amp; Info</a></div><div><p>08.01.</p><h3>Klubnacht</h3><p>Ephie, Krackk</p><a href="https://rausgegangen.de/events/klubnacht-w-ephie-0/">Tickets</a></div><div><p>09.01.</p><h3>Hausabend</h3><p>Eintritt frei</p></div><div><p>15.01.</p><h3>Zed Total</h3><p>Abendkasse only!</p></div></div>';
+  const k1 = S('e1', 'Klubnacht : Jonathan Kaspar', '2027-01-02T23:00'), k2 = S('e2', 'Klubnacht', '2027-01-08T23:00'), k3 = S('e3', 'Hausabend', '2027-01-09T22:00'), k4 = S('e4', 'Zed Total', '2027-01-15T22:00'), parmi = [k1, k2, k3, k4], lis = s => litPage(l, 'https://club.example/', s, { parmi, seule: false });
+  assert.equal(lis(k1).vente, 'https://t.rausgegangen.de/tickets/klubnacht-w-jonathan-kaspar'); assert.equal(lis(k2).vente, 'https://rausgegangen.de/events/klubnacht-w-ephie-0/');
+  assert.deepEqual([lis(k3).vente, lis(k3).acces, lis(k4).vente, lis(k4).acces], [undefined, 'libre', undefined, 'place']);
+  assert.equal(pageDeLaSoiree('<ul><li><a href="/event/nye/#tickets">Resale</a></li><li><a href="/event/basis-dt43-khayto/"><h3>DT43, Khayto</h3></a><p>Sat 02.01</p><a href="/event/basis-dt43-khayto/#tickets">Last tickets</a></li></ul>', 'https://clubbasis.nl/events/', S('d', 'DT43, Khayto', '2027-01-02T23:00')), 'https://clubbasis.nl/event/basis-dt43-khayto/');
+  // Le même lien pour plusieurs nuits : la boutique du collectif, ou un bandeau à oublier.
+  const a = S('p1', 'WE ARE ONE x K39', '2027-03-06T22:00'), b = S('p2', 'HARD FEIERABEND', '2027-02-03T18:00'), c = S('p3', 'Festival X Aftershow', '2027-05-29T23:00'), d = S('p4', 'Vladimir', '2027-02-26T22:00', { billetterie: 'https://shotgun.live/fr/events/nouvel-an' });
+  applique([a, b, c, d], { p1: { lu: 1, vente: 'https://weeztix.shop/urq3zmyg' }, p2: { lu: 1, vente: 'https://weeztix.shop/urq3zmyg' }, p3: { lu: 1, vente: 'https://shotgun.live/events/nouvel-an' } });
+  assert.deepEqual([a.billetterie, a.guichet, c.billetterie, c.guichet, c.acces], [undefined, 'https://weeztix.shop/urq3zmyg', undefined, undefined, 'rien']);
+  // L'accueil d'un site ou une page Facebook n'est pas une billetterie.
+  assert.deepEqual(['https://www.fcknyefestival.com/', 'https://www.facebook.com/share/1E44/', 'https://robertjohnson.ticket.io/', 'https://shop.example.com/', 'https://x.example/tickets'].map(fausse), [true, true, false, false, false]);
+  // Le passage entier, avec la page « Tickets » du menu : son lien s'il y est, sinon la boutique.
+  const pages = { 'https://c.example/events/welcome-2027': '<h1>WELCOME 2027</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/events/this-is': '<h1>This Is Zuurii</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/tickets/': '<h1>Tickets</h1><div><h3>Welcome 2027</h3><p>31.12.</p><a href="https://c.ticket.io/AbCdEf12/">Ticket</a></div><div><h3>Autre</h3><p>02.01.</p><a href="https://c.ticket.io/XxCdEf12/">Ticket</a></div>' };
+  const soirs = () => [S('q1', 'WELCOME 2027', '2026-12-31T23:00', { sources: [{ url: 'https://c.example/events/welcome-2027' }] }), S('q2', 'This Is Zuurii', '2027-01-01T23:00', { sources: [{ url: 'https://c.example/events/this-is' }] })], dire = console.log, t0 = Date.parse('2026-12-31T12:00Z');
+  console.log = () => {};
+  try {
+    const un = soirs(), notes = await completeBillets(un, {}, { maintenant: t0, lire: async u => pages[u], robots: async () => {} });
+    assert.deepEqual([un[0].billetterie, un[1].billetterie, un[1].guichet], ['https://c.ticket.io/AbCdEf12/', undefined, 'https://c.example/tickets/']);
+    // Relue plus tard, la page se charge à moitié : le lien connu reste une fois, puis s'en va.
+    const vide = { maintenant: Date.now() + 9 * 36e5, lire: async () => '<h1>Chargement en cours, merci de patienter quelques instants</h1>', robots: async () => {} }, deux = soirs(), n2 = await completeBillets(deux, notes, vide);
+    assert.equal(deux[0].billetterie, 'https://c.ticket.io/AbCdEf12/'); assert.equal(n2.q1.perdu, true);
+    const trois = soirs(); await completeBillets(trois, n2, { ...vide, maintenant: Date.now() + 18 * 36e5 }); assert.deepEqual([trois[0].billetterie, trois[0].acces], [undefined, 'rien']);
+  } finally { console.log = dire; }
+});
+
+test('Billets : gratuit seulement si ça vaut pour tout le monde, prix écrit à côté du bon mot', async () => {
+  const { gratuite, prixEcrit, entreeEcrite } = await import('./billets.mjs');
+  for (const [t, r] of [['VIVA LA UNDERGROUND #1 FREE ENTRY', { gratuit: true }], ['Entrée libre. Partager', { gratuit: true }], ['Local Techno – Eintritt frei bis 24 Uhr', { avant: 'minuit' }], ['Free entry before 23:30', { avant: '23 h 30' }], ['Entrée gratuite sur inscription avant minuit, puis entrée payante', { avant: 'minuit' }],
+    ['Entrée gratuite pour les abonnés', null], ['Entrée gratuite pour les filles avant minuit', null], ['Win free entry for two', null], ['Kein freier Eintritt', null], ['Vestiaire gratuit', null], ['Free entry for kids under 12', null], ['Free Party Legacy', null]]) assert.deepEqual(gratuite(t), r, t);
+  for (const [t, r] of [['Eintritt: 10 €', '10 €'], ['VVK 12 € / AK 15 €', 'À partir de 12 €'], ['Entrée 8€ (vestiaire 2€)', '8 €'], ['ab 18 Jahren, Einlass 22 Uhr', null], ['Vestiaire obligatoire, entrée + 2 €', null], ['Entry CHF 25', '25 CHF']]) assert.equal(prixEcrit(t), r, t);
+  assert.deepEqual(entreeEcrite('10 € Abendkasse', '', { nom: 'X', debut: '2027-01-01' }), { acces: 'place', prix: '10 €' });
+});

@@ -170,6 +170,7 @@ export const titre = (n, b) => {
 export const nomme = (e, b) => !!e.lieu && [b.nom, ...(b.alias || [])].some(n => contient(e.lieu, n));   // la page de la soirée nomme-t-elle cette salle ?
 const contient = (a, b) => ` ${cle(a)} `.includes(` ${cle(b)} `) || ` ${cle(b)} `.includes(` ${cle(a)} `);
 const AILLEURS = /\b(rock|metal|punk|hip hop|rap|reggae|dancehall|r b|rnb|salsa|bachata|latin|reggaeton|afrobeats?|schlager|disco fox|80er|90er|2000er|80s|90s|annees 80|annees 90|karneval|fasching|fastnacht|weiberfastnacht|ballermann|mallorca|apres ski|comedy|concert|drum bass|drum and bass|dnb|jazz|folk|indie|pop|ska|soul|funk|variete|chanson)\b/;
+// « caisse » dans l'annuaire : les soirées de cette boîte qui ne se vendent qu'à l'entrée, d'après elle.
 // Est-ce une soirée pour nous, et de quel style ? b : la boîte ou l'orga (genre, styles, « sauf » : noms à écarter, « seulement » : ce que la page doit dire).
 export function trie(e, b, maisonDit = 'le club') {
   const t = cle(`${e.nom} ${e.texte}`), maison = classe(b.styles), club = b.genre === 'club';
@@ -197,7 +198,7 @@ export function traduis(e, b, place) {
   const chez = horsLesMurs ? { lieu: e.lieu, adresse: e.adresse, ville: e.ville || b.ville, lat: null, lon: null, precision: 'ville' }
     : { lieu: b.nom, adresse: b.adresse || place?.adresse || e.adresse || null, ville: b.ville, dep: b.dep || null, lat: place?.lat ?? null, lon: place?.lon ?? null, precision: place?.precision || 'ville' };
   return {
-    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, ...(e.lieu ? {} : { suppose: true }), pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie || e.vente || null, site: e.url, statut: e.statut || (/[-_/](sold-?out|ausverkauft|uitverkocht)\b/i.test(e.url) ? 'complet' : null),
+    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, ...(e.lieu ? {} : { suppose: true }), pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie || e.vente || null, acces: b.caisse && new RegExp(b.caisse).test(cle(e.nom)) ? 'place' : null, site: e.url, statut: e.statut || (/[-_/](sold-?out|ausverkauft|uitverkocht)\b/i.test(e.url) ? 'complet' : null),
     source: { nom: new URL(e.url).host.replace(/^www\./, ''), url: e.url },
   };
 }

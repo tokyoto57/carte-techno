@@ -5,7 +5,7 @@ import { billetterie, cleBillet, estGuichet, finCalcul, instant, jsonLd, lienOk,
 import { cle } from '../lib/styles.js';
 import { joursEcrits } from './date-ecrite.mjs';
 
-const HEURE = 36e5, V = 5, ENSEMBLE = 24, BUDGET = 9 * 6e4;
+const HEURE = 36e5, V = 6, ENSEMBLE = 24, BUDGET = 9 * 6e4;
 // Des agendas et des réseaux : ils ne vendent rien.
 const PAS_VENDEUR = /(^|\.)(partyflock|djguide|harderdates|songkick|bandsintown|festivalinfo|harderstylemap|raveparty|myspreadshop|myshopify|mixcloud|bandcamp|beatport|discord|telegram|whatsapp)\.[a-z]+$|(^|\.)(oazis\.app|technoairlines\.com|toxicfamily\.de|goabase\.net|openagenda\.com|sitraka\.lu|hardtours\.de|feierreisen\.de|google\.[a-z.]+|forms\.gle|(instagram|facebook|fb|tiktok|youtube|linktr|x|twitter|soundcloud|spotify|t)\.(com|me|ee|co|be))$/;
 // Ceux-là, et ceux qui ont leurs propres règles : leur page ne se rouvre pas ici.
@@ -221,7 +221,7 @@ export function litPage(html, url, s, { parmi = [s], seule = true } = {}) {
   const ventes = [...new Set(offres.map(o => o.url && absolu(o.url, url)).filter(u => u && !PAS_VENDEUR.test(hote(u)) && hote(u) !== hote(url) && new URL(u).pathname.length > 1 && !autreJour(u, s)))];
   if (!r.vente && ventes.length === 1) r.vente = ventes[0];
   const enStock = offres.some(o => /InStock|LimitedAvailability|PreSale|PreOrder/.test(o.availability)) && offres.some(o => +(o.price ?? o.lowPrice) > 0);
-  const libre = ld.some(x => x.isAccessibleForFree === true) ? { gratuit: true } : gratuite(texte) || gratuite(s.nom);
+  const libre = gratuite(texte) || gratuite(s.nom);
   if (libre?.gratuit) r.acces = 'libre'; else if (libre?.avant) r.avant = libre.avant;
   if (!r.acces && SUR_PLACE.test(texte) && !RIEN_SUR_PLACE.test(texte)) r.acces = 'place';
   if (r.acces === 'place' && QUE_SUR_PLACE.test(texte)) r.queSurPlace = true;
@@ -267,7 +267,10 @@ export const fausse = u => { const x = new URL(u), h = hote(u); return RESEAUX.t
 export const perime = (s, maintenant = Date.now()) => { const h = (instant(s.debut) - maintenant) / HEURE; return h < 40 ? 3 * HEURE : h < 8 * 24 ? 20 * HEURE : 68 * HEURE; };
 
 export async function completeBillets(soirees, cache = {}, { exclues = new Set(), maintenant = Date.now(), budget = BUDGET, essai = false, lire = telecharge, robots = verifieRobots } = {}) {
-  for (const s of soirees) if (s.billetterie && fausse(s.billetterie)) { s.site ||= s.billetterie; delete s.billetterie; }
+  for (const s of soirees) if (s.billetterie) {
+    if (fausse(s.billetterie)) { s.site ||= s.billetterie; delete s.billetterie; }
+    else if (VENDEUR.test(hote(s.billetterie).split('.').slice(-2).join('.')) && estBoutique(s.billetterie)) { s.guichet = s.billetterie; delete s.billetterie; }   // la boutique d'un club, pas la soirée
+  }
   const depart = Date.now(), notes = {}, files = new Map(), pages = new Map(), partage = new Map(), parHote = new Map();   // partage : page → les soirées qu'elle annonce
   const choix = s => [s.site, ...s.sources.map(x => x.url)].filter(u => u && ouvrable(u, exclues));
   for (const s of soirees) for (const u of new Set(choix(s))) { partage.set(u, [...(partage.get(u) || []), s]); parHote.set(hote(u), (parHote.get(hote(u)) || new Set()).add(s)); }
