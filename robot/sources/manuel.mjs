@@ -68,7 +68,7 @@ export function traduis(e, relu = {}) {
   return {
     nom: e.nom, debut: e.debut, fin: e.fin || null, lieu: e.lieu || null, adresse: e.adresse || null, ville: e.ville || null, dep: e.dep || null, pays,
     lat: place ? e.lat : null, lon: place ? e.lon : null, precision: place && e.lieu && !e.approx ? 'exact' : 'ville',
-    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie || relu?.vente || (estGuichet(e.lien) ? e.lien : null)), ...(e.guichet ? { ticket: true } : {}),   // « guichet » : la billetterie est sur la page citée, sans adresse directe
+    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie || (estGuichet(e.lien) ? e.lien : relu?.vente)), ...(e.guichet ? { ticket: true } : {}),   // « guichet » : la billetterie est sur la page citée, sans adresse directe
     insta: insta(e.lien) ? billetterie(e.lien) : null, site: insta(e.lien) || e.officiel === false ? null : new URL(e.lien).href, statut: relu?.statut || e.statut || null, vu: relu?.vu > e.vu ? relu.vu : e.vu,
     source: { nom: insta(e.lien) ? 'Instagram' : nomSite(e.lien), url: new URL(e.lien).href },
   };

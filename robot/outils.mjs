@@ -155,7 +155,7 @@ export function billetterie(u) {
     if (cible) { lien = cible; break; }
   }
   const x = new URL(lien);
-  for (const p of [...x.searchParams.keys()]) if (/^(utm[_-]|fbclid|gclid|igsh|irclickid|ref$|aff$|affiliate|af_|avpt)/i.test(p)) x.searchParams.delete(p);
+  for (const p of [...x.searchParams.keys()]) if (/^(utm[_-]|fbclid|gclid|igsh|irclickid|ref$|aff$|affiliate|af_|avpt|_gl$|_ga)/i.test(p)) x.searchParams.delete(p);
   return x.href;
 }
 
@@ -182,7 +182,7 @@ const GUICHETS = [
   /^eventbrite\.[a-z.]+\/e\/.{6,}/, /^eventfrog\.(ch|de|at)\/(\w\w\/p\/.+|[\w-]{8,}$)/, /^petzi\.ch\/(\w\w\/)?events\/\d+/, /^ticketino\.com\/\w\w\/event\/.+/i, /^tixforgigs\.com\/([\w-]+\/)?event\/\d+/i,
   /^(eventim\.[a-z.]+|oeticket\.com|ticketcorner\.ch|([\w-]+\.)?fnacspectacles\.com|francebillet\.com)\/(noapp\/)?event\/.+/, /^eventim-light\.com\/\w\w\/a\/\w+\/e\/\w+/, /^seetickets\.com\/\w\w\/d\/event\/.+/, /^ticketmaster\.[a-z.]+\/(\w\w\/)?(manifestation|event)\/.+/,
   /^dice\.fm\/([\w-]+\/)*event\/.+/, /^link\.dice\.fm\/\w+/, /^my\.weezevent\.com\/[\w-]{5,}/, /^billetweb\.fr\/(?!pro\b|multi_event)[\w-]{5,}/, /^helloasso\.com\/associations\/[^/]+\/evenements\/.+/, /^yurplan\.com\/.*events?\/.+/,
-  /^(tickets?|billetterie|ticketing)\.[^/]+\/(?!(en|fr|de|nl)\/?$).{6,}/, /^paytix\.lu\/[\w-]*\d[\w-]*\/?$/, /^loveyourartist\.com\/\w\w\/events\/\w+/, /\.myticket\.de\/\w\w\/[\w-]{6,}/, /^(cirquid\.de\/offer|ticket-planet\.com\/events|universe\.com\/events|vivenu\.com\/event)\/.{4,}/, /resevents\.be\/event\/\d+/, /^tickettailor\.com\/events\/[^/]+\/\d+/, /^pretix\.eu\/[^/]+\/[^/]+/,
+  /^(tickets?|billetterie|ticketing)\.[^/]+\/(?!(en|fr|de|nl)\/?$).{6,}/, /^paytix\.lu\/[\w-]*\d[\w-]*\/?$/, /^loveyourartist\.com\/\w\w\/events\/[A-Z0-9]{6,8}$/, /\.myticket\.de\/\w\w\/[\w-]{6,}/, /^(cirquid\.de\/offer|ticket-planet\.com\/events|universe\.com\/events|vivenu\.com\/event)\/.{4,}/, /resevents\.be\/event\/\d+/, /^tickettailor\.com\/events\/[^/]+\/\d+/, /^pretix\.eu\/[^/]+\/[^/]+/,
 ];
 export function estGuichet(u) {
   const lien = lienOk(u);

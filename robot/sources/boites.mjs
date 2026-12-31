@@ -75,8 +75,8 @@ async function parFiches(url, html, avant) {
       await verifieRobots(u);
       const h = dernier = await telecharge(u, { type: 'texte', essais: 1, delai: 15000 }), l = evenements(h, u), ecrite = !l.length && ficheEcrite(h, texteHtml);
       const vente = l.length < 2 ? lienDeVente(h, u) : null;   // le bouton « Tickets » de la page, quand il mène chez un vendeur connu
-      if (l.length) fiches[u] = { lu: Date.now(), l: l.map(e => ({ ...e, billetterie: e.billetterie || vente })) };
-      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: vente, ecrit: true, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
+      if (l.length) fiches[u] = { lu: Date.now(), l: l.map(e => vente && !e.billetterie ? { ...e, vente } : e) };
+      else if (ecrite) fiches[u] = { lu: Date.now(), texte: true, l: [{ ...ecrite, lieu: null, adresse: null, ville: null, lineup: [], prix: null, billetterie: null, ...(vente && { vente }), ecrit: true, statut: /\b(sold ?out|ausverkauft|uitverkocht|complet)\b/i.test(ecrite.nom) ? 'complet' : null, url: u }] };
       else vides++;
     } catch (e) { if (avant[u]) fiches[u] = avant[u]; else vides++; if (e.constructor.name === 'Refus') break; }
     if (vides >= 4 && !Object.keys(fiches).length) return { moyen: null, evenements: [], indices: { ...indices(html, url), fiche: indices(dernier, u) } };
@@ -85,11 +85,11 @@ async function parFiches(url, html, avant) {
   const l = deFiches(fiches);
   return l.length ? { moyen: Object.values(fiches).some(f => !f.texte) ? 'fiches' : 'texte', evenements: l, fiches } : null;
 }
-// Le même lien de billets sur les pages de plusieurs dates : c'est le menu ou un bandeau du site, pas la place de cette soirée-là.
+// « vente » : lien trouvé dans la page, pas écrit dans ses données. Le même sur les pages de plusieurs dates : c'est le menu ou un bandeau du site, pas la place de cette soirée-là.
 export function sansBandeau(fiches) {
-  const jours = new Map(), l = Object.values(fiches).flatMap(f => f.l).filter(e => e.billetterie);
-  for (const e of l) { const k = cleBillet(e.billetterie) || e.billetterie; jours.set(k, (jours.get(k) || new Set()).add(e.debut.slice(0, 10))); }
-  for (const e of l) if (jours.get(cleBillet(e.billetterie) || e.billetterie).size > 1) e.billetterie = null;
+  const jours = new Map(), l = Object.values(fiches).flatMap(f => f.l).filter(e => e.vente);
+  for (const e of l) { const k = cleBillet(e.vente); jours.set(k, (jours.get(k) || new Set()).add(e.debut.slice(0, 10))); }
+  for (const e of l) if (jours.get(cleBillet(e.vente)).size > 1) delete e.vente;
   return fiches;
 }
 // Des fiches lues une par une à la liste des soirées : les données structurées d'abord, sinon les textes, aux noms nettoyés entre eux.
@@ -195,7 +195,7 @@ export function traduis(e, b, place) {
   const chez = horsLesMurs ? { lieu: e.lieu, adresse: e.adresse, ville: e.ville || b.ville, lat: null, lon: null, precision: 'ville' }
     : { lieu: b.nom, adresse: b.adresse || place?.adresse || e.adresse || null, ville: b.ville, dep: b.dep || null, lat: place?.lat ?? null, lon: place?.lon ?? null, precision: place?.precision || 'ville' };
   return {
-    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, ...(e.lieu ? {} : { suppose: true }), pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie, site: e.url, statut: e.statut,
+    nom: titre(e.nom, b), debut: e.debut, fin: e.fin, dep: null, ...chez, ...(e.lieu ? {} : { suppose: true }), pays, ...style, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix, billetterie: e.billetterie || e.vente || null, site: e.url, statut: e.statut || (/[-_/](sold-?out|ausverkauft|uitverkocht)\b/i.test(e.url) ? 'complet' : null),
     source: { nom: new URL(e.url).host.replace(/^www\./, ''), url: e.url },
   };
 }

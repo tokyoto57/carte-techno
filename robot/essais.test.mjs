@@ -604,7 +604,7 @@ test('Billetterie : une page de vente se reconnaît à son adresse, une liste ou
   for (const u of ['https://shotgun.live/en/events/ballroom-box3-hardbounce-to-hardtechno', 'https://shotgun.live/events/illusion-dijon-2027', 'https://shotgun.live/fr/festivals/dream-nation', 'https://bootshaus-club.ticket.io/KnUCYWCF/', 'https://shop.paylogic.com/eae469afaba045828526fe2a063d2e43',
     'https://www.eventbrite.de/e/aachen-calling-der-letzte-tanz-tickets-2006670907703?aff=x', 'https://shop.weeztix.com/b9958aaa-d020-4b37-81dd-c3d7f01f1662/tickets', 'https://paytix.lu/chrome-2027-or-into-the-future/', 'https://www.petzi.ch/en/events/64967-ebullition/', 'https://tickets.gashouder.nl/event/999999999-charlie-sparks-0f9uf4', 'https://dice.fm/event/2olevm-3672-techno']) assert.ok(estGuichet(u), u);
   for (const u of ['https://shotgun.live/en/cities/strasbourg', 'https://shotgun.live/fr/venues/illusion-rave', 'https://bootshaus.ticket.io', 'https://bootshaus.ticket.io/?lang=fr', 'https://agenda.paylogic.com/e869b4edb8bd4c3c8ea1b70a956e9143', 'https://www.eventbrite.de/d/germany--zweibrucken/techno-rave/', 'https://dice.fm/browse/paris/music/party/techno',
-    'https://paytix.lu/', 'https://paytix.lu/my-account/', 'https://ra.co/events/2518454', 'https://www.ticketswap.fr/event/x/123', 'https://tickets.fuse.be/', 'https://tickets.nordstern.com/en', 'https://musikbunkeraachen.bigcartel.com', 'mailto:x@y.fr', null]) assert.ok(!estGuichet(u), String(u));
+    'https://paytix.lu/', 'https://paytix.lu/my-account/', 'https://ra.co/events/2518454', 'https://www.ticketswap.fr/event/x/123', 'https://tickets.fuse.be/', 'https://tickets.nordstern.com/en', 'https://loveyourartist.com/en/events/freiburg', 'https://musikbunkeraachen.bigcartel.com', 'mailto:x@y.fr', null]) assert.ok(!estGuichet(u), String(u));
 });
 
 test('Billetterie : le bouton « Tickets » de la page officielle, s’il n’y en a qu’un', async () => {
@@ -615,8 +615,12 @@ test('Billetterie : le bouton « Tickets » de la page officielle, s’il n’y 
   assert.ok(lienDeVente(page('https://shotgun.live/fr/events/panic-in', 'https://shotgun.live/en/events/panic-in'), url), 'la même en deux langues');
   assert.equal(lienDeVente(page('https://shotgun.live/fr/events/panic-in', 'https://shotgun.live/fr/events/autre-soiree'), url), null, 'deux soirées en vente : on ne devine pas');
   assert.equal(lienDeVente(page(), url), null);
-  const e = (debut, billetterie) => ({ l: [{ nom: debut, debut, billetterie }] }), f = sansBandeau({ a: e('2027-01-16', 'https://x.ticket.io/AAAAAA/'), b: e('2027-01-23', 'https://x.ticket.io/AAAAAA/'), c: e('2027-01-30', 'https://x.ticket.io/BBBBBB/') });
-  assert.deepEqual(Object.values(f).map(x => x.l[0].billetterie), [null, null, 'https://x.ticket.io/BBBBBB/'], 'un bandeau sur tout le site n’est pas la place de chaque soirée');
+  const e = (debut, vente) => ({ l: [{ nom: debut, debut, vente }] }), f = sansBandeau({ a: e('2027-01-16', 'https://x.ticket.io/AAAAAA/'), b: e('2027-01-23', 'https://x.ticket.io/AAAAAA/'), c: e('2027-01-30', 'https://x.ticket.io/BBBBBB/') });
+  assert.deepEqual(Object.values(f).map(x => x.l[0].vente), [undefined, undefined, 'https://x.ticket.io/BBBBBB/'], 'un bandeau sur tout le site n’est pas la place de chaque soirée');
+  assert.equal(lienDeVente(page('https://dancefield-bh.ticket.io/6bUwVsqF/?_gl=1*c9b838*_ga*MTUz'), url), 'https://dancefield-bh.ticket.io/6bUwVsqF/');
+  const boite = { nom: 'Bootshaus', ville: 'Cologne', pays: 'Allemagne', genre: 'club', styles: ['techno'] }, soiree = { nom: 'Kuko All Day Long', debut: '2027-01-01T14:00', fin: null, lieu: null, texte: '', lineup: [], prix: null, billetterie: null, statut: null, url: 'https://bootshaus.tv/events/010127-kuko-sold-out' };
+  assert.equal(programme({ ...soiree, vente: 'https://x.ticket.io/CCCCCC/' }, boite).billetterie, 'https://x.ticket.io/CCCCCC/'); assert.equal(programme(soiree, boite).statut, 'complet');
+  assert.equal(programme({ ...soiree, billetterie: 'https://dexittechno.ditix.shop/', vente: 'https://x.ticket.io/CCCCCC/' }, boite).billetterie, 'https://dexittechno.ditix.shop/', 'le lien écrit dans les données de la page passe avant');
 });
 
 test('Billetterie : une page officielle qui est déjà celle du vendeur devient le bouton « Billetterie »', () => {
