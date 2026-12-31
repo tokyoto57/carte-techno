@@ -38,6 +38,20 @@ export function dateEcrite(texte, maintenant = new Date()) {
   return { jour: `${p.d.getUTCFullYear()}-${deux(p.d.getUTCMonth() + 1)}-${deux(p.d.getUTCDate())}`, ou: p.ou, apres: p.apres, t };
 }
 
+// Tous les jours écrits dans un texte, « 01-16 », avec ou sans année : de quoi voir si un morceau de page parle d'une autre soirée.
+const TOUS = [
+  [/\b20\d\d-(\d\d)-(\d\d)(?!\d)/g, m => [m[1], m[2]]],
+  [/(?<![\d.,:/-])(\d{1,2})([./-])(\d{1,2})\2(?:20)?\d\d(?!\d)/g, m => [m[3], m[1]]],
+  [/(?<![\d.,:/-])(?!24\/7)(\d{1,2})(?:\/|\s?\.\s?)(\d{1,2})(?![\d:/]|[.,-]\d|\s?(?:€|eur\b|chf\b|uhr\b|h\b))/g, m => [m[2], m[1]]],
+  [new RegExp(`(?<![\\d:.])(\\d{1,2})(?:er|st|nd|rd|th|e)?[ .,/–-]*\\b(${M})\\b`, 'g'), m => [mois.get(m[2]), m[1]]],
+  [new RegExp(`\\b(${M})\\b[ .]*(\\d{1,2})(?:st|nd|rd|th)?\\b(?![:.h]\\d|[ .]*(?:€|uhr\\b|h\\b|(?:${M})\\b))`, 'g'), m => [mois.get(m[1]), m[2]]],
+];
+export function joursEcrits(texte) {
+  const t = minuscule(texte), l = new Set();
+  for (const [r, lis] of TOUS) for (const m of t.matchAll(r)) { const [mo, j] = lis(m); if (+mo >= 1 && +mo <= 12 && +j >= 1 && +j <= 31) l.add(`${deux(+mo)}-${deux(+j)}`); }
+  return l;
+}
+
 // « 23:00 – 06:00 », « 23 Uhr », « 23h30 », « Doors 11 PM », « von 22 bis 6 Uhr » : l'heure écrite juste après la date.
 // « 13.03 » tout seul est une date, « 23.00 Uhr » une heure : avec un point, il faut « Uhr » derrière, ou au bout de « 22.00 – 05.00 Uhr ».
 const H = '(?<![\\d.,/:-])(\\d{1,2})(?:(:|\\.|\\s?h\\s?)(\\d{2}))?(?![./:]?\\d)\\s?(uhr|h\\b|heures?|am\\b|pm\\b|u\\b)?', H2 = H.replace('(?<![\\d.,/:-])', '');
