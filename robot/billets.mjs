@@ -5,7 +5,7 @@ import { billetterie, cleBillet, estGuichet, finCalcul, instant, jsonLd, lienOk,
 import { cle } from '../lib/styles.js';
 import { joursEcrits } from './date-ecrite.mjs';
 
-const HEURE = 36e5, V = 4, ENSEMBLE = 24, BUDGET = 9 * 6e4;
+const HEURE = 36e5, V = 5, ENSEMBLE = 24, BUDGET = 9 * 6e4;
 // Des agendas et des réseaux : ils ne vendent rien.
 const PAS_VENDEUR = /(^|\.)(partyflock|djguide|harderdates|songkick|bandsintown|festivalinfo|harderstylemap|raveparty|myspreadshop|myshopify|mixcloud|bandcamp|beatport|discord|telegram|whatsapp)\.[a-z]+$|(^|\.)(oazis\.app|technoairlines\.com|toxicfamily\.de|goabase\.net|openagenda\.com|sitraka\.lu|hardtours\.de|feierreisen\.de|google\.[a-z.]+|forms\.gle|(instagram|facebook|fb|tiktok|youtube|linktr|x|twitter|soundcloud|spotify|t)\.(com|me|ee|co|be))$/;
 // Ceux-là, et ceux qui ont leurs propres règles : leur page ne se rouvre pas ici.
@@ -183,17 +183,22 @@ export function texteDe(html, nom, taille = 5000) {
 }
 
 const GRATUIT = /(.{0,24})\b(free (?:entry|entrance|admission|access)|(?:entry|entrance|admission)(?: is|:)? free|eintritt(?: ist)?\s*[:–-]?\s*(?:frei|kostenlos|umsonst)|freier eintritt|kostenloser eintritt|entr[ée]e(?: est)?\s*[:–-]?\s*(?:libre|gratuite?|offerte)|acc[èe]s\s*[:–-]?\s*(?:libre|gratuit)|(?:soir[ée]e|[ée]v[ée]nement|concert|festival|tarif|prix)\s*[:–-]?\s*gratuite?|(?:entree|toegang)(?: is)?\s*[:–-]?\s*(?:gratis|vrij)|gratis (?:entree|toegang|eintritt|entry)|vrije toegang|(?:gratuite?|gratis|free|frei|kostenlos)(?=\s+(?:avant|jusqu|before|until|till|bis|vor|voor|tot)\b))(.{0,60})/iu;
-const AVANT = /^\W{0,4}(?:bis|until|till|before|avant|jusqu['’]?\s?(?:à|au)?|vor|tot|voor)\s+(?:le |la |um )?(minuit|midnight|mitternacht|middernacht|\d{1,2})(?:\s*[:h.]\s*(\d{2}))?\s*(uhr|h|am|pm|u\b|heures?)?/i;
 const SAUF = /^\W{0,3}(?:for|für|fur|pour|mit|with|avec|if|wenn|si|voor|only|nur|en échange|to|au vestiaire|parking)\b/i, NIE = /(?:\bno|\bkein(?:en)?|\bpas d['’e]|\bnot|\bwin|gewinn\w*|verlos\w*|chance\w*|sans|geen|before|nach|after|vestiaire|garderobe|parking|navette|shuttle|wasser|water|eau)\W*$/i;
+// Gratuit, mais pas pour tout le monde : ce n'est pas une entrée gratuite.
+const RESERVE = /\b(filles?|femmes?|ladies|girls|women|frauen|m[äa]dels|[ée]tudiante?s?|students?|studenten|membres?|members?|mitglieder|leden|enfants?|kids|children|kinder|under|unter|moins de|inscription|registration|anmeldung|guest ?list|g[äa]steliste|abonn\w*|with|avec|mit|sauf|except|au lieu|statt|instead)\b/i;
+const JUSQUA = /\b(?:bis|until|till|before|avant|jusqu['’]?\s?(?:à|au)?|vor|tot|voor)\s+(?:le |la |um )?(minuit|midnight|mitternacht|middernacht|\d{1,2})(?:\s*[:h.]\s*(\d{2}))?\s*(uhr|h|am|pm|u\b|heures?)?/i;
 // « Entrée gratuite », ou seulement « avant 23 h » : la condition est gardée telle quelle.
 export function gratuite(texte) {
-  const m = String(texte || '').match(GRATUIT);
-  if (!m || NIE.test(m[1]) || SAUF.test(m[3]) && !AVANT.test(m[3])) return null;
-  const a = m[3].match(AVANT);
-  if (!a) return { gratuit: true };
-  if (/^m/i.test(a[1])) return { avant: 'minuit' };
-  let h = +a[1]; if (/pm/i.test(a[3] || '') && h < 12) h += 12; if (h === 24 || h === 0) return { avant: 'minuit' };
-  return h > 24 ? { gratuit: true } : { avant: `${h} h${a[2] && a[2] !== '00' ? ' ' + a[2] : ''}` };
+  for (const m of String(texte || '').matchAll(new RegExp(GRATUIT, 'giu'))) {
+    const suite = m[3].split(/[.!?|•\n]/)[0], a = suite.match(JUSQUA);
+    if (NIE.test(m[1]) || /\b(filles?|femmes?|ladies|girls|frauen|[ée]tudiante?s?|students?|membres?|members?|mitglieder|enfants?|kids|kinder)\b/i.test(m[1].split(/[.!?|•\n]/).at(-1))) continue;
+    if (RESERVE.test(suite.slice(0, a ? a.index : 60)) && !(a && /inscription|registration|anmeldung/i.test(suite)) || SAUF.test(suite) && !a) continue;
+    if (!a) return { gratuit: true };
+    if (/^m/i.test(a[1])) return { avant: 'minuit' };
+    let h = +a[1]; if (/pm/i.test(a[3] || '') && h < 12) h += 12; if (h === 24 || h === 0) return { avant: 'minuit' };
+    return h > 24 ? { gratuit: true } : { avant: `${h} h${a[2] && a[2] !== '00' ? ' ' + a[2] : ''}` };
+  }
+  return null;
 }
 const SUR_PLACE = /\b(?:abendkasse|tageskasse|(?:tickets?|entry|entrance|\d\s?€|€\s?\d+)[^.!?]{0,24} at the door|door ?(?:sales?|tickets?|only|price)|pay at the door|(?:billets?|billetterie|ventes?|caisse|paiement|r[èe]glement|entr[ée]e|tarifs?|prix|places?)[^.€\d]{0,24} sur place|sur place[\s:=–/|-]*\d{1,3}(?:[.,]\d+)?\s?(?:€|euros?|chf|fr)|caisse du soir|(?:paiement|billets?|caisse) (?:à|a) l['’]entr[ée]e|deurverkoop|(?:tickets?|kaarten) aan de (?:deur|kassa)|kein(?:en)? (?:vorverkauf|vvk)|no pre-?sales?|pas de pr[ée]ventes?|sans pr[ée]vente|geen voorverkoop)\b|\d\s?(?:€|euros?)\s*\(?\s*sur place\b/i;
 const QUE_SUR_PLACE = /\b((?:nur|only) (?:abendkasse|at the door)|(?:abendkasse|at the door) only|kein(?:en)? (?:vorverkauf|vvk)|no pre-?sales?|pas de pr[ée]ventes?|sans pr[ée]vente|geen voorverkoop)\b/i;
@@ -220,6 +225,7 @@ export function litPage(html, url, s, { parmi = [s], seule = true } = {}) {
   if (libre?.gratuit) r.acces = 'libre'; else if (libre?.avant) r.avant = libre.avant;
   if (!r.acces && SUR_PLACE.test(texte) && !RIEN_SUR_PLACE.test(texte)) r.acces = 'place';
   if (r.acces === 'place' && QUE_SUR_PLACE.test(texte)) r.queSurPlace = true;
+  if (r.acces || r.avant) { const m = texte.match(r.acces === 'place' ? SUR_PLACE : GRATUIT); if (m) r.mots = texte.slice(Math.max(0, m.index - 20), m.index + 70).trim(); }   // les mots de la page, pour pouvoir vérifier
   if (!r.vente && r.acces !== 'libre' && seule && (BOUTIQUE.test(html) || enStock || /\/tickets?\/[^/]{4,}/.test(new URL(url).pathname))) r.surPage = true;   // la page vend elle-même
   if (RIEN_SUR_PLACE.test(texte)) r.enLigne = true;
   if (r.acces !== 'libre') r.prix = prixEcrit(texte);
@@ -325,7 +331,7 @@ export function applique(soirees, notes, maintenant = Date.now()) {
   const memeFete = (a, b) => nuit(a) === nuit(b) || Math.abs(Date.parse(nuit(a)) - Date.parse(nuit(b))) < 4 * 864e5 && (parle(a.nom, b.nom) >= 0.6 || parle(b.nom, a.nom) >= 0.6);
   for (const s of soirees) {
     if (/gratuit/i.test(s.prix || '') && !/avant|jusqu/i.test(s.prix) || !s.billetterie && !s.guichet && gratuite(s.nom)?.gratuit) { s.acces = 'libre'; s.prix ||= 'Gratuit'; }
-    const r = notes[s.id];
+    const lu = notes[s.id], r = lu?.acces === 'libre' && /\d/.test(s.prix || '') ? { ...lu, acces: undefined } : lu;   // un prix connu : « gratuit » parle d'autre chose, les enfants ou les membres
     if (!r || !r.lu) continue;
     const seule = r.vente && portes.get(k(r.vente)).every(x => memeFete(x, s)), vente = seule ? r.vente : null, boutique = r.vente && !seule && !UNE_SEULE.test(r.vente) ? r.vente : r.boutique;
     if (r.page) s.site = r.page;
@@ -334,7 +340,7 @@ export function applique(soirees, notes, maintenant = Date.now()) {
       if (s.billetterie || s.guichet) { if (s.acces === 'place') s.caisse = true; delete s.acces; } else if (s.acces || r.acces) { s.acces ||= r.acces; faits[s.acces]++; } else if (!r.programme) { s.acces = 'rien'; faits.rien++; }
     }
     if (s.billetterie || s.guichet) { if (r.enLigne) s.enLigne = true; else if (r.acces === 'place' && !s.enLigne) s.caisse = true; }   // en plus des billets : rien, ou une caisse à l'entrée
-    if (s.acces === 'libre') s.prix ||= 'Gratuit';
+    if (s.acces === 'libre' || r.acces === 'libre' && s.billetterie && !r.surPage) s.prix ||= 'Gratuit';
     if (r.avant && !s.prix) s.prix = `Gratuit avant ${r.avant}${r.prix ? `, puis ${r.prix.replace(/^À partir de /, '')}` : ''}`;
     if (r.prix) s.prix ||= r.prix;
     if (r.complet && !s.statut) { s.statut = 'complet'; faits.complet++; }
