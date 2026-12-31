@@ -5,11 +5,13 @@ import { billetterie, cleBillet, estGuichet, finCalcul, instant, jsonLd, lienOk,
 import { cle } from '../lib/styles.js';
 import { joursEcrits } from './date-ecrite.mjs';
 
-const HEURE = 36e5, V = 2, ENSEMBLE = 24, BUDGET = 9 * 6e4;
-// Des agendas, des réseaux et des sites qui ont leurs propres règles : leur page ne se rouvre pas ici, et ils ne vendent rien.
-const JAMAIS = /(^|\.)(partyflock|djguide|harderdates|songkick|bandsintown|festivalinfo)\.[a-z]+$|(^|\.)(instagram|facebook|fb|tiktok|youtube|linktr|x|twitter|soundcloud|spotify|t)\.(com|me|ee|co|be)$|(^|\.)(oazis\.app|technoairlines\.com|toxicfamily\.de|xceed\.me|goabase\.net|openagenda\.com|sitraka\.lu|hardtours\.de|feierreisen\.de|google\.[a-z.]+|bit\.ly|forms\.gle)$/;
+const HEURE = 36e5, V = 3, ENSEMBLE = 24, BUDGET = 9 * 6e4;
+// Des agendas et des réseaux : ils ne vendent rien.
+const PAS_VENDEUR = /(^|\.)(partyflock|djguide|harderdates|songkick|bandsintown|festivalinfo|harderstylemap|raveparty|myspreadshop|myshopify|mixcloud|bandcamp|beatport|discord|telegram|whatsapp)\.[a-z]+$|(^|\.)(oazis\.app|technoairlines\.com|toxicfamily\.de|goabase\.net|openagenda\.com|sitraka\.lu|hardtours\.de|feierreisen\.de|google\.[a-z.]+|forms\.gle|(instagram|facebook|fb|tiktok|youtube|linktr|x|twitter|soundcloud|spotify|t)\.(com|me|ee|co|be))$/;
+// Ceux-là, et ceux qui ont leurs propres règles : leur page ne se rouvre pas ici.
+const JAMAIS = /(^|\.)(xceed\.me|bit\.ly)$/;
 const hote = u => new URL(u).host.replace(/^www\./, '');
-const ouvrable = (u, exclues) => lienOk(u) && !JAMAIS.test(hote(u)) && !sansRobot(hote(u)) && !exclues.has(u);
+const ouvrable = (u, exclues) => lienOk(u) && !JAMAIS.test(hote(u)) && !PAS_VENDEUR.test(hote(u)) && !sansRobot(hote(u)) && !exclues.has(u);
 
 // ---------- Ce que dit une page ----------
 const MOTS_BILLET = 'tickets?|ticketshop|ticketverkauf|ticketlink|billets?|billetterie|billeterie|karten|eintrittskarten|vorverkauf|vvk|kaarten|kaartverkoop|voorverkoop|r[ée]serv(?:er|ation|e|ez)|pr[ée]ventes?|pre-?sale|places';
@@ -19,7 +21,7 @@ const VIDE = /\b(sold[- ]?out|ausverkauft|uitverkocht|complet|epuise|épuisé)\b
 // Les boutiques intégrées à la page elle-même : elle vend sans lien à suivre.
 const BOUTIQUE = /(?:shop\.|cdn\.|widget\.|js\.)?(?:weeztix|eventix|paylogic|vivenu|ticketlodge|stager|yourticketprovider|ticketkantoor|tickettailor|loveyourartist|weezevent|billetweb|pretix|ticketpay|stagedates|stgdts|fourvenues|ticketmatic|tibbaa|chipta|eventsquare|celebratix|ticketbutler)\.[a-z]{2,5}\/[^"']*(?:widget|embed|script|shop|iframe|\.js)|class=["'][^"']*\b(?:add[-_]to[-_]cart|tribe-tickets__(?:form|buy|item)|ticket-?(?:form|widget|selection|shop-?embed))\b|In den Warenkorb|Ajouter au panier|In winkel(?:wagen|mand)/i;
 
-const GENERAL = /\/(clubs?|promoters?|artists?|artiest(?:en)?|venues?|locations?|organi[sz]ers?|veranstalter|o|profiles?|cities|city|search|categor(?:y|ies))\/|^\/(?:\w\w\/)?(?:events?|shop|tickets?|agenda|programm?e?|kalender)?\/?$/i;
+const GENERAL = /\/(clubs?|promoters?|artists?|artiest(?:en)?|venues?|locations?|organi[sz]ers?|veranstalter|o|profiles?|cities|city|search|categor(?:y|ies))\/|^\/(?:\w\w\/)?(?:events?|shop|tickets?|agenda|programm?e?|kalender|produkte|products|produits)?\/?$/i;
 const attribut = (a, n) => a.match(new RegExp(`\\b${n}=["']([^"']*)["']`, 'i'))?.[1] || '';
 export function ancres(html) {
   return [...String(html).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => ({ ou: m.index, fin: m.index + m[0].length, href: propre(attribut(m[1], 'href')) || '', texte: (texteHtml(m[2]) || propre(attribut(m[1], 'aria-label') || attribut(m[1], 'title') || attribut(m[2], 'alt')) || '').slice(0, 160) }));
@@ -43,12 +45,15 @@ const autreJour = (u, s) => { const m = u.match(/(?:^|[^\d])(20\d\d)[-_]?(0[1-9]
 // Une adresse qui mène à une boutique entière (celle d'une boîte, d'un collectif), pas à une soirée.
 const LISTES = /^(agenda\.paylogic\.com\/|[\w-]+\.stager\.co\/shop\/[\w-]+\/?$|(www\.)?eventim-light\.com\/\w\w\/a\/\w+\/?$|(www\.)?infomaniak\.events\/([\w-]+\/)?shop\/[^/]+\/?$|[\w.-]+\.bookzuck\.com\/ticket-client\/?$|([\w-]+\.)?(ra\.co|shotgun\.live)\/(\w\w\/)?(clubs|promoters|venues)\/)/i;
 const estBoutique = u => { const x = new URL(u); return LISTES.test(x.host + x.pathname) || GENERAL.test(x.pathname) && x.search.length < 7; };
+// Un site de billets connu : son accueil ou la page d'un lieu y est une boutique. Un site inconnu, non.
+const VENDEUR = /ticket|billet|paylogic|weeztix|eventix|stager|eventim|infomaniak|utick|reservix|^ra\.co|shotgun|xceed|dice\.fm|stagedates|stgdts|fourvenues|celebratix|eventbrite|eventfrog|petzi|vivenu|pretix|weezevent|helloasso|bookzuck|universe|ditix|yurplan|dasviertel/i;
 // L'adresse d'une seule soirée chez un vendeur : la même sur les pages de plusieurs soirées, c'est un bandeau publicitaire.
 const UNE_SEULE = /shotgun\.live\/.*(events|festivals)\/|(stagedates|stgdts)\.com\/(events\/|\d)|xceed\.me\/.*\/event\/|ra\.co\/events\/|eventbrite\.|eventfrog\.|\.ticket\.io\/\w{6,}|petzi\.ch|tixforgigs|rausgegangen\.de\/(events|tickets)\/|\/(event|events|e|tickets)\/[^/]*(\d{4,}|-\w+-\w+)/i;
 
 // ---------- La page en arbre : quel bouton est dans le cadre de quelle soirée ----------
 const SEULES = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/;
-const sansDecor = html => String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ');
+const sansDecor = html => String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template|nav|footer)\b[\s\S]*?<\/\1>/gi, ' ')
+  .replace(/<img\b(?:"[^"]*"|'[^']*'|[^>"'])*?\balt=(?:"([^"]{4,140})"|'([^']{4,140})')(?:"[^"]*"|'[^']*'|[^>"'])*>/gi, (_, a, b) => ` <i>${(a || b).replace(/[<>]/g, ' ')}</i> `);   // une affiche sans texte dessous : son texte de remplacement donne le nom
 function arbre(html) {
   const racine = { nom: '', de: 0, fin: html.length, enfants: [], pere: null }; let ici = racine;
   for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)) {
@@ -80,11 +85,11 @@ export function sienne(t, s, parmi = [s]) {
 
 // Les boutons et liens de billets d'une page. « precis » : vers une seule soirée ; sinon vers une boutique.
 function liensDeVente(corps, url, s) {
-  return ancres(corps).map(a => ({ ...a, u: absolu(a.href, url) })).filter(a => a.u && nue(a.u) !== nue(url) && !JAMAIS.test(hote(a.u))).flatMap(a => {
+  return ancres(corps).map(a => ({ ...a, u: absolu(a.href, url) })).filter(a => a.u && nue(a.u) !== nue(url) && !PAS_VENDEUR.test(hote(a.u))).flatMap(a => {
     const court = a.texte.length < 48, bouton = court && BOUTON.test(a.texte) && !PAS_BOUTON.test(a.texte) && !VIDE.test(a.texte);
     if (estGuichet(a.u)) return court && PAS_BOUTON.test(a.texte) ? [] : [{ ...a, precis: !LISTES.test(new URL(a.u).host + new URL(a.u).pathname) }];
     if (!bouton) return [];
-    if (hote(a.u) !== hote(url)) return [{ ...a, precis: !estBoutique(a.u) || /pages?\//.test(a.u) && parleAdresse(a.u, s.nom) >= 0.6 }];
+    if (hote(a.u) !== hote(url)) return !estBoutique(a.u) || parleAdresse(a.u, s.nom) >= 0.6 ? [{ ...a, precis: true }] : VENDEUR.test(hote(a.u).split('.').slice(-2).join('.')) || /^(tickets?|shop|billetterie|ticketing|kassa)\./.test(hote(a.u)) ? [{ ...a, precis: false }] : [];
     // Vendu sur le site lui-même, à une autre adresse : elle parle de cette soirée ou porte son numéro ; sinon c'est la page « Tickets » du menu.
     const c = new URL(a.u), sien = jours(s.debut).test(a.u) || parleAdresse(a.u, s.nom) >= 0.6, vend = /ticket|shop|billet|reserv|checkout|order|kauf|vente|kaarten|vvk/i.test(c.pathname + c.search);
     return sien || vend && /[/=](?!20\d\d(?:\D|$))(?:\d{4,}|[0-9a-f-]{16,})(?:[/?&]|$)/.test(a.u) ? [{ ...a, precis: true }] : vend ? [{ ...a, precis: false, dedans: true }] : [];
@@ -102,8 +107,8 @@ export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
     if (jours(s.debut).test(l.u)) note += 2;
     if (parleAdresse(l.u, s.nom) >= 0.6) note += mots(s.nom).length > 1 ? 3 : 1.5;
     if (carte && sienne(texte(carte), s, parmi)) note += 3;
-    else {   // le plus grand cadre qui n'a que ce bouton : s'il porte une autre date ou un autre nom, il est à une autre soirée
-      const k = cleDe(l.u), sa = [...tour].reverse().find(n => texte(n) && texte(n).length <= 1800 && liens.every(x => x.ou < n.de || x.fin > n.fin || cleDe(x.u) === k)), d = sa ? datesDe(texte(sa)) : new Set();
+    else {   // un cadre qui n'a que ce bouton : la date la plus proche n'est pas la sienne, ou il porte un autre nom ? il est à une autre soirée
+      const k = cleDe(l.u), seul = n => texte(n) && texte(n).length <= 1800 && liens.every(x => x.ou < n.de || x.fin > n.fin || cleDe(x.u) === k), sa = [...tour].reverse().find(seul), date = tour.find(n => seul(n) && datesDe(texte(n)).size), d = date ? datesDe(texte(date)) : new Set();
       if (d.size && ![...d].some(j => siens.has(j)) || sa && parmi.some(p => p.id !== s.id && parle(texte(sa), p.nom) >= 0.75 && parle(s.nom, p.nom) < 0.75)) note -= 4;
     }
     if (seule) { note += 1; if (premier && l.ou > h1 && note > 0) { note += 0.5; premier = false; } }
@@ -115,7 +120,7 @@ export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
   if (!r.vente && !seule) { const v = dansListePlate(tout, liens, s, parmi); if (v) r.vente = v; }
   // Rangé dans un script, pas dans un bouton : seulement s'il n'y en a qu'un, ou s'il porte son nom ou sa date.
   if (!r.vente && seule && !liens.some(l => l.precis)) {
-    const surs = [...new Map(adresses(html).map(u => absolu(u, url)).filter(u => u && estGuichet(u) && !JAMAIS.test(hote(u)) && !autreJour(u, s)).map(u => [cleDe(u), u])).values()], bons = surs.length === 1 ? surs : surs.filter(u => jours(s.debut).test(u) || parleAdresse(u, s.nom) >= 0.6);
+    const surs = [...new Map(adresses(html).map(u => absolu(u, url)).filter(u => u && estGuichet(u) && !PAS_VENDEUR.test(hote(u)) && !autreJour(u, s)).map(u => [cleDe(u), u])).values()], bons = surs.length === 1 ? surs : surs.filter(u => jours(s.debut).test(u) || parleAdresse(u, s.nom) >= 0.6);
     if (bons.length === 1) r.vente = bons[0];
   }
   if (!r.vente) {
@@ -126,7 +131,7 @@ export function cherche(html, url, s, { parmi = [s], seule = true } = {}) {
   return r;
 }
 // Les adresses écrites partout dans la page, même dans ses scripts : beaucoup de sites modernes y rangent le lien des billets.
-const adresses = html => [...new Set(String(html).replace(/\\u002F/gi, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&').match(/https?:\/\/[^\s"'<>\\)\]}]+/g) || [])];
+const adresses = html => [...new Set(String(html).replace(/\\u002F/gi, '/').replace(/\\\//g, '/').replace(/&quot;|&#0?34;/g, '"').replace(/&amp;/g, '&').match(/https?:\/\/[^\s"'<>\\)\]}]+/g) || [])];
 // Une liste sans cadres, où chaque soirée est suivie de son bouton : le texte entre deux boutons dit à qui est le second.
 function dansListePlate(corps, liens, s, parmi) {
   const l = liens.filter(a => a.precis && !autreJour(a.u, s)), bons = new Map(); let avant = 0, ordre = null;
@@ -188,12 +193,12 @@ export function gratuite(texte) {
   let h = +a[1]; if (/pm/i.test(a[3] || '') && h < 12) h += 12; if (h === 24 || h === 0) return { avant: 'minuit' };
   return h > 24 ? { gratuit: true } : { avant: `${h} h${a[2] && a[2] !== '00' ? ' ' + a[2] : ''}` };
 }
-const SUR_PLACE = /\b(?:abendkasse|tageskasse|(?:tickets?|entry|entrance|\d\s?€|€\s?\d+)[^.!?]{0,24} at the door|door ?(?:sales?|tickets?|only|price)|pay at the door|(?:billets?|billetterie|ventes?|caisse|paiement|r[èe]glement|entr[ée]e|tarifs?|prix|places?)[^.€\d]{0,24} sur place|sur place\s*[:=–-]?\s*\d{1,3}\s?(?:€|euros?)|caisse du soir|(?:paiement|billets?|caisse) (?:à|a) l['’]entr[ée]e|deurverkoop|(?:tickets?|kaarten) aan de (?:deur|kassa)|kein(?:en)? (?:vorverkauf|vvk)|no pre-?sales?|pas de pr[ée]ventes?|sans pr[ée]vente|geen voorverkoop)\b|\d\s?(?:€|euros?)\s*\(?\s*sur place\b/i;
+const SUR_PLACE = /\b(?:abendkasse|tageskasse|(?:tickets?|entry|entrance|\d\s?€|€\s?\d+)[^.!?]{0,24} at the door|door ?(?:sales?|tickets?|only|price)|pay at the door|(?:billets?|billetterie|ventes?|caisse|paiement|r[èe]glement|entr[ée]e|tarifs?|prix|places?)[^.€\d]{0,24} sur place|sur place[\s:=–/|-]*\d{1,3}(?:[.,]\d+)?\s?(?:€|euros?|chf|fr)|caisse du soir|(?:paiement|billets?|caisse) (?:à|a) l['’]entr[ée]e|deurverkoop|(?:tickets?|kaarten) aan de (?:deur|kassa)|kein(?:en)? (?:vorverkauf|vvk)|no pre-?sales?|pas de pr[ée]ventes?|sans pr[ée]vente|geen voorverkoop)\b|\d\s?(?:€|euros?)\s*\(?\s*sur place\b/i;
 const QUE_SUR_PLACE = /\b((?:nur|only) (?:abendkasse|at the door)|(?:abendkasse|at the door) only|kein(?:en)? (?:vorverkauf|vvk)|no pre-?sales?|pas de pr[ée]ventes?|sans pr[ée]vente|geen voorverkoop)\b/i;
 const LIBRE = /\b(spendenbasis|spendeneintritt|(?:gegen|auf) spende|by donation|donation[- ]based|prix libre|participation libre|vrije (?:gift|bijdrage))\b/i;   // on donne ce qu'on veut
 const RIEN_SUR_PLACE = /\b(keine abendkasse|no (?:tickets at the door|door ?sales?)|(?:pas de|aucune) (?:vente|billetterie|caisse)(?: de billets)? sur place|geen deurverkoop|no door)\b/i;
 const MONTANT = '(\\d{1,3}(?:[.,]\\d{1,2})?)', DEVISE = '(€|eur(?:o|os)?\\b|chf\\b|sfr\\b|fr\\.)';
-const PRIX = new RegExp(`\\b(eintritt|abendkasse|ak|kasse|entr[ée]e|sur place|tarifs?|prix|paf|door|entry|entrance|admission|toegang|entree|vvk|vorverkauf|pr[ée]ventes?|pre-?sale|early bird|regular|tickets?|billets?|dès|ab)\\b[^\\d€]{0,26}(?:${DEVISE}\\s?${MONTANT}|${MONTANT}\\s?(?:,-|\\.-|\\.–)?\\s?${DEVISE})`, 'giu');
+const PRIX = new RegExp(`\\b(eintritt|abendkasse|ak|kasse|entr[ée]e|sur place|tarifs?|prix|paf|door|entry|entrance|admission|toegang|entree|vvk|vorverkauf|pr[ée]ventes?|pr[ée]locations?|pre-?sale|early bird|regular|tickets?|billets?|dès|ab)\\b[^\\d€]{0,26}(?:${DEVISE}\\s?${MONTANT}|${MONTANT}\\s?(?:,-|\\.-|\\.–)?\\s?${DEVISE})`, 'giu');
 // Les prix écrits à côté d'un mot qui dit que c'est l'entrée. Renvoie le plus bas et la devise.
 export function prixEcrit(texte) {
   const l = [...String(texte || '').matchAll(PRIX)].filter(m => !/^.{0,18}\b(?:sold ?out|ausverkauft|uitverkocht|épuisée?s?|epuise)/i.test(texte.slice(m.index + m[0].length, m.index + m[0].length + 34))).map(m => ({ n: +(m[3] || m[4]).replace(',', '.'), d: /chf|fr/i.test(m[2] || m[5]) ? 'CHF' : '€' })).filter(x => x.n >= 3 && x.n <= 250);   // en dessous de 3 €, c'est le vestiaire ou la consigne
@@ -206,7 +211,7 @@ export function prixEcrit(texte) {
 export function litPage(html, url, s, { parmi = [s], seule = true } = {}) {
   const r = cherche(html, url, s, { parmi, seule }), texte = seule ? texteDe(html, s.nom) : blocDe(html, s, parmi);
   const ld = fichesLd(html, s.debut).filter(x => seule || parle(propre(x.name) || '', s.nom) >= 0.6), offres = ld.flatMap(x => [x.offers].flat()).flatMap(o => o?.offers ? [o.offers].flat() : [o]).filter(o => o && typeof o === 'object');
-  const ventes = [...new Set(offres.map(o => o.url && absolu(o.url, url)).filter(u => u && !JAMAIS.test(hote(u)) && hote(u) !== hote(url) && new URL(u).pathname.length > 1 && !autreJour(u, s)))];
+  const ventes = [...new Set(offres.map(o => o.url && absolu(o.url, url)).filter(u => u && !PAS_VENDEUR.test(hote(u)) && hote(u) !== hote(url) && new URL(u).pathname.length > 1 && !autreJour(u, s)))];
   if (!r.vente && ventes.length === 1) r.vente = ventes[0];
   const enStock = offres.some(o => /InStock|LimitedAvailability|PreSale|PreOrder/.test(o.availability)) && offres.some(o => +(o.price ?? o.lowPrice) > 0);
   const libre = ld.some(x => x.isAccessibleForFree === true) ? { gratuit: true } : gratuite(texte) || gratuite(s.nom);
@@ -219,7 +224,7 @@ export function litPage(html, url, s, { parmi = [s], seule = true } = {}) {
   if (LIBRE.test(texte) && r.acces !== 'libre') { r.acces = 'place'; r.prix = 'Prix libre'; }
   const boutons = seule ? ancres(html).filter(a => a.texte.length < 48 && (BOUTON.test(a.texte) || VIDE.test(a.texte))) : [], tout = /^\W*(?:sold[- ]?out|ausverkauft|uitverkocht|complet)\W*$/i;
   if (offres.length && offres.every(o => /SoldOut/.test(o.availability)) || !r.vente && boutons.length === 1 && tout.test(boutons[0].texte) || seule && VIDE.test(texteHtml(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]))
-    || !seule && !r.vente && VIDE.test(texte) && !/\b(phase|early|release|tier|vvk|presale|pr[ée]vente|contingent|kontingent)\b[^.!]{0,30}\b(sold|ausverkauft|uitverkocht|complet|épuisé)/i.test(texte)) r.complet = true;
+    || !seule && !r.vente && texte.length < 400 && VIDE.test(texte) && !/\b(phase|early|release|tier|vvk|presale|pr[ée]vente|contingent|kontingent)\b[^.!]{0,30}\b(sold|ausverkauft|uitverkocht|complet|épuisé)/i.test(texte)) r.complet = true;
   else if (offres.some(o => /InStock|LimitedAvailability/.test(o.availability))) r.stock = true;
   return Object.fromEntries(Object.entries(r).filter(([, x]) => x));
 }
@@ -228,7 +233,7 @@ export function litPage(html, url, s, { parmi = [s], seule = true } = {}) {
 export function pageDeLaSoiree(html, url, s, parmi = [s]) {
   const { corps, racine, texte } = decoupe(html), l = new Map(), siens = joursDe(s);
   for (const a of ancres(corps)) {
-    const u = absolu(a.href, url); if (!u || nue(u) === nue(url) || hote(u) !== hote(url) && !estGuichet(u) || new URL(u).pathname.length < 3 || /\.(jpe?g|png|webp|gif|svg|pdf|ics)$/i.test(new URL(u).pathname) || autreJour(u, s)) continue;
+    const u = absolu(a.href, url); if (!u || nue(u) === nue(url) || hote(u) !== hote(url) && !estGuichet(u) || new URL(u).pathname.length < 3 || /\.(jpe?g|png|webp|gif|svg|pdf|ics)$|\/(tickets?|shop|vvk|billetterie|kaarten|ticketshop|faq|kontakt|contact|privacy[\w-]*|datenschutz|impressum|imprint|agb|voorwaarden|terms[\w-]*|conditions|mentions-legales|disclaimer|cookies?|jobs|press|news|nieuws|blog|about|over-ons|voor-ai)\/?$/i.test(new URL(u).pathname) || autreJour(u, s)) continue;
     const tour = autour(racine, a.ou, a.fin), dit = parleAdresse(u, s.nom), carte = tour.find(n => texte(n) && parle(texte(n), s.nom) >= 0.75);
     let note = Math.max(parle(a.texte, s.nom), dit); if (note < 0.6) { if (!carte || !sienne(texte(carte), s, parmi)) continue; note = 0.6; }
     const date = tour.find(n => texte(n) && datesDe(texte(n)).size), d = date && texte(date).length < 1800 ? datesDe(texte(date)) : new Set();
@@ -247,10 +252,14 @@ const indices = (html, url, s, bloc) => {
 };
 
 // ---------- Le passage ----------
+// Un « lien de billetterie » qui n'est que l'accueil d'un site ou une page Facebook n'en est pas un : il devient la page officielle, où le vrai lien se cherche.
+const RESEAUX = /(^|\.)(facebook|fb|instagram|linktr|tiktok|youtube)\.(com|me|ee|be)$/;
+export const fausse = u => { const x = new URL(u), h = hote(u); return RESEAUX.test(h) || x.pathname === '/' && x.search.length < 3 && !x.hash && !/ticket|shop|billet/.test(h) && !VENDEUR.test(h.split('.').slice(-2).join('.')); };
 // À quel âge une page est à relire, selon le temps qui reste avant la soirée.
 export const perime = (s, maintenant = Date.now()) => { const h = (instant(s.debut) - maintenant) / HEURE; return h < 40 ? 3 * HEURE : h < 8 * 24 ? 20 * HEURE : 68 * HEURE; };
 
 export async function completeBillets(soirees, cache = {}, { exclues = new Set(), maintenant = Date.now(), budget = BUDGET, essai = false, lire = telecharge, robots = verifieRobots } = {}) {
+  for (const s of soirees) if (s.billetterie && fausse(s.billetterie)) { s.site ||= s.billetterie; delete s.billetterie; }
   const depart = Date.now(), notes = {}, files = new Map(), pages = new Map(), partage = new Map(), parHote = new Map();   // partage : page → les soirées qu'elle annonce
   const choix = s => [s.site, ...s.sources.map(x => x.url)].filter(u => u && ouvrable(u, exclues));
   for (const s of soirees) for (const u of new Set(choix(s))) { partage.set(u, [...(partage.get(u) || []), s]); parHote.set(hote(u), (parHote.get(hote(u)) || new Set()).add(s)); }
@@ -276,7 +285,9 @@ export async function completeBillets(soirees, cache = {}, { exclues = new Set()
       try {
         let html = await page(u), ou = u;
         const parmi = partage.get(u) || [s], maison = [...(parHote.get(hote(u)) || [s])], titres = texteHtml([html.match(/<title\b[^>]*>[\s\S]*?<\/title>/i)?.[0], html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i)?.[0]].join(' ')) || '';
-        const seule = u === s.billetterie || parmi.length === 1 && new URL(u).pathname.length > 1 && (jours(s.debut).test(u) || parleAdresse(u, s.nom) >= 0.5 || parle(titres, s.nom) >= 0.5);
+        const bouts = new URL(u).pathname.split('/').filter(Boolean), nomDuSite = mots(s.nom).some(m => m.length > 4 && cle(hote(u).replace(/[.-]/g, ' ')).replace(/ /g, '').includes(m));
+        // Son nom ou sa date dans l'adresse ou le titre ; une page de détail où sa date est écrite en haut ; ou le site d'un festival, qui porte son nom.
+        const seule = u === s.billetterie || parmi.length === 1 && (bouts.length ? jours(s.debut).test(u) || parleAdresse(u, s.nom) >= 0.5 || parle(titres, s.nom) >= 0.5 || bouts.length > 1 && !/^(agenda|programm?e?a?|programmation|events?|kalender|calendar|veranstaltungen|club|clubs|schedule|line-?up|dance|prog\.php)$/i.test(bouts.at(-1)) && [...datesDe(texteHtml(sansDecor(html)).slice(0, 2500))].some(j => joursDe(s).has(j)) : maison.length === 1 && nomDuSite);
         let r = litPage(html, u, s, { parmi: maison, seule }), bloc = seule ? null : blocDe(html, s, maison);
         if (!seule && !r.vente) {
           const p = pageDeLaSoiree(html, u, s, maison);
@@ -313,11 +324,11 @@ export function applique(soirees, notes, maintenant = Date.now()) {
     if (!r || !r.lu) continue;
     const seule = r.vente && portes.get(k(r.vente)).every(x => memeFete(x, s)), vente = seule ? r.vente : null, boutique = r.vente && !seule && !UNE_SEULE.test(r.vente) ? r.vente : r.boutique;
     if (r.page) s.site = r.page;
-    if (!s.billetterie && !s.guichet) {
-      if (vente) { s.billetterie = vente; faits.vente++; } else if (r.surPage) { s.billetterie = r.page || r.u; faits.vente++; } else if (boutique && r.acces !== 'libre') { s.guichet = boutique; faits.boutique++; }
-      if (s.billetterie || s.guichet) delete s.acces; else if (r.acces) { s.acces = r.acces; faits[r.acces]++; } else if (!r.programme && !s.acces) { s.acces = 'rien'; faits.rien++; }
+    if (!s.billetterie && !s.guichet && s.acces !== 'libre') {
+      if (vente) { s.billetterie = vente; faits.vente++; } else if (r.surPage) { s.billetterie = r.page || r.u; faits.vente++; } else if (boutique && r.acces !== 'libre' && r.prix !== 'Prix libre') { s.guichet = boutique; faits.boutique++; }
+      if (s.billetterie || s.guichet) { if (s.acces === 'place') s.caisse = true; delete s.acces; } else if (s.acces || r.acces) { s.acces ||= r.acces; faits[s.acces]++; } else if (!r.programme) { s.acces = 'rien'; faits.rien++; }
     }
-    if (s.billetterie || s.guichet) { if (r.enLigne) s.enLigne = true; else if (r.acces === 'place') s.caisse = true; }   // en plus des billets : rien, ou une caisse à l'entrée
+    if (s.billetterie || s.guichet) { if (r.enLigne) s.enLigne = true; else if (r.acces === 'place' && !s.enLigne) s.caisse = true; }   // en plus des billets : rien, ou une caisse à l'entrée
     if (s.acces === 'libre') s.prix ||= 'Gratuit';
     if (r.avant && !s.prix) s.prix = `Gratuit avant ${r.avant}${r.prix ? `, puis ${r.prix.replace(/^À partir de /, '')}` : ''}`;
     if (r.prix) s.prix ||= r.prix;

@@ -5,6 +5,8 @@
 // « officiel »: false = vue sur un agenda ou dans la presse, pas sur la page de l'orga.
 // « approx » : true = coordonnées de la commune, pas de la salle.
 // « attente » : true = repérée ailleurs. Elle n'apparaît que si le robot retrouve lui-même son nom et sa date sur la page officielle.
+// « guichet » : true = les billets sont sur la page citée, sans adresse directe ; une adresse = la boutique du lieu, où chercher la soirée dans la liste.
+// « acces » : « libre » (entrée gratuite) ou « place » (se paie à l'entrée). « caisse » : true = une caisse sur place en plus des billets. « enLigne » : true = rien à l'entrée.
 // « deduit » : le style n'est pas écrit sur la page, il vient de ce que jouent d'habitude le club ou les artistes. L'appli le dit.
 import { readFileSync } from 'node:fs';
 import { billetterie, cleBillet, dansPays, codePays, estGuichet, lienDeVente, telecharge, verifieRobots, texteHtml, jsonLd, finCalcul, nomSite } from '../outils.mjs';
@@ -68,7 +70,8 @@ export function traduis(e, relu = {}) {
   return {
     nom: e.nom, debut: e.debut, fin: e.fin || null, lieu: e.lieu || null, adresse: e.adresse || null, ville: e.ville || null, dep: e.dep || null, pays,
     lat: place ? e.lat : null, lon: place ? e.lon : null, precision: place && e.lieu && !e.approx ? 'exact' : 'ville',
-    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie || (estGuichet(e.lien) ? e.lien : relu?.vente)), ...(e.guichet ? { ticket: true } : {}),   // « guichet » : la billetterie est sur la page citée, sans adresse directe
+    ...classe(e.styles), deduit: e.deduit || null, lineup: e.lineup || [], orga: e.orga || [], prix: e.prix ? e.prix[0].toUpperCase() + e.prix.slice(1) : null, billetterie: billetterie(e.billetterie || (estGuichet(e.lien) ? e.lien : relu?.vente)), 
+    ...(e.guichet === true ? { ticket: true } : e.guichet ? { boutique: billetterie(e.guichet) } : {}), acces: e.acces || null, caisse: e.caisse || null, enLigne: e.enLigne || null,
     insta: insta(e.lien) ? billetterie(e.lien) : null, site: insta(e.lien) || e.officiel === false ? null : new URL(e.lien).href, statut: relu?.statut || e.statut || null, vu: relu?.vu > e.vu ? relu.vu : e.vu,
     source: { nom: insta(e.lien) ? 'Instagram' : nomSite(e.lien), url: new URL(e.lien).href },
   };

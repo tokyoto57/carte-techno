@@ -191,6 +191,7 @@ function assemble(g) {
   }
   // La page officielle est parfois déjà celle du vendeur : le bouton doit dire « Billetterie ».
   const achat = premier(vente, 'billetterie') || [...lien.map(f => f.site), ...sources.map(x => x.url)].find(estGuichet) || null;
+  const relevee = lien.find(f => f.src === 'manuel' && f.acces);   // « gratuit » ou « caisse sur place » lu à la main sur la page de l'orga : pas de bouton billetterie
   const e = {
     id: createHash('sha1').update(`${sources.map(s => s.url).sort()[0]}|${horaire.debut}`).digest('hex').slice(0, 10),   // une même page peut annoncer plusieurs dates
     nom: nomme(premier(nom, 'nom'), g), debut: horaire.debut, fin,
@@ -198,7 +199,7 @@ function assemble(g) {
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
     festival: estFestival(nomme(premier(nom, 'nom'), g), horaire.debut, fin, g.some(f => /raveparty\.fr\/festival\//.test(f.source.url) || f.festival)) || null,
-    lineup, orga, prix: premier(vente, 'prix'), billetterie: achat, guichet: achat ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site') || lien.map(f => f.siteWeb).find(u => u && !PAS_OFFICIEL.test(new URL(u).host) && !estGuichet(u)) || null, insta: premier(lien, 'insta'), statut, acces: premier(lien, 'acces'), sources,
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: achat, guichet: achat || relevee ? null : premier(lien, 'boutique') || (lien.find(f => f.ticket)?.source.url ?? null), site: premier(lien, 'site') || lien.map(f => f.siteWeb).find(u => u && !PAS_OFFICIEL.test(new URL(u).host) && !estGuichet(u)) || null, insta: premier(lien, 'insta'), statut, acces: achat ? null : relevee?.acces || premier(lien, 'acces'), caisse: premier(lien, 'caisse'), enLigne: premier(lien, 'enLigne'), sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;

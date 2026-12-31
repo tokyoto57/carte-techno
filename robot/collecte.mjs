@@ -74,7 +74,7 @@ await placeAdresses(fiches);
 const soirees = gardeIds(fusionne(fiches), lis('../data/soirees.json', {}).soirees || []);
 // Comment on entre : le robot ouvre la page des soirées sans lien de billetterie, et celles d'aujourd'hui et de demain pour savoir si c'est complet.
 const refusees = new Set(lis('../data/manuel.json', []).filter(e => e.relire === false && e.lien).map(e => new URL(e.lien).href));
-const notes = await completeBillets(soirees, lis('cache/billets.json', {}), { exclues: refusees, essai: true }).catch(e => { console.error(`✗ billets : ${e.message}`); return null; });
+const notes = await completeBillets(soirees, lis('cache/billets.json', {}), { exclues: refusees }).catch(e => { console.error(`✗ billets : ${e.message}`); return null; });
 if (notes) writeFileSync(ici('cache/billets.json'), '{\n' + Object.entries(notes).map(([id, n]) => `${JSON.stringify(id)}:${JSON.stringify(n)}`).join(',\n') + '\n}\n');
 for (const p of passages) {
   p.etat.nb = fiches.filter(f => f.src === p.etat.id).length;

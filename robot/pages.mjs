@@ -94,6 +94,7 @@ ${corps.replace(/>[^<]+/g, typo)}
 `;
 }
 
+const ENTREES = { libre: 'Entrée gratuite', place: 'Caisse sur place', rien: 'Pas de billetterie trouvée' };
 const STATUTS = { complet: 'Complet', annule: 'Annulé', reporte: 'Reporté' };
 function ligne({ s, km }, ville) {
   const ici = s.ville && cle(s.ville) === cle(ville.nom), loin = Math.round(km), de = s.debut.slice(0, 10), fin = s.fin && s.fin.slice(0, 10) > de && finCalcul(s) - Date.parse(de) > 36 * 36e5 ? ` jusqu'au ${long(s.fin)}` : '';
@@ -105,7 +106,7 @@ function ligne({ s, km }, ville) {
 <div><h3>${h(s.nom)}</h3>
 <p>${h(ou)}${ici || loin < 2 ? '' : `, à ${loin} km`}</p>
 <p>${h(styles(s))}</p>${s.lineup?.length ? `\n<p>Avec ${h(s.lineup.slice(0, 10).join(', '))}${s.lineup.length > 10 ? ` et ${pluriel(s.lineup.length - 10, 'autre')}` : ''}</p>` : ''}
-<p>${[s.statut && `<strong>${STATUTS[s.statut] || h(s.statut)}</strong>`, h(heure(s.debut) ? `${heure(s.debut)}${fin}` : `Heure non précisée${fin}`), h(s.prix || 'Prix non précisé'), s.billetterie ? a(`Billetterie ${vendeur(s.billetterie)}`, s.billetterie) : s.guichet && a(`Billetterie par ${s.sources.find(x => x.url === s.guichet)?.nom || 'Oazis'}`, s.guichet)].filter(Boolean).join('. ')}</p>
+<p>${[s.statut && `<strong>${STATUTS[s.statut] || h(s.statut)}</strong>`, h(heure(s.debut) ? `${heure(s.debut)}${fin}` : `Heure non précisée${fin}`), h(s.prix || 'Prix non précisé'), s.billetterie ? a(`Billetterie ${vendeur(s.billetterie)}`, s.billetterie) : s.guichet ? a(`Billetterie par ${s.sources.find(x => x.url === s.guichet)?.nom || vendeur(s.guichet)}`, s.guichet) : ENTREES[s.acces], s.enLigne ? 'Rien ne se vend sur place' : s.caisse && 'Caisse sur place aussi'].filter(Boolean).join('. ')}</p>
 <p class="source">${s.sources.length > 1 ? 'Sources' : 'Source'} : ${sources}</p></div>
 </li>`;
 }

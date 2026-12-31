@@ -95,8 +95,8 @@ function filtre() {
     return l.sort((x, y) => etat.centre ? (distance(x) ?? 1e9) - (distance(y) ?? 1e9) : n.get(y) - n.get(x) || x.nom.localeCompare(y.nom));
   }
   const l = soirees.filter(s => passe.temps(s, b) && passe.lieu(s) && passe.genre(s) && passe.style(s));
-  if (etat.tri === 'distance' && etat.centre) l.sort((a, b) => (distance(a) ?? 1e9) - (distance(b) ?? 1e9) || debutDe(a) - debutDe(b));
-  return l;
+  if (etat.tri === 'distance' && etat.centre) l.sort((a, b) => fermee(a) - fermee(b) || (distance(a) ?? 1e9) - (distance(b) ?? 1e9) || debutDe(a) - debutDe(b));
+  return l;   // sinon l'ordre de parJour, posé au chargement
 }
 
 // ---------- Boîtes ----------
@@ -130,21 +130,27 @@ const plusieursJours = s => !!s.fin && (moment(s.fin) - debutDe(s) > 30 * 36e5 |
 const loin = s => { const d = distance(s); return d == null ? null : d < 1 ? 'à côté' : `${Math.round(d)}\u00a0km`; };
 const repere = () => etat.centre.nom === 'Ma position' ? 'toi' : etat.centre.nom;   // « à 12 km de Metz »
 const STATUTS = { annule: 'Annulée', reporte: 'Reportée', complet: 'Complet' };
+const fermee = s => s.statut === 'complet' || s.statut === 'annule';
+const enCours = s => plusieursJours(s) && iso(debutDe(s)) < iso(new Date());   // un festival commencé un autre jour : c'est sa fin qui compte
+// Jour par jour. Ce qui a déjà commencé compte pour aujourd'hui, et les soirées complètes ou annulées passent à la fin de leur jour.
+const parJour = l => l.map(s => ({ s, d: +debutDe(s) })).map(x => ({ ...x, j: iso(new Date(Math.max(x.d, Date.now()))) })).sort((a, b) => a.j.localeCompare(b.j) || fermee(a.s) - fermee(b.s) || a.d - b.d).map(x => x.s);
+// En deux mots, pour la liste : comment on entre quand il n'y a pas de billets à prendre.
+const sansBillet = s => s.billetterie || s.guichet || s.statut ? null : s.acces === 'libre' ? 'Gratuit' : s.acces === 'place' ? !s.prix ? 'Caisse sur place' : /libre|gratuit/i.test(s.prix) ? s.prix.split(',')[0] : `${s.prix} sur place` : 'Pas de billetterie';
 // Complet : les places en revente se cherchent sur TicketSwap. Sa recherche ne comprend que des mots courts : l'artiste ou l'orga cité dans le titre, sinon le début du titre.
 const motRevente = s => [...(s.lineup || []), ...(s.orga || [])].find(n => cle(n).length > 2 && ` ${cle(s.nom)} `.includes(` ${cle(n)} `)) || s.nom.split(/\s[–|x-]\s|[:,(]|\spres\.?\s/i)[0].trim();
 
 function ticket(s) {
-  const d = debutDe(s);
-  return el('span', { class: 'ticket', papier: couleur(s) }, jourCourt(d), el('b', {}, String(d.getDate())), moisCourt(d));
+  const suite = enCours(s), d = suite ? moment(s.fin) : debutDe(s);
+  return el('span', { class: 'ticket', papier: couleur(s) }, suite ? 'jusqu’au' : jourCourt(d), el('b', {}, String(d.getDate())), moisCourt(d));
 }
 function ligne(s) {
-  const styles = nomsStyles(s), an = debutDe(s).getFullYear();
-  return el('li', {}, el('button', { class: `soiree${s.statut === 'annule' ? ' annule' : ''}`, onclick: () => ouvreFlyer(s) },
+  const styles = nomsStyles(s), an = debutDe(s).getFullYear(), etiquette = STATUTS[s.statut] || sansBillet(s);
+  return el('li', {}, el('button', { class: `soiree${fermee(s) ? ' fermee' : ''}${s.statut === 'annule' ? ' annule' : ''}`, onclick: () => ouvreFlyer(s) },
     ticket(s),
     el('span', {},
       el('h3', {}, s.nom),
-      el('p', {}, [endroit(s), loin(s), plusieursJours(s) ? `jusqu’au ${jourMois(moment(s.fin))}` : null, debutDe(s) - new Date() > 300 * JOUR ? String(an) : null].filter(Boolean).join(' – ')),
-      el('p', { class: 'quoi' }, s.partie ? 'Plus sur la carte, à vérifier' : [STATUTS[s.statut], styles.slice(0, 3).join(', ') + (styles.length > 3 ? ` +${styles.length - 3}` : '')].filter(Boolean).join(' – ')),
+      el('p', {}, [endroit(s), loin(s), enCours(s) ? `commencé le ${jourMois(debutDe(s))}` : plusieursJours(s) ? `jusqu’au ${jourMois(moment(s.fin))}` : null, debutDe(s) - new Date() > 300 * JOUR ? String(an) : null].filter(Boolean).join(' – ')),
+      el('p', { class: 'quoi' }, s.partie ? 'Plus sur la carte, à vérifier' : [etiquette && el('b', {}, etiquette), etiquette && ' – ', styles.slice(0, 3).join(', ') + (styles.length > 3 ? ` +${styles.length - 3}` : '')]),
       agenda.etiquettes(s.id))));
 }
 
@@ -227,6 +233,20 @@ function ouvreFlyer(s) {
   ouvre('flyer', () => rendFlyer(s));
   if (carte && large.matches && s.lat != null) carte.easeTo({ center: [s.lon, s.lat], zoom: Math.max(carte.getZoom(), 9), offset: [250, 0] });   // le flyer couvre la gauche de la carte
 }
+// Le gros bouton noir ne sert qu'à acheter une place. Sans billetterie, le flyer dit comment on entre, et la page d'origine reste un lien à part.
+function entree(s, insta, page) {
+  const achat = s.billetterie || s.guichet, proche = debutDe(s) - Date.now() < 40 * 36e5, complet = s.statut === 'complet', bouton = (href, texte, suite, vide) => el('a', { class: `billet${vide ? ' vide-billet' : ''}`, href, target: '_blank', rel: 'noopener' }, texte, el('small', {}, suite));
+  const chez = s.guichet && !s.billetterie && s.sources.find(x => x.url === s.guichet), ou = s.billetterie ? domaine(s.billetterie) : /^Oazis/.test(chez?.nom) || chez && !/\/cities\//.test(s.guichet) ? `par la page ${chez.nom} ${s.festival ? 'du festival' : 'de la soirée'}` : achat && `${chez?.nom || domaine(s.guichet)}, cherche-la dans la liste`;
+  const annonce = insta && !s.site ? bouton(insta, 'Voir l’annonce', 'Instagram', true) : s.site && !(achat && memeLien(achat, s.site)) ? bouton(s.site, 'Page officielle', domaine(s.site), true) : page && bouton(page.url, 'Voir l’annonce', s.partie ? domaine(page.url) : page.nom, true);
+  if (s.statut === 'annule' || s.partie) return [annonce];
+  const revente = complet && bouton(`https://www.ticketswap.fr/search?query=${encodeURIComponent(motRevente(s))}`, 'Place en revente', 'à chercher sur ticketswap.fr');
+  if (achat) {
+    const note = [!complet && proche && (s.enVente ? `Encore en vente d’après sa page, vue le ${dateHeure(new Date(s.enVente))}.` : 'Places restantes : à voir sur la billetterie.'), !complet && (s.enLigne ? 'Rien ne se vend sur place.' : s.caisse && 'Il y a aussi une caisse sur place.')].filter(Boolean).join(' ');
+    return [revente, bouton(achat, 'Billetterie', complet ? `${ou}, annoncée complète` : ou, complet), note && el('p', { class: 'astuce' }, note)];
+  }
+  const [titre, suite] = s.acces === 'libre' ? ['Entrée gratuite', 'pas de billet à prendre'] : s.acces === 'place' ? ['Caisse sur place', 'pas de prévente trouvée'] : ['Pas de billetterie', 'aucune trouvée : vérifie sur sa page si ça se paie à l’entrée'];
+  return [revente, !complet && el('p', { class: 'entree' }, titre, el('small', {}, suite)), annonce];
+}
 function rendFlyer(s) {
   const d = debutDe(s), f = s.fin && moment(s.fin), plusieurs = plusieursJours(s);
   const horaires = sansHeure(s.debut) ? 'Heure non précisée' : `${heure(s.debut)}${s.fin && !sansHeure(s.fin) && !plusieurs ? ` à ${heure(s.fin)}` : ', fin non précisée'}`;
@@ -241,9 +261,9 @@ function rendFlyer(s) {
   $('#flyer').style.setProperty('--papier', couleur(s));
   remplis($('#flyer'),
     el('button', { class: 'fermer', 'aria-label': 'Fermer' }, '×'),
-    el('p', { class: /[éû]/.test(moisCourt(plusieurs ? f : d)) ? 'jour accent' : 'jour' }, el('small', {}, plusieurs ? `du ${dateLongue(d)} au ${dateLongue(f)} ${f.getFullYear()}` : `${dateLongue(d)} ${d.getFullYear()}`),
+    el('p', { class: `jour${/[éû]/.test(moisCourt(d) + (plusieurs ? moisCourt(f) : '')) ? ' accent' : ''}${plusieurs && d.getMonth() !== f.getMonth() ? ' long' : ''}` }, el('small', {}, plusieurs ? `du ${dateLongue(d)} au ${dateLongue(f)} ${f.getFullYear()}` : `${dateLongue(d)} ${d.getFullYear()}`),
       plusieurs ? `${d.getDate()}${d.getMonth() !== f.getMonth() ? ' ' + moisCourt(d).replace('.', '') : ''}–${f.getDate()} ${moisCourt(f).replace('.', '')}` : `${d.getDate()} ${moisCourt(d).replace('.', '')}`),
-    el('p', { class: 'heures' }, plusieurs && !sansHeure(s.debut) ? `Ouverture ${heure(s.debut)}` : horaires),
+    el('p', { class: 'heures' }, enCours(s) ? `En cours, jusqu’au ${dateLongue(f)}${sansHeure(s.fin) ? '' : `, ${heure(s.fin)}`}` : plusieurs && !sansHeure(s.debut) ? `Ouverture ${heure(s.debut)}` : horaires),
     s.statut && el('p', { class: 'statut' }, STATUTS[s.statut]),
     el('h2', { id: 'flyerNom' }, s.nom),
     el('p', { class: 'endroit' }, endroit(s), s.dep && s.ville ? ` (${s.dep})` : ''),
@@ -254,16 +274,7 @@ function rendFlyer(s) {
       el('div', {}, el('dt', {}, 'Line-up'), el('dd', {}, s.lineup ? lineup(s.lineup) : 'non précisé')),
       el('div', {}, el('dt', {}, 'Entrée'), el('dd', {}, s.prix || 'non précisé')),
       s.orga && el('div', {}, el('dt', {}, 'Orga'), el('dd', {}, s.orga.join(', ')))),
-    s.billetterie
-      ? el('a', { class: 'billet', href: s.billetterie, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, domaine(s.billetterie)))
-      : s.guichet
-        ? el('a', { class: 'billet', href: s.guichet, target: '_blank', rel: 'noopener' }, 'Billetterie', el('small', {}, /\/cities\//.test(s.guichet) ? `${s.sources.find(x => x.url === s.guichet)?.nom || domaine(s.guichet)}, cherche-la dans la liste` : `par la page ${s.sources.find(x => x.url === s.guichet)?.nom || 'Oazis'} ${s.festival ? 'du festival' : 'de la soirée'}`))
-      : insta
-        ? el('a', { class: 'billet', href: insta, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, 'Instagram, pas de billetterie trouvée'))
-        : s.site
-          ? el('a', { class: 'billet', href: s.site, target: '_blank', rel: 'noopener' }, 'Page officielle', el('small', {}, `${domaine(s.site)}, billets dessus s’il y en a`))
-          : page && el('a', { class: 'billet', href: page.url, target: '_blank', rel: 'noopener' }, 'Voir l’annonce', el('small', {}, s.partie ? domaine(page.url) : `${page.nom}, billets dessus s’il y en a`)),
-    s.statut === 'complet' && el('a', { class: 'billet revente', href: `https://www.ticketswap.fr/search?query=${encodeURIComponent(motRevente(s))}`, target: '_blank', rel: 'noopener' }, 'Place en revente', el('small', {}, 'à chercher sur ticketswap.fr')),
+    entree(s, insta, page),
     agenda.pourFlyer(s),
     el('div', { class: 'actions' },
       trajet ? lien('Itinéraire', trajet) : el('span', {}, 'Lieu à venir'),
@@ -550,7 +561,7 @@ function poseCarte(recadre, vif) {
   }
   const b = enBoites() && bornes(), somme = l => l.reduce((n, x) => n + datesBoite(x, b).length, 0);
   carte.getSource('soirees').setData({ type: 'FeatureCollection', features: [...lieux.values()].map(l => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [l[0].lon, l[0].lat] },
-    properties: { ids: l.map(s => s.id).join(','), n: b ? somme(l) : l.length, c: couleur(l[0]), flou: l.every(s => s.precision === 'ville'), gens: !b && l.some(s => agenda.gens(s.id)), ...(b && { nom: l.length > 1 ? `${l.length} boîtes` : l[0].nom }) } })) });
+    properties: { ids: l.map(s => s.id).join(','), n: b ? somme(l) : l.length, c: !b && l.every(fermee) ? '#9aa0a6' : couleur(l.find(s => !fermee(s)) || l[0]), flou: l.every(s => s.precision === 'ville'), gens: !b && l.some(s => agenda.gens(s.id)), ...(b && { nom: l.length > 1 ? `${l.length} boîtes` : l[0].nom }) } })) });
   const c = etat.centre, zone = autour() ? cercle(c, etat.rayon) : null;
   carte.getSource('zone').setData({ type: 'FeatureCollection', features: [c && { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } }, zone && { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: zone } }].filter(Boolean) });
   // Pendant qu'on glisse, la carte ne bouge que si le cercle va sortir de l'écran ; elle se recadre quand on lâche.
@@ -618,7 +629,7 @@ async function charge() {
   suivi = e; comptes = c;
   villes = [...v.map(([nom, dep, lat, lon, hab]) => ({ nom, dep, lat, lon, hab, cles: [cle(nom)] })),
     ...w.map(([nom, pays, lat, lon, hab, autres]) => ({ nom, pays, lat, lon, hab, cles: [nom, ...(autres || '').split('|')].filter(Boolean).map(cle) }))];
-  soirees = s?.soirees || [];
+  soirees = parJour(s?.soirees || []);
   if (!soirees.length) {
     $('#titre').textContent = $('#compteur').textContent = s ? 'Première collecte en cours' : 'Pas de connexion';
     $('#soirees').replaceChildren(el('li', { class: 'vide' }, el('p', {}, s ? 'Le robot passe sur les sources. Rouvre l’appli dans quelques minutes.' : 'Rouvre l’appli une fois connecté : elle marchera ensuite hors ligne.')));
