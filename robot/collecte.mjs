@@ -5,6 +5,7 @@ import { centreVille, finCalcul, finCredible, instant, Refus } from './outils.mj
 import { fusionne, gardeIds } from './fusion.mjs';
 import { placeAdresses } from './adresses.mjs';
 import { relieBoites } from './boites.mjs';
+import { completeBillets } from './billets.mjs';
 import programmes from './sources/boites.mjs';
 import stagedates from './sources/stagedates.mjs';
 import oazis from './sources/oazis.mjs';
@@ -71,6 +72,10 @@ const passages = await Promise.all(SOURCES.map(passe));
 const fiches = passages.flatMap(p => p.fiches).map(finCredible).filter(f => finCalcul(f) > Date.now() && instant(f.debut) < Date.now() + 3 * 365 * 864e5);
 await placeAdresses(fiches);
 const soirees = gardeIds(fusionne(fiches), lis('../data/soirees.json', {}).soirees || []);
+// Comment on entre : le robot ouvre la page des soirées sans lien de billetterie, et celles d'aujourd'hui et de demain pour savoir si c'est complet.
+const refusees = new Set(lis('../data/manuel.json', []).filter(e => e.relire === false && e.lien).map(e => new URL(e.lien).href));
+const notes = await completeBillets(soirees, lis('cache/billets.json', {}), { exclues: refusees, essai: true }).catch(e => { console.error(`✗ billets : ${e.message}`); return null; });
+if (notes) writeFileSync(ici('cache/billets.json'), '{\n' + Object.entries(notes).map(([id, n]) => `${JSON.stringify(id)}:${JSON.stringify(n)}`).join(',\n') + '\n}\n');
 for (const p of passages) {
   p.etat.nb = fiches.filter(f => f.src === p.etat.id).length;
   console.log(`${p.etat.etat === 'ok' ? '✓' : '·'} ${p.etat.nom} : ${p.etat.nb} soirées${p.etat.message ? ` (${p.etat.message})` : ''}`);

@@ -156,6 +156,7 @@ export function estFestival(nom, debut, fin, dit) {
   return !!long && !/-(12-3\d|01-01)/.test(debut) || !!dit && !/\s(à|au|aux)\s/i.test(nom);   // « Nina Kraviz au Poney Club » : un concert, même rangé avec les festivals
 }
 
+const PAS_OFFICIEL = /(^|\.)(facebook|fb|instagram|linktr|tiktok|hardtours|feierreisen|festicket|partyflock|ra|shotgun)\.(com|me|ee|de|nl|co|live)$/;   // un réseau, un agenda ou un voyagiste n'est pas la page de l'orga
 const VENDEURS = new Set(['openagenda', 'billetteries', 'stagedates', 'ticketmaster']);
 const crie = s => !!s && s.length > 4 && s === s.toUpperCase();   // « LE BATACLAN » : à source égale, on préfère « Le Bataclan »
 
@@ -197,7 +198,7 @@ function assemble(g) {
     lat: lieu.lat ?? null, lon: lieu.lon ?? null, precision: lieu.precision,
     styles: connus.filter(s => s !== 'autre' || autres.length || connus.length === 1), autres, deduit: dits.length ? null : premier(lien, 'deduit'),
     festival: estFestival(nomme(premier(nom, 'nom'), g), horaire.debut, fin, g.some(f => /raveparty\.fr\/festival\//.test(f.source.url) || f.festival)) || null,
-    lineup, orga, prix: premier(vente, 'prix'), billetterie: achat, guichet: achat ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site'), insta: premier(lien, 'insta'), statut, sources,
+    lineup, orga, prix: premier(vente, 'prix'), billetterie: achat, guichet: achat ? null : lien.find(f => f.ticket)?.source.url ?? null, site: premier(lien, 'site') || lien.map(f => f.siteWeb).find(u => u && !PAS_OFFICIEL.test(new URL(u).host) && !estGuichet(u)) || null, insta: premier(lien, 'insta'), statut, acces: premier(lien, 'acces'), sources,
   };
   for (const k of Object.keys(e)) if (e[k] === null || (Array.isArray(e[k]) && !e[k].length)) delete e[k];   // absent = « non précisé » dans l'appli
   return e;
