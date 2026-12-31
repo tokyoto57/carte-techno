@@ -794,16 +794,17 @@ test('Billets : le bon bouton sur la page d’une soirée, dans un programme, ou
   // L'accueil d'un site ou une page Facebook n'est pas une billetterie.
   assert.deepEqual(['https://www.fcknyefestival.com/', 'https://www.facebook.com/share/1E44/', 'https://robertjohnson.ticket.io/', 'https://shop.example.com/', 'https://x.example/tickets'].map(fausse), [true, true, false, false, false]);
   // Le passage entier, avec la page « Tickets » du menu : son lien s'il y est, sinon la boutique.
-  const pages = { 'https://c.example/events/welcome-2027': '<h1>WELCOME 2027</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/events/this-is': '<h1>This Is Zuurii</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/tickets/': '<h1>Tickets</h1><div><h3>Welcome 2027</h3><p>31.12.</p><a href="https://c.ticket.io/AbCdEf12/">Ticket</a></div><div><h3>Autre</h3><p>02.01.</p><a href="https://c.ticket.io/XxCdEf12/">Ticket</a></div>' };
-  const soirs = () => [S('q1', 'WELCOME 2027', '2026-12-31T23:00', { sources: [{ url: 'https://c.example/events/welcome-2027' }] }), S('q2', 'This Is Zuurii', '2027-01-01T23:00', { sources: [{ url: 'https://c.example/events/this-is' }] })], dire = console.log, t0 = Date.parse('2026-12-31T12:00Z');
+  const dans = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), ecrit = j => `${j.slice(8)}.${j.slice(5, 7)}.`;   // des dates qui avancent avec le calendrier
+  const pages = { 'https://c.example/events/welcome-2027': '<h1>WELCOME 2027</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/events/this-is': '<h1>This Is Zuurii</h1><p>House et techno toute la nuit, deux salles, dès 23 heures.</p><a href="/tickets/">TICKETS</a>', 'https://c.example/tickets/': `<h1>Tickets</h1><div><h3>Welcome 2027</h3><p>${ecrit(dans(4))}</p><a href="https://c.ticket.io/AbCdEf12/">Ticket</a></div><div><h3>Autre</h3><p>${ecrit(dans(6))}</p><a href="https://c.ticket.io/XxCdEf12/">Ticket</a></div>` };
+  const soirs = () => [S('q1', 'WELCOME 2027', `${dans(4)}T23:00`, { sources: [{ url: 'https://c.example/events/welcome-2027' }] }), S('q2', 'This Is Zuurii', `${dans(5)}T23:00`, { sources: [{ url: 'https://c.example/events/this-is' }] })], dire = console.log;
   console.log = () => {};
   try {
-    const un = soirs(), notes = await completeBillets(un, {}, { maintenant: t0, lire: async u => pages[u], robots: async () => {} });
+    const un = soirs(), notes = await completeBillets(un, {}, { lire: async u => pages[u], robots: async () => {} });
     assert.deepEqual([un[0].billetterie, un[1].billetterie, un[1].guichet], ['https://c.ticket.io/AbCdEf12/', undefined, 'https://c.example/tickets/']);
     // Relue plus tard, la page se charge à moitié : le lien connu reste une fois, puis s'en va.
-    const vide = { maintenant: Date.now() + 9 * 36e5, lire: async () => '<h1>Chargement en cours, merci de patienter quelques instants</h1>', robots: async () => {} }, deux = soirs(), n2 = await completeBillets(deux, notes, vide);
+    const vide = { maintenant: Date.now() + 21 * 36e5, lire: async () => '<h1>Chargement en cours, merci de patienter quelques instants</h1>', robots: async () => {} }, deux = soirs(), n2 = await completeBillets(deux, notes, vide);
     assert.equal(deux[0].billetterie, 'https://c.ticket.io/AbCdEf12/'); assert.equal(n2.q1.perdu, true);
-    const trois = soirs(); await completeBillets(trois, n2, { ...vide, maintenant: Date.now() + 18 * 36e5 }); assert.deepEqual([trois[0].billetterie, trois[0].acces], [undefined, 'rien']);
+    const trois = soirs(); await completeBillets(trois, n2, { ...vide, maintenant: Date.now() + 42 * 36e5 }); assert.deepEqual([trois[0].billetterie, trois[0].acces], [undefined, 'rien']);
   } finally { console.log = dire; }
 });
 
