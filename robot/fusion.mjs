@@ -38,6 +38,7 @@ export function memeSoiree(a, b) {
   const A = infos(a), B = infos(b), billetA = A.billet, billetB = B.billet;
   if (billetA && billetA === billetB) return true;
   if (A.nuit !== B.nuit && !((A.long || B.long) && A.debut < B.fin && B.debut < A.fin)) return false;
+  if (a.cede !== b.cede && ANNEXE.test(A.nom) !== ANNEXE.test(B.nom)) return false;   // l'aftershow d'un festival n'est pas le festival de Techno Airlines
   const placees = a.lat != null && b.lat != null, km = placees ? distanceKm(a, b) : Infinity;
   const memeVille = !!a.ville && A.ville === B.ville;
   // Oazis réunit plusieurs agendas et renomme parfois la soirée : même billetterie, ou même salle à la même heure, c'est la même.
@@ -57,8 +58,8 @@ export function memeSoiree(a, b) {
   if (placees && a.precision === 'exact' && b.precision === 'exact' && a.lieu && b.lieu && !memeSalle(a, b)) return (km < 12 || memeVille) && (artistes >= 2 || r >= 0.6 && partages(a, b).length >= 2);
   // Une des deux fiches ne dit pas où c'est : il faut le même nom ET la même heure.
   if ((!a.ville && a.lat == null) || (!b.ville && b.lat == null)) return (r === 1 || artistes >= 3) && Math.abs(A.debut - B.debut) <= 36e5;
-  // Techno Airlines écrit « Paris » ou « Amsterdam » pour un festival de banlieue : même nom, même jour, à moins de 40 km, c'est le même.
-  if ((a.cede || b.cede) && km < 40 && r === 1 && partages(a, b).join('').length >= 5) return true;
+  // Techno Airlines écrit « Paris » ou « Amsterdam » pour un festival de banlieue : même nom, même jour, à moins de 40 km, c'est le même. Pareil si l'autre page vend ses jours un par un (« Complex Festival - Day 1 »).
+  if ((a.cede || b.cede) && km < 40 && (r === 1 && partages(a, b).join('').length >= 5 || sansJour(A.nom) === sansJour(B.nom))) return true;
   const proches = memeVille || (placees && km < 12);
   if (proches && (r >= 0.6 || artistes >= 2)) return true;
   // « Paris » sans adresse pour une salle de banlieue : même heure, même nom et au moins deux artistes en commun.
@@ -66,6 +67,8 @@ export function memeSoiree(a, b) {
 }
 
 const serre = t => t.replace(/ /g, '');
+const ANNEXE = /\b(after ?show|after ?party|pre ?party|warm ?up)\b/;
+const sansJour = t => t.replace(/\b(?:(?:day|jour|tag|dag) ?\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day|vendredi|samedi|dimanche|freitag|samstag|sonntag|vrijdag|zaterdag|zondag|20\d\d)\b/g, ' ').replace(/ +/g, ' ').trim();
 const BANAL = new Set('club klub salle halle hall parc park expo expos exposition expositions theatre centre center zentrum arena stadion festival cafe studio grand grande open'.split(' '));
 const memeSalle = (a, b) => {
   if (!a.lieu || !b.lieu) return false;

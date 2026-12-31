@@ -75,7 +75,7 @@ Si l'adresse du site change : `SITE` dans `robot/pages.mjs`, les trois adresses 
 ## Règles du robot
 
 - Rien d'inventé : une info absente reste absente, l'appli affiche « non précisé ». Les prix et horaires estimés par un site ne sont pas repris.
-- Chaque soirée garde le lien vers ses pages d'origine et sa date de vérification.
+- Chaque soirée garde le lien vers ses pages d'origine et sa date de vérification. Cette date est celle du jour où la page a vraiment été lue (ou retrouvée dans la liste du site), pas celle du passage du robot.
 - Un refus (connexion, blocage, robots.txt) arrête la source. Pas de contournement. Une page « Security check » compte comme un refus, même si le site la sert comme une page normale.
 - Les sites qui ont dit non (contrôle anti-robot, ou conditions qui demandent un accord) sont listés dans `SANS_ROBOT` (`robot/outils.mjs`) : le robot ne leur envoie plus aucune demande, même si leur adresse traîne dans l'annuaire ou le relevé. Ne retirer un site de cette liste qu'avec son accord écrit.
 - Un style inconnu va dans « Autre » avec son nom d'origine.

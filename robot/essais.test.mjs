@@ -449,6 +449,14 @@ test('Programmes en texte : heure étiquetée loin de la date, plage avant la da
   assert.deepEqual(nettoieNoms([{ nom: 'Sa 09/01', titre: 'Tanzhaus West', texte: 'Sa 09/01 RAWK tba. Ab 23 Uhr 09/01 Sa RAWK tba.' }, { nom: 'Sa 20/02', titre: 'Tanzhaus West', texte: 'Sa 20/02 COLOURS mit Mark Dekoda Ab 22 Uhr' }, { nom: 'Fr 29/01', titre: 'Tanzhaus West', texte: 'Fr 29/01 APEX tba. Ab 23 Uhr' }]).map(f => f.nom), ['RAWK', 'COLOURS mit Mark Dekoda', 'APEX']);
 });
 
+test('programmes des boîtes : « vérifié le » donne le jour où la page a été lue, pas celui du passage', async () => {
+  const { default: source } = await import('./sources/boites.mjs'), b = { nom: 'Silo', ville: 'Louvain', pays: 'BE', genre: 'club', styles: ['techno'], site: 'https://silo.example/agenda' }, annuaire = [b, { ...b, nom: 'Hangar', site: 'https://hangar.example/' }];
+  const e = (nom, plus) => ({ nom, debut: '2030-01-19T23:00', fin: null, lineup: [], texte: 'techno', url: 'https://silo.example/' + nom, ...plus });
+  const vus = pages => source.traduis({ annuaire, pages }).map(f => [f.nom, +new Date(f.vu)]);
+  assert.deepEqual(vus({ 'https://silo.example/agenda': { moyen: 'JSON-LD', essai: 9000, lu: 3000, souci: 'en panne', evenements: [e('Un')] }, 'https://hangar.example/': { moyen: 'fiches', essai: 9000, lu: 9000, evenements: [e('Deux', { lu: 4000 })] } }), [['Un', 3000], ['Deux', 4000]]);
+  assert.deepEqual(vus({ 'https://silo.example/agenda': { moyen: 'JSON-LD', essai: 9000, evenements: [e('Trois')] } }), [['Trois', 9000]], 'cache d’avant ce changement');
+});
+
 test('stagedates : adresses, tri, noms raccourcis, seulement les soirées techno des pays de la carte', async () => {
   const { ficheStagedates, parleTechno, traduis } = await import('./sources/stagedates.mjs'), { evenement } = await import('./sources/boites.mjs');
   assert.deepEqual(ficheStagedates('https://stagedates.com/events/strezzkidz-pres-new-year-rave-sky-club-leipzig-20270109-uyqDt'), { mots: 'strezzkidz pres new year rave sky club leipzig', jour: '2027-01-09', code: 'uyqDt' });
@@ -462,6 +470,12 @@ test('stagedates : adresses, tri, noms raccourcis, seulement les soirées techno
   assert.equal(traduis(e({ name: 'NYE RAVE / 2 FLOORS / 11 ACTS / Hardtekk / Tekk | 31.12.' }), {}).nom, 'NYE RAVE');
   assert.equal(traduis(e({ name: 'FORWARD #1/2027 | ROOF175 Mainz' }), {}).nom, 'FORWARD #1/2027'); assert.equal(traduis(e({ name: 'TEKK JAHRESTICKET 2027' }), {}), null);
   assert.equal(traduis(e({ name: '▬ DECLINE B-DAY ▬', description: 'Tekk' }), {}).nom, 'DECLINE B-DAY');
+  // Une soirée renommée change d'adresse mais garde son code ; une soirée sortie du plan du site est à rouvrir, et sa date de vérification n'avance plus.
+  const { absentes, default: source } = await import('./sources/stagedates.mjs'), u = n => `https://stagedates.com/events/${n}`, page = (nom, plus) => ({ essai: 1000, v: 1, evenements: [e({ name: nom })], ...plus });
+  const pages = { [u('ancien-nom-20270205-AAAAA')]: page('A'), [u('retiree-20270305-BBBBB')]: page('B'), [u('revenue-20270306-CCCCC')]: page('C', { absente: true }), [u('rien-20270307-DDDDD')]: { essai: 1000, v: 1, rien: true }, plan: 5000 };
+  assert.deepEqual(absentes(pages, new Map([['AAAAA', u('nouveau-nom-20270205-AAAAA')], ['CCCCC', u('revenue-20270306-CCCCC')]])), [u('retiree-20270305-BBBBB')]);
+  assert.deepEqual(Object.values(pages).map(p => p.absente), [undefined, true, undefined, undefined, undefined]);
+  assert.deepEqual(source.traduis(pages).map(f => +new Date(f.vu)), [5000, 1000, 5000]);
 });
 
 test('Sites qui ont dit non : le robot n’y va jamais, et une page de contrôle est un refus', async () => {
@@ -731,6 +745,10 @@ test('Techno Airlines : leurs conditions, rien de plus', async () => {
   // « Paris » pour un festival de Torcy, une petite ville que la liste ne connaît pas, et des parenthèses dans les parenthèses.
   const ile = plus => g('openagenda', { nom: 'Marvellous Island Festival', debut: '2027-05-15T13:00', ville: 'Torcy', pays: 'FR', lieu: 'Île de Loisirs', lat: 48.86, lon: 2.63, precision: 'exact', ...plus }), paris = { ...s, nom: 'Marvellous Island Festival', debut: '2027-05-15', fin: '2027-05-16', ville: 'Paris', lieu: 'Plage de Torcy', lat: 48.857, lon: 2.352, src: 'technoairlines' };
   assert.equal(fusionne([ile({}), paris]).length, 1); assert.equal(fusionne([ile({ nom: 'Brunch Island' }), paris]).length, 2);
+  // La salle vend les jours un par un, ou annonce aussi l'aftershow : une seule fiche pour le festival, et l'aftershow reste à part.
+  const complexe = { ...s, nom: 'Complex Festival', debut: '2027-07-24', fin: '2027-07-25', ville: 'Maastricht', pays: 'NL', lieu: null, lat: 50.848, lon: 5.689, src: 'technoairlines' }, jour = (n, plus) => g('manuel', { nom: `Complex Festival - Day ${n}`, debut: `2027-07-2${n + 3}T13:00`, ville: 'Maastricht', pays: 'NL', lieu: 'Complex', lat: 50.852, lon: 5.697, precision: 'exact', source: { nom: 'complex', url: `https://complex.example/day${n}` }, ...plus });
+  assert.deepEqual(fusionne([jour(1), jour(2), complexe]).map(x => [x.nom, x.sources.length]), [['Complex Festival - Day 1', 2], ['Complex Festival - Day 2', 1]]);
+  assert.deepEqual(fusionne([jour(1, { nom: 'Complex Festival – Aftershow' }), complexe]).length, 2);
   const petite = await traduis({ f: { nom: 'Tropical Mountain (Kropp (Geest), Germany) 2027', debut: '2027-05-15', lieu: 'Kropp, Germany', ville: 'Kropp (Geest)' }, pays: 'DE', lu: 1 }, u); assert.deepEqual([petite.nom, petite.ville, petite.lieu, petite.lat], ['Tropical Mountain', 'Kropp', null, null]);
 
   // Le passage : une page par pays, puis chaque festival une fois ; une vérification anti-robot arrête tout à la deuxième.

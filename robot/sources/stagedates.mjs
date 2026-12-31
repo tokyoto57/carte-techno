@@ -13,7 +13,8 @@ const HEURE = 36e5, BUDGET = 9 * 6e4, V = 1, MAX_FICHES = 420, STAGEDATES = 'htt
 export default {
   id: 'stagedates', nom: 'stagedates (clubs et orgas allemands)', site: STAGEDATES, acces: 'JSON-LD des pages publiques', pages: true,
   async lis(cache = {}) { const pages = {}; await stagedates(cache, pages); return pages; },
-  traduis: pages => Object.values(pages).flatMap(p => (p.evenements || []).map(e => traduis(e, { nom: p.orga || null }))).filter(Boolean),
+  // L'adresse d'une soirée porte son nom, sa salle et sa date : tant qu'elle est dans le plan du site, la soirée est annoncée telle quelle. Sinon, c'est la dernière lecture de sa page qui compte.
+  traduis: pages => Object.values(pages).flatMap(p => (p.evenements || []).map(e => { const f = traduis(e, { nom: p.orga || null }); return f && { ...f, vu: new Date(p.absente || !pages.plan ? p.essai || Date.now() : pages.plan).toISOString() }; })).filter(Boolean),
 };
 
 // « strezzkidz-pres-new-year-rave-sky-club-leipzig-sky-club-20270109-uyqDt » → { mots, jour }
@@ -37,6 +38,7 @@ const electrique = t => PARLE.test(cle(t)) || parleTechno(cle(t));
 
 async function stagedates(cache, pages) {
   for (const [u, p] of Object.entries(cache)) if (ficheStagedates(u)) pages[u] = p;   // en cas de panne, rien n'est perdu
+  if (cache.plan) pages.plan = cache.plan;                                            // dernière lecture complète du plan du site
   try {
     const depart = Date.now(), hier = new Date(depart - 864e5).toISOString().slice(0, 10);
     const robots = await telecharge(STAGEDATES + '/robots.txt', { type: 'texte', essais: 2 }), file = [...robots.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map(m => m[1]), vus = new Set(), parCode = new Map();
@@ -56,10 +58,13 @@ async function stagedates(cache, pages) {
     // D'abord celles dont l'adresse parle déjà de techno, puis les autres, les plus proches en premier : tout est lu en quelques passages.
     const adresses = [...parCode.values()].map(u => ({ u, f: ficheStagedates(u) })).map(x => ({ ...x, oui: parleTechno(x.f.mots) })).sort((a, b) => b.oui - a.oui || a.f.jour.localeCompare(b.f.jour)).map(x => x.u);
     for (const u of Object.keys(pages)) if (ficheStagedates(u)?.jour < hier) delete pages[u];
+    // Plus dans le plan du site : retirée, annulée ou juste cachée. On rouvre sa page ; si elle n'existe plus, la soirée quitte la carte.
+    const parties = adresses.length ? absentes(pages, parCode) : [];
+    if (adresses.length) pages.plan = Date.now();
     let lues = 0;
-    for (const u of adresses) {
-      const avant = cache[u];
-      if (avant?.v === V && (avant.rien || Date.now() - avant.essai < 60 * HEURE)) continue;
+    for (const u of [...parties, ...adresses]) {
+      const avant = cache[u], partie = pages[u]?.absente;
+      if (avant?.v === V && (avant.rien || Date.now() - avant.essai < (partie ? 20 : 60) * HEURE)) continue;
       if (lues >= MAX_FICHES || Date.now() - depart > BUDGET) break;
       try {
         await verifieRobots(u);
@@ -67,12 +72,29 @@ async function stagedates(cache, pages) {
         // Le style est souvent dans le sous-titre, qui n'est que dans le titre de la page.
         pages[u] = !e ? { essai: Date.now(), v: V, evenements: [], vide: true } : electrique(`${titre} ${e.texte}`)
           ? { essai: Date.now(), v: V, orga: texteHtml(html.match(/The promoter is ([^<]{2,60})</i)?.[1]) || null, evenements: [{ ...e, texte: `${titre} ${e.texte}`.slice(0, 600).replace(/[\ud800-\udbff]$/, '') }] } : { essai: Date.now(), v: V, rien: true };
+        if (partie) pages[u].absente = true;
         lues++;
-      } catch (e) { pages[u] = { evenements: [], ...avant, essai: Date.now(), v: V, souci: e.message }; if (e instanceof Refus) throw e; }
+      } catch (e) {
+        pages[u] = [404, 410].includes(e.code) ? { essai: Date.now(), v: V, rien: true } : { evenements: [], ...avant, ...(partie && { absente: true }), v: V, souci: e.message };
+        if (e instanceof Refus) throw e;
+      }
     }
+    // Soirée renommée : son adresse change, le code au bout reste. L'ancienne ne sert plus dès que la nouvelle est lue.
+    for (const u of Object.keys(pages)) { const n = parCode.get(ficheStagedates(u)?.code); if (n && n !== u && pages[n]) delete pages[u]; }
     const reste = adresses.filter(u => pages[u]?.v !== V).length;
-    console.log(`· stagedates : ${vus.size} fichiers, ${total} adresses, ${adresses.length} soirées à venir ; ${lues} lues cette fois, ${adresses.filter(u => pages[u]?.evenements?.length).length} électro, ${adresses.filter(u => pages[u]?.vide).length} sans date lisible, ${reste} pas encore lues${adresses.length ? '' : ` ; exemples : ${exemples.join(' ')}`}`);
+    console.log(`· stagedates : ${vus.size} fichiers, ${total} adresses, ${adresses.length} soirées à venir ; ${lues} lues cette fois, ${adresses.filter(u => pages[u]?.evenements?.length).length} électro, ${adresses.filter(u => pages[u]?.vide).length} sans date lisible, ${parties.length} sorties du plan, ${reste} pas encore lues${adresses.length ? '' : ` ; exemples : ${exemples.join(' ')}`}`);
   } catch (e) { console.log(`· stagedates : ${e.message}`); }
+}
+
+// Les soirées gardées dont le plan du site ne parle plus (marquées « absente »), au plus 60 par passage, les plus proches d'abord.
+export function absentes(pages, parCode) {
+  const l = [];
+  for (const u of Object.keys(pages)) {
+    const f = ficheStagedates(u); if (!f || !pages[u].evenements?.length) continue;
+    const { absente, ...p } = pages[u];
+    if (parCode.has(f.code)) { if (absente) pages[u] = p; } else { pages[u] = { ...p, absente: true }; l.push([f.jour, u]); }
+  }
+  return l.sort((a, b) => a[0].localeCompare(b[0])).slice(0, 60).map(x => x[1]);
 }
 
 // « ▬ NAME ▬ 08.01.27 » : on retire les décorations et la date au bout du nom.

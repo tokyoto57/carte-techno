@@ -26,8 +26,8 @@ export default {
         try {
           await verifieRobots(url);
           const html = await telecharge(url, { type: 'texte', essais: 1, delai: 15000 });
-          pages[url] = { essai: Date.now(), v: V, ...(await parCalendrier(url, html) || parPage(url, html) || await parFiches(url, html, avant?.v === V && avant.fiches || {}) || { moyen: null, evenements: [], indices: indices(html, url) }) };
-        } catch (e) { pages[url] = { evenements: [], ...avant, essai: Date.now(), souci: e.message }; }
+          pages[url] = { essai: Date.now(), lu: Date.now(), v: V, ...(await parCalendrier(url, html) || parPage(url, html) || await parFiches(url, html, avant?.v === V && avant.fiches || {}) || { moyen: null, evenements: [], indices: indices(html, url) }) };
+        } catch (e) { pages[url] = { evenements: [], ...avant, lu: avant?.lu || avant?.essai, essai: Date.now(), souci: e.message }; }
       }
     };
     await Promise.all(Array.from({ length: ENSEMBLE }, ouvrier));
@@ -38,9 +38,11 @@ export default {
   },
   traduis({ annuaire, pages }) {
     const places = new Map(lis('../../data/boites.json').map(b => [`${b.nom}|${b.pays || 'FR'}`, b]));
+    // « vu » : le jour où la page a vraiment été lue, pas celui du passage (un programme est relu une fois par jour, la page d'une soirée tous les deux ou trois jours).
+    const date = (e, p) => new Date(e.lu || p?.lu || p?.essai || Date.now()).toISOString();
     // Un orga peut remplir plusieurs salles avec une seule page : chaque soirée va dans la salle que la page nomme, sinon dans la première.
     const parPage = new Map(); for (const b of annuaire) if (pages[page(b)]?.moyen !== 'texte' || b.lecture === 'texte') parPage.set(page(b), [...(parPage.get(page(b)) || []), b]);
-    return [...parPage].flatMap(([url, salles]) => sansAttractions(droitHoraire(pages[url]?.moyen === 'texte' && pages[url].fiches ? deFiches(pages[url].fiches) : pages[url]?.evenements || [])).map(e => { const b = salles.find(b => nomme(e, b)) || salles[0]; return traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)); })).filter(Boolean);
+    return [...parPage].flatMap(([url, salles]) => sansAttractions(droitHoraire(pages[url]?.moyen === 'texte' && pages[url].fiches ? deFiches(pages[url].fiches) : pages[url]?.evenements || [])).map(e => { const b = salles.find(b => nomme(e, b)) || salles[0]; const f = traduis(e, b, places.get(`${b.nom}|${codePays(b.pays) || 'FR'}`)); return f && { ...f, vu: date(e, pages[url]) }; })).filter(Boolean);
   },
 };
 
@@ -94,8 +96,8 @@ export function sansBandeau(fiches) {
 }
 // Des fiches lues une par une à la liste des soirées : les données structurées d'abord, sinon les textes, aux noms nettoyés entre eux.
 function deFiches(fiches) {
-  const sures = Object.values(fiches).filter(f => !f.texte), vus = new Set();
-  return (sures.length ? sures.flatMap(f => f.l) : nettoieNoms(Object.values(fiches).flatMap(f => f.l))).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
+  const sures = Object.values(fiches).filter(f => !f.texte), vus = new Set(), dates = f => f.l.map(e => ({ ...e, lu: f.lu }));
+  return (sures.length ? sures.flatMap(dates) : nettoieNoms(Object.values(fiches).flatMap(dates))).filter(e => { const k = `${e.debut}|${cle(e.nom)}`; return !vus.has(k) && vus.add(k); });
 }
 
 // Pour les sites que le robot ne sait pas lire : de quoi comprendre pourquoi, noté dans le cache.
