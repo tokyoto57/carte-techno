@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-31T14:04:34.156Z",
+ "genere": "2026-12-31T14:06:31.619Z",
  "total": 2716,
  "sources": [
   {
@@ -8,7 +8,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 149
   },
   {
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 101
   },
   {
@@ -26,7 +26,7 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 426
   },
   {
@@ -45,7 +45,7 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 156
   },
   {
@@ -54,7 +54,7 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 1191
   },
   {
@@ -63,7 +63,7 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 444
   },
   {
@@ -72,7 +72,7 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 156
   },
   {
@@ -108,7 +108,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 3
   },
   {
@@ -117,7 +117,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 11
   },
   {
@@ -126,7 +126,7 @@
    "site": "https://www.robert-johnson.de/#events",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 21
   },
   {
@@ -135,7 +135,7 @@
    "site": "https://silbergold-club.de/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 10
   },
   {
@@ -144,7 +144,7 @@
    "site": "https://www.weareonekollektiv.de/events/",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 29
   },
   {
@@ -153,7 +153,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 2
   },
   {
@@ -162,7 +162,7 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 6
   },
   {
@@ -171,7 +171,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 5
   },
   {
@@ -180,7 +180,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 13
   },
   {
@@ -189,7 +189,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 18
   },
   {
@@ -208,7 +208,7 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2026-12-31T14:04:34.156Z",
+   "ok": "2026-12-31T14:06:31.619Z",
    "nb": 50
   },
   {
