@@ -1,6 +1,6 @@
 {
- "genere": "2027-01-01T05:21:12.331Z",
- "total": 2701,
+ "genere": "2027-01-01T10:22:43.846Z",
+ "total": 2588,
  "sources": [
   {
    "id": "openagenda",
@@ -8,8 +8,8 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 139
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 135
   },
   {
    "id": "billetteries",
@@ -17,7 +17,7 @@
    "site": "https://openagenda.com",
    "acces": "API ouverte, Licence Ouverte",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 101
   },
   {
@@ -26,8 +26,8 @@
    "site": "https://harderstylemap.com",
    "acces": "API publique",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 407
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 451
   },
   {
    "id": "raveparty",
@@ -37,7 +37,7 @@
    "etat": "attente",
    "ok": "2026-12-27T22:30:00.000Z",
    "message": "ses dates arriveront par un fichier que prépare RaveParty",
-   "nb": 410
+   "nb": 383
   },
   {
    "id": "goabase",
@@ -45,8 +45,8 @@
    "site": "https://www.goabase.net",
    "acces": "API officielle",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 149
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 136
   },
   {
    "id": "manuel",
@@ -54,8 +54,8 @@
    "site": null,
    "acces": "relevées une par une, puis page recontrôlée",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 1179
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 1099
   },
   {
    "id": "boites",
@@ -63,8 +63,8 @@
    "site": null,
    "acces": "JSON-LD ou calendrier public de chaque site",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 434
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 416
   },
   {
    "id": "stagedates",
@@ -72,8 +72,8 @@
    "site": "https://stagedates.com",
    "acces": "JSON-LD des pages publiques",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 155
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 148
   },
   {
    "id": "xceed",
@@ -82,7 +82,7 @@
    "acces": "API ouverte",
    "etat": "ok",
    "ok": "2026-12-31T19:08:09.437Z",
-   "nb": 90
+   "nb": 83
   },
   {
    "id": "oazis",
@@ -91,7 +91,7 @@
    "acces": "JSON-LD de ses pages, avec son accord écrit",
    "etat": "ok",
    "ok": "2026-12-31T19:08:09.438Z",
-   "nb": 150
+   "nb": 129
   },
   {
    "id": "technoairlines",
@@ -108,7 +108,7 @@
    "site": "https://deguddewellen.lu/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 3
   },
   {
@@ -117,7 +117,7 @@
    "site": "https://mauerpfeiffer.de/events/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 10
   },
   {
@@ -126,8 +126,8 @@
    "site": "https://www.robert-johnson.de/#events",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 21
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 20
   },
   {
    "id": "silbergold",
@@ -135,7 +135,7 @@
    "site": "https://silbergold-club.de/",
    "acces": "programme public du club",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 9
   },
   {
@@ -144,7 +144,7 @@
    "site": "https://www.weareonekollektiv.de/events/",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 28
   },
   {
@@ -153,7 +153,7 @@
    "site": "https://mjctrier.de/events/list/",
    "acces": "API publique du calendrier",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 1
   },
   {
@@ -162,8 +162,8 @@
    "site": "https://wou.lu/fr/?category=nightlife",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 5
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 3
   },
   {
    "id": "sitraka",
@@ -171,7 +171,7 @@
    "site": "https://sitraka.lu/events/",
    "acces": "données ouvertes, licence CC BY 4.0",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 5
   },
   {
@@ -180,7 +180,7 @@
    "site": "https://www.coze.fr/agenda/",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 13
   },
   {
@@ -189,7 +189,7 @@
    "site": "https://www.tasoiree.be/agenda",
    "acces": "agenda public du site",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
+   "ok": "2027-01-01T10:22:43.846Z",
    "nb": 16
   },
   {
@@ -200,7 +200,7 @@
    "etat": "refus",
    "ok": "2026-12-28T17:03:11.493Z",
    "message": "www.toxicfamily.de refuse le robot (code 403)",
-   "nb": 119
+   "nb": 104
   },
   {
    "id": "kulturs",
@@ -208,8 +208,8 @@
    "site": "https://www.7kulturs.com",
    "acces": "calendrier public (ICS)",
    "etat": "ok",
-   "ok": "2027-01-01T05:21:12.331Z",
-   "nb": 49
+   "ok": "2027-01-01T10:22:43.846Z",
+   "nb": 48
   },
   {
    "id": "ticketmaster",
